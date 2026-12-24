@@ -254,7 +254,8 @@ QString ChatListModel::ChatData::draftMessageText() const
     if(draft.isEmpty()) {
         return QString();
     }
-    return draft.value("input_message_text").toMap().value(TEXT).toMap().value(TEXT).toString();
+    // Newer TDLib versions have the text in "content", older ones in "input_message_text"
+    return draft.value(draft.contains(CONTENT) ? CONTENT : QString("input_message_text")).toMap().value(TEXT).toMap().value(TEXT).toString();
 }
 
 bool ChatListModel::ChatData::isChannel() const

@@ -236,6 +236,29 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
     if (contentType == "messageGame") {
         return myself ? tr("sent a game", "myself") : tr("sent a game");
     }
+    if (contentType == "messageForumTopicCreated") {
+        const QString name(messageContent.value("name").toString());
+        return myself ? tr("created the topic %1", "myself").arg(name) : tr("created the topic %1").arg(name);
+    }
+    if (contentType == "messageForumTopicEdited") {
+        const QString name(messageContent.value("name").toString());
+        if (name.isEmpty()) {
+            return myself ? tr("changed the topic icon", "myself") : tr("changed the topic icon");
+        }
+        return myself ? tr("renamed the topic to %1", "myself").arg(name) : tr("renamed the topic to %1").arg(name);
+    }
+    if (contentType == "messageForumTopicIsClosedToggled") {
+        if (messageContent.value("is_closed").toBool()) {
+            return myself ? tr("closed the topic", "myself") : tr("closed the topic");
+        }
+        return myself ? tr("reopened the topic", "myself") : tr("reopened the topic");
+    }
+    if (contentType == "messageForumTopicIsHiddenToggled") {
+        if (messageContent.value("is_hidden").toBool()) {
+            return myself ? tr("hid the General topic", "myself") : tr("hid the General topic");
+        }
+        return myself ? tr("showed the General topic again", "myself") : tr("showed the General topic again");
+    }
     if (contentType == "messageUnsupported") {
         return myself ? tr("sent an unsupported message", "myself") : tr("sent an unsupported message");
     }

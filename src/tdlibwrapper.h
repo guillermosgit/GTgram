@@ -174,6 +174,15 @@ public:
     Q_INVOKABLE void joinChat(const QString &chatId);
     Q_INVOKABLE void leaveChat(const QString &chatId);
     Q_INVOKABLE void deleteChat(qlonglong chatId);
+    // Forum topics (groups split into topics)
+    Q_INVOKABLE bool showsForumTopics(const QVariantMap &chatInformation) const;
+    Q_INVOKABLE void getForumTopics(qlonglong chatId, const QVariantMap &offset = QVariantMap());
+    Q_INVOKABLE void getForumTopic(qlonglong chatId, int topicId);
+    Q_INVOKABLE void getForumTopicHistory(qlonglong chatId, int topicId, qlonglong fromMessageId = 0, int offset = -1, int limit = 50);
+    Q_INVOKABLE void viewForumTopicMessage(qlonglong chatId, qlonglong messageId);
+    Q_INVOKABLE void setForumTopicNotificationSettings(qlonglong chatId, int topicId, const QVariantMap &notificationSettings);
+    Q_INVOKABLE void setOpenedForumTopic(qlonglong chatId, int topicId);
+    Q_INVOKABLE void unsetOpenedForumTopic(qlonglong chatId, int topicId);
     Q_INVOKABLE void getChatHistory(qlonglong chatId, qlonglong fromMessageId = 0, int offset = -1, int limit = 50, bool onlyLocal = false);
     Q_INVOKABLE void viewMessage(qlonglong chatId, qlonglong messageId, bool force);
     Q_INVOKABLE void pinMessage(const QString &chatId, const QString &messageId, bool disableNotification = false);
@@ -186,7 +195,7 @@ public:
     Q_INVOKABLE void sendLocationMessage(qlonglong chatId, double latitude, double longitude, double horizontalAccuracy, qlonglong replyToMessageId = 0, const QVariantMap &sendOptions = QVariantMap());
     Q_INVOKABLE void sendStickerMessage(qlonglong chatId, const QString &fileId, qlonglong replyToMessageId = 0);
     Q_INVOKABLE void sendPollMessage(qlonglong chatId, const QString &question, const QVariantList &options, bool anonymous, int correctOption, bool multiple, const QString &explanation, qlonglong replyToMessageId = 0);
-    Q_INVOKABLE void forwardMessages(const QString &chatId, const QString &fromChatId, const QVariantList &messageIds, bool sendCopy, bool removeCaption, bool disableNotification = false);
+    Q_INVOKABLE void forwardMessages(const QString &chatId, const QString &fromChatId, const QVariantList &messageIds, bool sendCopy, bool removeCaption, bool disableNotification = false, int topicId = 0);
     Q_INVOKABLE void getMessage(qlonglong chatId, qlonglong messageId);
     Q_INVOKABLE void getMessageProperties(qlonglong chatId, qlonglong messageId);
     Q_INVOKABLE void getChatScheduledMessages(qlonglong chatId);
@@ -309,6 +318,10 @@ signals:
     void messagePropertiesReceived(qlonglong chatId, qlonglong messageId, const QVariantMap &messageProperties);
     void scheduledMessagesReceived(qlonglong chatId, const QVariantList &messages);
     void pinnedMessagesReceived(qlonglong chatId, const QVariantList &messages);
+    void forumTopicsReceived(qlonglong chatId, const QVariantList &topics, int totalCount, const QVariantMap &nextOffset);
+    void forumTopicReceived(qlonglong chatId, const QVariantMap &topic);
+    void forumTopicUpdated(qlonglong chatId, int topicId, const QVariantMap &update);
+    void forumTopicInfoUpdated(qlonglong chatId, const QVariantMap &topicInfo);
     void messageSendSucceeded(qlonglong messageId, qlonglong oldMessageId, const QVariantMap &message);
     void activeNotificationsUpdated(const QVariantList notificationGroups);
     void notificationGroupUpdated(const QVariantMap notificationGroupUpdate);
@@ -375,6 +388,7 @@ public slots:
     void handleFileUpdated(const QVariantMap &fileInformation);
     void handleNewChatDiscovered(const QVariantMap &chatInformation);
     void handleChatReceived(const QVariantMap &chatInformation);
+    void handleChatViewAsTopicsUpdated(qlonglong chatId, bool viewAsTopics);
     void handleUnreadMessageCountUpdated(const QVariantMap &messageCountInformation);
     void handleUnreadChatCountUpdated(const QVariantMap &chatCountInformation);
     void handleAvailableReactionsUpdated(qlonglong chatId, const QVariantMap &availableReactions);
@@ -405,6 +419,8 @@ private:
     QVariantMap &fillTdlibParameters(QVariantMap &parameters);
     const Group *updateGroup(qlonglong groupId, const QVariantMap &groupInfo, QHash<qlonglong,Group*> *groups);
     QVariantMap newSendMessageRequest(qlonglong chatId, qlonglong replyToMessageId, const QVariantMap &sendOptions = QVariantMap());
+    int openedTopic(qlonglong chatId) const;
+    void insertOpenedTopic(QVariantMap &requestObject, qlonglong chatId) const;
     void initializeTDLibReceiver();
     void updateUserInformation(const QString &userId, const QVariantMap &userInformation);
 
@@ -439,6 +455,10 @@ private:
     QString activeChatSearchName;
     bool joinChatRequested;
     bool isLoggingOut;
+
+    // The forum topic the user is currently looking at, see setOpenedForumTopic()
+    qlonglong openedTopicChatId;
+    int openedTopicId;
 
 };
 
