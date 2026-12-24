@@ -374,7 +374,6 @@ Loader {
                 active: inlineQueryComponent.showInlineQueryPlaceholder
                 sourceComponent: Component {
                     Label {
-                        font.pixelSize: TextSize.medium
                         text: Emoji.emojify(inlineQueryComponent.inlineQueryPlaceholder, font.pixelSize);
                         parent: textField
                         anchors.fill: parent
