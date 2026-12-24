@@ -64,6 +64,21 @@ Page {
     // "shareResources" flow (see harbour-gtgram.qml's Sailfish.Share
     // integration) - consumed once on the first PageStatus.Active below.
     property var pendingSharedResources: [];
+    // Only set if this page shows a single topic of a group, see ForumTopicsPage
+    readonly property int forumTopicId: chatInformation.forum_topic_id || 0
+    property var forumTopicInfo: chatInformation.forum_topic_info
+    // Topics can follow the notification setting of their group
+    property int groupMuteFor: 0
+    readonly property bool isMuted: (forumTopicId > 0 && chatInformation.notification_settings.use_default_mute_for
+                                     ? groupMuteFor : chatInformation.notification_settings.mute_for) > 0
+    readonly property bool canWriteInTopic: {
+        if (!forumTopicInfo || !forumTopicInfo.is_closed) {
+            return true;
+        }
+        var status = chatGroupInformation ? chatGroupInformation.status : null;
+        return !!forumTopicInfo.is_outgoing || (!!status && (status["@type"] === "chatMemberStatusCreator"
+                || (status["@type"] === "chatMemberStatusAdministrator" && !!status.rights && status.rights.can_manage_topics)));
+    }
     readonly property bool userIsMember: ((isPrivateChat || isSecretChat) && chatInformation["@type"]) || // should be optimized
                                 (isBasicGroup || isSuperGroup) && (
                                     (chatGroupInformation.status["@type"] === "chatMemberStatusMember")
@@ -76,7 +91,7 @@ Page {
     // so the selection toolbar collects them per selected message, keyed by message id.
     property var selectedMessageProperties: ({})
     readonly property bool isSelecting: selectedMessages.length > 0
-    readonly property bool canSendMessages: hasSendPrivilege("can_send_basic_messages")
+    readonly property bool canSendMessages: canWriteInTopic && hasSendPrivilege("can_send_basic_messages")
     property bool doSendBotStartMessage
     property string sendBotStartMessageParameter
     property var availableReactions
@@ -165,7 +180,10 @@ Page {
         if (chatPage.isSelecting) {
             return
         }
-        if (chatOnlineMemberCount > 0) {
+        if (forumTopicId > 0) {
+            chatStatusText.text = Emoji.emojify(Functions.enhanceHtmlEntities(chatInformation.title), chatStatusText.font.pixelSize)
+                    + (forumTopicInfo && forumTopicInfo.is_closed ? " - " + qsTr("topic closed") : "");
+        } else if (chatOnlineMemberCount > 0) {
             chatStatusText.text = qsTr("%1, %2", "combination of '[x members], [y online]', which are separate translations")
                 .arg(qsTr("%1 members", "", chatGroupInformation.member_count)
                     .arg(Functions.getShortenedCount(chatGroupInformation.member_count)))
@@ -183,6 +201,7 @@ Page {
 
     function initializePage() {
         Debug.log("[ChatPage] Initializing chat page...");
+        tdLibWrapper.setOpenedForumTopic(chatInformation.id, forumTopicId);
         chatView.currentIndex = -1;
         chatView.lastReadSentIndex = -1;
         var chatType = chatInformation.type['@type'];
@@ -214,7 +233,12 @@ Page {
             tdLibWrapper.getRecentStickers();
             stickerManager.setNeedsReload(false);
         }
-        tdLibWrapper.getChatPinnedMessage(chatInformation.id);
+        if (forumTopicId > 0) {
+            // The chat's pinned message can be one of another topic
+            tdLibWrapper.getChatPinnedMessages(chatInformation.id);
+        } else {
+            tdLibWrapper.getChatPinnedMessage(chatInformation.id);
+        }
         tdLibWrapper.toggleChatIsMarkedAsUnread(chatInformation.id, false);
         availableReactions = tdLibWrapper.getChatReactions(chatInformation.id);
         if (!isSecretChat && canSendMessages) {
@@ -627,9 +651,14 @@ Page {
         }
         // Replace rather than push, so going back still leads to the overview page
         // instead of walking back through every chat visited this way.
-        pageStack.replace(Qt.resolvedUrl("../pages/ChatPage.qml"), {
-            "chatInformation": nextChat.display
-        });
+        var nextPage = Qt.resolvedUrl("../pages/" + Functions.getChatPage(nextChat.display));
+        var nextPageProperties = { "chatInformation": nextChat.display };
+        if (forumTopicId > 0) {
+            // The list of topics below has to go as well
+            pageStack.replaceAbove(pageStack.find( function(page){ return(page._depth === 0)} ), nextPage, nextPageProperties);
+        } else {
+            pageStack.replace(nextPage, nextPageProperties);
+        }
     }
 
     // The chat the "next unread chat" banner at the bottom points to, or null
@@ -679,7 +708,7 @@ Page {
                 forwardMessagesTimer.start()
             } else {
                 var forwardedToSecretChat = chatInformation.type["@type"] === "chatTypeSecret";
-                tdLibWrapper.forwardMessages(chatInformation.id, fromChatId, messageIds, forwardedToSecretChat, false, silently);
+                tdLibWrapper.forwardMessages(chatInformation.id, fromChatId, messageIds, forwardedToSecretChat, false, silently, chatPage.forumTopicId);
             }
         }
     }
@@ -701,21 +730,24 @@ Page {
 
     Component.onDestruction: {
         if (chatPage.canSendMessages && !chatPage.isDeletedUser) {
-            tdLibWrapper.setChatDraftMessage(chatInformation.id, 0, newMessageColumn.replyToMessageId, newMessageTextField.text,
+            tdLibWrapper.setChatDraftMessage(chatInformation.id, forumTopicId, newMessageColumn.replyToMessageId, newMessageTextField.text,
                 newMessageInReplyToRow.inReplyToMessage ? newMessageInReplyToRow.inReplyToMessage.id : 0);
         }
         gtgramUtils.stopGeoLocationUpdates();
+        tdLibWrapper.unsetOpenedForumTopic(chatInformation.id, forumTopicId);
         tdLibWrapper.closeChat(chatInformation.id);
     }
 
     onStatusChanged: {
         switch(status) {
         case PageStatus.Activating:
+            tdLibWrapper.setOpenedForumTopic(chatInformation.id, forumTopicId);
             tdLibWrapper.openChat(chatInformation.id);
             if(!chatPage.isInitialized) {
                 if(chatInformation.draft_message) {
-                    if(chatInformation.draft_message && chatInformation.draft_message.input_message_text) {
-                        newMessageTextField.text = chatInformation.draft_message.input_message_text.text.text;
+                    var draftText = Functions.getDraftText(chatInformation.draft_message);
+                    if(draftText !== "") {
+                        newMessageTextField.text = draftText;
                         if(chatInformation.draft_message.reply_to_message_id) {
                             tdLibWrapper.getMessage(chatInformation.id, chatInformation.draft_message.reply_to_message_id);
                         }
@@ -731,7 +763,7 @@ Page {
                 chatModel.initialize(chatInformation);
                 chatPage.modelInitialized = true;
 
-                pageStack.pushAttached(Qt.resolvedUrl("ChatInformationPage.qml"), { "chatInformation" : chatInformation, "privateChatUserInformation": chatPartnerInformation, "groupInformation": chatGroupInformation, "chatOnlineMemberCount": chatOnlineMemberCount});
+                pageStack.pushAttached(Qt.resolvedUrl("ChatInformationPage.qml"), { "chatInformation" : forumTopicId > 0 ? tdLibWrapper.getChat(chatInformation.id) : chatInformation, "privateChatUserInformation": chatPartnerInformation, "groupInformation": chatGroupInformation, "chatOnlineMemberCount": chatOnlineMemberCount});
 
                 if(doSendBotStartMessage) {
                     tdLibWrapper.sendBotStartMessage(chatInformation.id, chatInformation.id, sendBotStartMessageParameter, "")
@@ -766,6 +798,9 @@ Page {
             if (String(chatId) === String(chatPage.chatInformation.id)) {
                 Debug.log("[ChatPage] Received", messages.length, "pinned message(s)");
                 pinnedMessageItem.pinnedMessagesList = messages;
+                if (chatPage.forumTopicId > 0) {
+                    pinnedMessageItem.pinnedMessage = messages.length > 0 ? messages[0] : undefined;
+                }
             }
         }
         onChatHasScheduledMessagesUpdated: {
@@ -823,7 +858,7 @@ Page {
             Functions.handleErrorMessage(code, message);
         }
         onReceivedMessage: {
-            if (message.is_pinned) {
+            if (message.is_pinned && chatPage.forumTopicId === 0) {
                 Debug.log("[ChatPage] Received pinned message");
                 pinnedMessageItem.pinnedMessage = message;
             }
@@ -968,7 +1003,10 @@ Page {
         }
         onNotificationSettingsUpdated: {
             chatInformation = chatModel.getChatInformation();
-            muteChatMenuItem.text = chatInformation.notification_settings.mute_for > 0 ? qsTr("Unmute Chat") : qsTr("Mute Chat");
+        }
+        onForumTopicInfoChanged: {
+            chatPage.forumTopicInfo = topicInfo;
+            updateGroupStatusText();
         }
         onPinnedMessageChanged: {
             chatInformation = chatModel.getChatInformation();
@@ -1263,15 +1301,22 @@ Page {
                     visible: chatPage.userIsMember && chatInformation.id !== chatPage.myUserId
                     onClicked: {
                         var newNotificationSettings = chatInformation.notification_settings;
-                        if (newNotificationSettings.mute_for > 0) {
-                            newNotificationSettings.mute_for = 0;
-                        } else {
-                            newNotificationSettings.mute_for = 6666666;
-                        }
+                        newNotificationSettings.mute_for = chatPage.isMuted ? 0 : 6666666;
                         newNotificationSettings.use_default_mute_for = false;
-                        tdLibWrapper.setChatNotificationSettings(chatInformation.id, newNotificationSettings);
+                        if (chatPage.forumTopicId > 0) {
+                            tdLibWrapper.setForumTopicNotificationSettings(chatInformation.id, chatPage.forumTopicId, newNotificationSettings);
+                        } else {
+                            tdLibWrapper.setChatNotificationSettings(chatInformation.id, newNotificationSettings);
+                        }
                     }
-                    text: chatInformation.notification_settings.mute_for > 0 ? qsTr("Unmute Chat") : qsTr("Mute Chat")
+                    text: chatPage.forumTopicId > 0 ? (chatPage.isMuted ? qsTr("Unmute Topic") : qsTr("Mute Topic"))
+                                                    : (chatPage.isMuted ? qsTr("Unmute Chat") : qsTr("Mute Chat"))
+                }
+
+                MenuItem {
+                    visible: chatPage.forumTopicId === 0 && !!chatPage.chatGroupInformation && !!chatPage.chatGroupInformation.is_forum
+                    text: qsTr("Show topics")
+                    onClicked: pageStack.replace(Qt.resolvedUrl("ForumTopicsPage.qml"), { "chatInformation": tdLibWrapper.getChat(chatInformation.id) })
                 }
 
                 MenuItem {
@@ -1402,7 +1447,8 @@ Page {
                             id: chatNameText
                             width: Math.min(implicitWidth, parent.width)
                             anchors.right: parent.right
-                            text: chatInformation.title !== "" ? Emoji.emojify(chatInformation.title, font.pixelSize) : qsTr("Unknown")
+                            text: chatPage.forumTopicId > 0 && chatPage.forumTopicInfo ? Emoji.emojify(Functions.enhanceHtmlEntities(chatPage.forumTopicInfo.name), font.pixelSize)
+                                  : chatInformation.title !== "" ? Emoji.emojify(chatInformation.title, font.pixelSize) : qsTr("Unknown")
                             textFormat: Text.StyledText
                             font.pixelSize: chatPage.isPortrait ? Theme.fontSizeLarge : Theme.fontSizeMedium
                             font.family: IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
@@ -1762,6 +1808,10 @@ Page {
                                                                        "messagePinMessage",
                                                                        "messageScreenshotTaken",
                                                                        "messageSupergroupChatCreate",
+                                                                       "messageForumTopicCreated",
+                                                                       "messageForumTopicEdited",
+                                                                       "messageForumTopicIsClosedToggled",
+                                                                       "messageForumTopicIsHiddenToggled",
                                                                        "messageUnsupported"]
                         delegate: Loader {
                             width: chatView.width

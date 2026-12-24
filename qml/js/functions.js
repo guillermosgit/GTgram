@@ -164,11 +164,48 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
         return simple ? (myself ? qsTr("sent a game", "myself") : qsTr("sent a game")) : "";
     case 'messageGameScore':
         return myself ? qsTr("scored %Ln points", "myself", message.content.score) : qsTr("scored %Ln points", "myself", message.content.score);
+    case 'messageForumTopicCreated':
+        return myself ? qsTr("created the topic %1", "myself").arg(message.content.name) : qsTr("created the topic %1").arg(message.content.name);
+    case 'messageForumTopicEdited':
+        if (message.content.name) {
+            return myself ? qsTr("renamed the topic to %1", "myself").arg(message.content.name) : qsTr("renamed the topic to %1").arg(message.content.name);
+        }
+        return myself ? qsTr("changed the topic icon", "myself") : qsTr("changed the topic icon");
+    case 'messageForumTopicIsClosedToggled':
+        if (message.content.is_closed) {
+            return myself ? qsTr("closed the topic", "myself") : qsTr("closed the topic");
+        }
+        return myself ? qsTr("reopened the topic", "myself") : qsTr("reopened the topic");
+    case 'messageForumTopicIsHiddenToggled':
+        if (message.content.is_hidden) {
+            return myself ? qsTr("hid the General topic", "myself") : qsTr("hid the General topic");
+        }
+        return myself ? qsTr("showed the General topic again", "myself") : qsTr("showed the General topic again");
     case 'messageUnsupported':
         return myself ? qsTr("sent an unsupported message", "myself") : qsTr("sent an unsupported message");
     default:
         return myself ? qsTr("sent an unsupported message: %1", "myself; %1 is message type").arg(message.content['@type'].substring(7)) : qsTr("sent an unsupported message: %1", "%1 is message type").arg(message.content['@type'].substring(7));
     }
+}
+
+// The page to open a chat with: groups with topics start with the list of them
+function getChatPage(chatInformation) {
+    return tdLibWrapper.showsForumTopics(chatInformation) ? "ForumTopicsPage.qml" : "ChatPage.qml";
+}
+
+// The color is a number like 0x6FB9F0. "General" has none of its own.
+function getForumTopicColor(topicInfo) {
+    var color = topicInfo.is_general || !topicInfo.icon ? 0x8E8E93 : topicInfo.icon.color;
+    return "#" + ("000000" + color.toString(16)).slice(-6);
+}
+
+function getDraftText(draftMessage) {
+    if (!draftMessage) {
+        return "";
+    }
+    // Newer TDLib versions have the text in "content", older ones in "input_message_text"
+    var draftContent = draftMessage.content || draftMessage.input_message_text;
+    return draftContent && draftContent.text && draftContent.text.text ? draftContent.text.text : "";
 }
 
 function getChatPartnerStatusText(statusType, was_online) {

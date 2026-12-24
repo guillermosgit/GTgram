@@ -622,6 +622,22 @@
         <source>Only the first shared file has been prepared.</source>
         <translation>Solo se ha preparado el primer archivo compartido.</translation>
     </message>
+    <message>
+        <source>topic closed</source>
+        <translation>tema cerrado</translation>
+    </message>
+    <message>
+        <source>Mute Topic</source>
+        <translation>Silenciar tema</translation>
+    </message>
+    <message>
+        <source>Unmute Topic</source>
+        <translation>Activar sonido del tema</translation>
+    </message>
+    <message>
+        <source>Show topics</source>
+        <translation>Mostrar temas</translation>
+    </message>
 </context>
 <context>
     <name>ChatSelectionPage</name>
@@ -767,6 +783,53 @@
             <numerusform>Reenviar %Ln mensaje</numerusform>
             <numerusform>Reenviar %Ln mensajes</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>ForumTopicsPage</name>
+    <message>
+        <source>Choose a topic</source>
+        <translation>Elige un tema</translation>
+    </message>
+    <message>
+        <source>Group Info</source>
+        <translation>Información del grupo</translation>
+    </message>
+    <message>
+        <source>Mark all topics as read</source>
+        <translation>Marcar todos los temas como leídos</translation>
+    </message>
+    <message>
+        <source>Show all messages in one chat</source>
+        <translation>Mostrar todos los mensajes en un solo chat</translation>
+    </message>
+    <message>
+        <source>Draft</source>
+        <translation>Borrador</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Tú</translation>
+    </message>
+    <message>
+        <source>No message in this topic.</source>
+        <translation>No hay mensajes en este tema.</translation>
+    </message>
+    <message>
+        <source>Mark topic as read</source>
+        <translation>Marcar tema como leído</translation>
+    </message>
+    <message>
+        <source>Unmute topic</source>
+        <translation>Activar sonido del tema</translation>
+    </message>
+    <message>
+        <source>Mute topic</source>
+        <translation>Silenciar tema</translation>
+    </message>
+    <message>
+        <source>No topics found.</source>
+        <translation>No se encontraron temas.</translation>
     </message>
 </context>
 <context>
@@ -1073,6 +1136,69 @@
     <message>
         <source>shared the contact %1</source>
         <translation>compartió el contacto %1</translation>
+    </message>
+    <message>
+        <source>created the topic %1</source>
+        <comment>myself</comment>
+        <translation>creaste el tema %1</translation>
+    </message>
+    <message>
+        <source>created the topic %1</source>
+        <translation>creó el tema %1</translation>
+    </message>
+    <message>
+        <source>renamed the topic to %1</source>
+        <comment>myself</comment>
+        <translation>cambiaste el nombre del tema a %1</translation>
+    </message>
+    <message>
+        <source>renamed the topic to %1</source>
+        <translation>cambió el nombre del tema a %1</translation>
+    </message>
+    <message>
+        <source>changed the topic icon</source>
+        <comment>myself</comment>
+        <translation>cambiaste el icono del tema</translation>
+    </message>
+    <message>
+        <source>changed the topic icon</source>
+        <translation>cambió el icono del tema</translation>
+    </message>
+    <message>
+        <source>closed the topic</source>
+        <comment>myself</comment>
+        <translation>cerraste el tema</translation>
+    </message>
+    <message>
+        <source>closed the topic</source>
+        <translation>cerró el tema</translation>
+    </message>
+    <message>
+        <source>reopened the topic</source>
+        <comment>myself</comment>
+        <translation>reabriste el tema</translation>
+    </message>
+    <message>
+        <source>reopened the topic</source>
+        <translation>reabrió el tema</translation>
+    </message>
+    <message>
+        <source>hid the General topic</source>
+        <comment>myself</comment>
+        <translation>ocultaste el tema General</translation>
+    </message>
+    <message>
+        <source>hid the General topic</source>
+        <translation>ocultó el tema General</translation>
+    </message>
+    <message>
+        <source>showed the General topic again</source>
+        <comment>myself</comment>
+        <translation>volviste a mostrar el tema General</translation>
+    </message>
+    <message>
+        <source>showed the General topic again</source>
+        <translation>volvió a mostrar el tema General</translation>
     </message>
 </context>
 <context>
@@ -2814,6 +2940,69 @@
     <message>
         <source>shared a contact</source>
         <translation>compartió un contacto</translation>
+    </message>
+    <message>
+        <source>created the topic %1</source>
+        <comment>myself</comment>
+        <translation>creaste el tema %1</translation>
+    </message>
+    <message>
+        <source>created the topic %1</source>
+        <translation>creó el tema %1</translation>
+    </message>
+    <message>
+        <source>renamed the topic to %1</source>
+        <comment>myself</comment>
+        <translation>cambiaste el nombre del tema a %1</translation>
+    </message>
+    <message>
+        <source>renamed the topic to %1</source>
+        <translation>cambió el nombre del tema a %1</translation>
+    </message>
+    <message>
+        <source>changed the topic icon</source>
+        <comment>myself</comment>
+        <translation>cambiaste el icono del tema</translation>
+    </message>
+    <message>
+        <source>changed the topic icon</source>
+        <translation>cambió el icono del tema</translation>
+    </message>
+    <message>
+        <source>closed the topic</source>
+        <comment>myself</comment>
+        <translation>cerraste el tema</translation>
+    </message>
+    <message>
+        <source>closed the topic</source>
+        <translation>cerró el tema</translation>
+    </message>
+    <message>
+        <source>reopened the topic</source>
+        <comment>myself</comment>
+        <translation>reabriste el tema</translation>
+    </message>
+    <message>
+        <source>reopened the topic</source>
+        <translation>reabrió el tema</translation>
+    </message>
+    <message>
+        <source>hid the General topic</source>
+        <comment>myself</comment>
+        <translation>ocultaste el tema General</translation>
+    </message>
+    <message>
+        <source>hid the General topic</source>
+        <translation>ocultó el tema General</translation>
+    </message>
+    <message>
+        <source>showed the General topic again</source>
+        <comment>myself</comment>
+        <translation>volviste a mostrar el tema General</translation>
+    </message>
+    <message>
+        <source>showed the General topic again</source>
+        <translation>volvió a mostrar el tema General</translation>
     </message>
 </context>
 <context>

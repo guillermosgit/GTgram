@@ -21,6 +21,7 @@
 #define CHATMODEL_H
 
 #include <QAbstractListModel>
+#include <QTimer>
 #include "tdlibwrapper.h"
 
 class ChatModel : public QAbstractListModel
@@ -52,6 +53,8 @@ public:
     Q_INVOKABLE int getMessageIndex(qlonglong messageId);
     QVariantMap smallPhoto() const;
     qlonglong getChatId() const;
+    // False if just another topic of the chat is open than the one the message is in
+    bool isShowingChat(qlonglong chatId, const QVariantMap &message) const;
 
 signals:
     void messagesReceived(int modelIndex, int lastReadSentIndex, int totalCount);
@@ -64,6 +67,7 @@ signals:
     void smallPhotoChanged();
     void chatIdChanged();
     void pinnedMessageChanged();
+    void forumTopicInfoChanged(const QVariantMap &topicInfo);
 
 private slots:
     void handleMessagesReceived(const QVariantList &messages, int totalCount);
@@ -80,9 +84,15 @@ private slots:
     void handleMessageEditedUpdated(qlonglong chatId, qlonglong messageId, const QVariantMap &replyMarkup);
     void handleMessageInteractionInfoUpdated(qlonglong chatId, qlonglong messageId, const QVariantMap &updatedInfo);
     void handleMessagesDeleted(qlonglong chatId, const QList<qlonglong> &messageIds);
+    void handleForumTopicUpdated(qlonglong chatId, int topicId, const QVariantMap &update);
+    void handleForumTopicReceived(qlonglong chatId, const QVariantMap &topic);
+    void handleForumTopicInfoUpdated(qlonglong chatId, const QVariantMap &topicInfo);
+    void refreshForumTopic();
 
 private:
     class MessageData;
+    void requestHistory(qlonglong fromMessageId, int offset = -1);
+    bool isInOpenedTopic(const QVariantMap &message) const;
     void removeRange(int firstDeleted, int lastDeleted);
     void insertMessages(const QList<MessageData*> newMessages);
     void appendMessages(const QList<MessageData*> newMessages);
@@ -104,6 +114,8 @@ private:
     QHash<qlonglong, QVariantList> albumMessageMap;
     QVariantMap chatInformation;
     qlonglong chatId;
+    int forumTopicId; // 0 unless only one topic of the chat is shown
+    QTimer forumTopicRefreshTimer;
     bool inReload;
     bool inIncrementalUpdate;
     bool searchModeActive;

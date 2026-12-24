@@ -161,6 +161,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/pages/ChatSelectionPage.qml \
     qml/pages/CoverPage.qml \
     qml/pages/DebugPage.qml \
+    qml/pages/ForumTopicsPage.qml \
     qml/pages/InitializationPage.qml \
     qml/pages/MediaAlbumPage.qml \
     qml/pages/NewChatPage.qml \
