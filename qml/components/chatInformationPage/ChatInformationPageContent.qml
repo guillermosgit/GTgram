@@ -315,7 +315,7 @@ SilicaFlickable {
             }
         }
         leftMargin: imageContainer.getEased((imageContainer.minDimension + Theme.paddingMedium), 0, imageContainer.tweenFactor) + Theme.horizontalPageMargin
-        title: chatInformationPage.chatInformation.title !== "" ? Emoji.emojify(chatInformationPage.chatInformation.title, Theme.fontSizeLarge) : qsTr("Unknown")
+        title: chatInformationPage.chatInformation.title !== "" ? Emoji.emojify(chatInformationPage.chatInformation.title, TextSize.large) : qsTr("Unknown")
         description: ((chatInformationPage.isPrivateChat || chatInformationPage.isSecretChat) && chatInformationPage.privateChatUserInformation.usernames.editable_username)
             ? ("@"+chatInformationPage.privateChatUserInformation.usernames.editable_username) : ""
     }
@@ -384,7 +384,7 @@ SilicaFlickable {
                 id: copyIdText
                 x: Math.max(headerItem.x + imageContainer.x - groupInfoItem.x + (imageContainer.width - width)/2, 0)
                 text: chatInformationPage.chatPartnerGroupId
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 color: copyIdMouseArea.pressed ? Theme.secondaryHighlightColor : Theme.highlightColor
                 visible: text !== ""
 
@@ -449,7 +449,7 @@ SilicaFlickable {
             }
 
             SectionHeader {
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 visible: !!inviteLinkItem.text
                 height: visible ? Theme.itemSizeExtraSmall : 0
                 text: qsTr("Invite Link", "header")

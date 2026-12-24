@@ -75,6 +75,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/AndroidMainHeader.qml \
     qml/components/AndroidSideMenu.qml \
     qml/components/AndroidTheme.qml \
+    qml/components/TextSize.qml \
     qml/components/ContactSync.qml \
     qml/components/DocumentPreview.qml \
     qml/components/GamePreview.qml \

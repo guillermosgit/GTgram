@@ -57,7 +57,7 @@ AccordionItem {
                     width: parent.width - x - Theme.horizontalPageMargin
                     visible: unifiedPushManager.enabled
                     wrapMode: Text.Wrap
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     color: unifiedPushManager.status === "registered" ? Theme.highlightColor : Theme.errorColor
                     text: {
                         switch (unifiedPushManager.status) {

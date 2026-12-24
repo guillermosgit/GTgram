@@ -52,6 +52,7 @@ namespace {
     const QString KEY_STRIP_CHANNEL_ADS("stripChannelAds");
     const QString KEY_AD_FILTER_KEYWORDS("adFilterKeywords");
     const QString KEY_ANDROID_LOOK("androidLook");
+    const QString KEY_SMALLER_TEXT("smallerText");
 }
 
 AppSettings::AppSettings(QObject *parent) : QObject(parent), settings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/de.ygriega/gtgram/settings.conf", QSettings::NativeFormat)
@@ -408,6 +409,20 @@ void AppSettings::setAndroidLook(bool enable)
         LOG(KEY_ANDROID_LOOK << enable);
         settings.setValue(KEY_ANDROID_LOOK, enable);
         emit androidLookChanged();
+    }
+}
+
+bool AppSettings::smallerText() const
+{
+    return settings.value(KEY_SMALLER_TEXT, false).toBool();
+}
+
+void AppSettings::setSmallerText(bool enable)
+{
+    if (smallerText() != enable) {
+        LOG(KEY_SMALLER_TEXT << enable);
+        settings.setValue(KEY_SMALLER_TEXT, enable);
+        emit smallerTextChanged();
     }
 }
 

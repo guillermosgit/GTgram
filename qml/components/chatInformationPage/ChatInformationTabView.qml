@@ -75,7 +75,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         anchors.top: headerIcon.bottom
                         highlighted: headerItem.pressed || headerItem.itemIsActive
-                        font.pixelSize: Theme.fontSizeTiny
+                        font.pixelSize: TextSize.tiny
                     }
                     onClicked: {
                         pageContent.scrollDown()

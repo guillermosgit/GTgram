@@ -117,7 +117,7 @@ Dialog {
         color: Theme.secondaryHighlightColor
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         text: qsTr("in %1", "After dialog header… Create a Poll in [group name]").arg(Emoji.emojify(pollCreationPage.groupName, font.pixelSize))
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: TextSize.small
     }
 
     SilicaFlickable {
@@ -174,7 +174,7 @@ Dialog {
                     Repeater {
                         model: pollCreationPage.validationErrors
                         delegate: Label {
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: TextSize.small
                             color: Theme.highlightColor
                             width: errorContentColumn.width
                             text: modelData

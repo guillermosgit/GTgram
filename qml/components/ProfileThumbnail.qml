@@ -146,7 +146,7 @@ Item {
             text: getReplacementString()
             color: AndroidTheme.active ? "white" : Theme.primaryColor
             font.bold: true
-            font.pixelSize: ( profileThumbnail.height >= Theme.itemSizeSmall ) ? Theme.fontSizeLarge : Theme.fontSizeMedium
+            font.pixelSize: ( profileThumbnail.height >= Theme.itemSizeSmall ) ? TextSize.large : TextSize.medium
         }
     }
 }

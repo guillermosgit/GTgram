@@ -248,7 +248,7 @@ Page {
                                                 Text {
                                                     id: privateChatHeader
                                                     width: parent.width
-                                                    font.pixelSize: Theme.fontSizeMedium
+                                                    font.pixelSize: TextSize.medium
                                                     font.weight: Font.ExtraBold
                                                     color: Theme.primaryColor
                                                     maximumLineCount: 1
@@ -259,7 +259,7 @@ Page {
                                                 Text {
                                                     width: parent.width
                                                     height: parent.height - privateChatHeader.height - Theme.paddingSmall
-                                                    font.pixelSize: Theme.fontSizeTiny
+                                                    font.pixelSize: TextSize.tiny
                                                     color: Theme.secondaryColor
                                                     wrapMode: Text.Wrap
                                                     elide: Text.ElideRight
@@ -322,7 +322,7 @@ Page {
                                                 spacing: Theme.paddingSmall
                                                 Text {
                                                     width: parent.width
-                                                    font.pixelSize: Theme.fontSizeMedium
+                                                    font.pixelSize: TextSize.medium
                                                     font.weight: Font.ExtraBold
                                                     color: Theme.primaryColor
                                                     maximumLineCount: 1
@@ -333,7 +333,7 @@ Page {
                                                 Text {
                                                     width: parent.width
                                                     height: parent.height - privateChatHeader.height - Theme.paddingSmall
-                                                    font.pixelSize: Theme.fontSizeTiny
+                                                    font.pixelSize: TextSize.tiny
                                                     color: Theme.secondaryColor
                                                     wrapMode: Text.Wrap
                                                     elide: Text.ElideRight

@@ -59,7 +59,7 @@ Page {
             Label {
                 text: "GTgram " + appVersion
                 horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: Theme.fontSizeExtraLarge
+                font.pixelSize: TextSize.extraLarge
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                 }
@@ -71,7 +71,7 @@ Page {
                 width: parent.width - ( 2 * Theme.horizontalPageMargin )
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("A Telegram client for Sailfish OS")
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                 }
@@ -79,7 +79,7 @@ Page {
 
             Label {
                 text: qsTr("By %1").arg("Guillermo Torres + Vibe coding")
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 width: parent.width - ( 2 * Theme.horizontalPageMargin )
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
@@ -96,7 +96,7 @@ Page {
 
             Label {
                 text: qsTr("Licensed under GNU GPLv3")
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                 }
@@ -107,7 +107,7 @@ Page {
                 text: qsTr("Based on %1, © 2020 Sebastian J. Wolf and %2")
                         .arg("<a href=\"https://github.com/Wunderfitz/harbour-fernschreiber\">Fernschreiber</a>")
                         .arg("<a href=\"https://github.com/Wunderfitz/harbour-fernschreiber#contributions\">" + qsTr("other contributors") + "</a>")
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 width: parent.width - ( 2 * Theme.horizontalPageMargin )
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
@@ -147,7 +147,7 @@ Page {
                 width: parent.width  - ( 2 * Theme.horizontalPageMargin )
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("This product uses the Telegram API but is not endorsed or certified by Telegram.")
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 wrapMode: Text.Wrap
                 anchors {
                     horizontalCenter: parent.horizontalCenter
@@ -159,7 +159,7 @@ Page {
                 width: parent.width  - ( 2 * Theme.horizontalPageMargin )
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("TDLib version %1").arg(tdLibWrapper.getVersion())
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 wrapMode: Text.Wrap
                 anchors {
                     horizontalCenter: parent.horizontalCenter
@@ -194,7 +194,7 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width  - ( 2 * Theme.horizontalPageMargin )
                 text: qsTr("This project uses the Telegram Database Library (TDLib). Thanks for making it available under the conditions of the Boost Software License 1.0!")
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 wrapMode: Text.Wrap
                 anchors {
                     horizontalCenter: parent.horizontalCenter
@@ -206,7 +206,7 @@ Page {
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                 }
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 linkColor: Theme.highlightColor
 
                 onLinkActivated: Qt.openUrlExternally("https://github.com/tdlib/td")
@@ -216,7 +216,7 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width  - ( 2 * Theme.horizontalPageMargin )
                 text: qsTr("This project uses twemoji. Copyright 2018 Twitter, Inc. and other contributors. Thanks for making it available under the conditions of the MIT License (coding) and CC-BY 4.0 (graphics)!")
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 wrapMode: Text.Wrap
                 anchors {
                     horizontalCenter: parent.horizontalCenter
@@ -228,7 +228,7 @@ Page {
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                 }
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 linkColor: Theme.highlightColor
 
                 onLinkActivated: Qt.openUrlExternally("https://github.com/twitter/twemoji")
@@ -238,7 +238,7 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width  - ( 2 * Theme.horizontalPageMargin )
                 text: qsTr("This project uses rlottie. Copyright 2020 Samsung Electronics Co., Ltd. and other contributors. Thanks for making it available under the conditions of the MIT License!")
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 wrapMode: Text.Wrap
                 anchors {
                     horizontalCenter: parent.horizontalCenter
@@ -250,7 +250,7 @@ Page {
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                 }
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 linkColor: Theme.highlightColor
 
                 onLinkActivated: Qt.openUrlExternally("https://github.com/Samsung/rlottie")
@@ -260,7 +260,7 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width  - ( 2 * Theme.horizontalPageMargin )
                 text: qsTr("This project uses OpenStreetMap Nominatim for reverse geocoding of location attachments. Thanks for making it available as web service!")
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 wrapMode: Text.Wrap
                 anchors {
                     horizontalCenter: parent.horizontalCenter
@@ -272,7 +272,7 @@ Page {
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                 }
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 linkColor: Theme.highlightColor
 
                 onLinkActivated: Qt.openUrlExternally("https://wiki.openstreetmap.org/wiki/Nominatim")
@@ -282,7 +282,7 @@ Page {
                 id: separatorLabel
                 x: Theme.horizontalPageMargin
                 width: parent.width  - ( 2 * Theme.horizontalPageMargin )
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 wrapMode: Text.Wrap
                 anchors {
                     horizontalCenter: parent.horizontalCenter

@@ -95,7 +95,7 @@ Item {
                     id: pinnedMessageUserText
 
                     width: parent.width
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     font.weight: Font.ExtraBold
                     color: AndroidTheme.active ? AndroidTheme.accent : Theme.primaryColor
                     maximumLineCount: 1
@@ -107,7 +107,7 @@ Item {
                 Label {
                     id: pinnedMessageText
 
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     color: Theme.primaryColor
                     width: parent.width
                     truncationMode: TruncationMode.Fade
@@ -145,7 +145,7 @@ Item {
                         bottomMargin: Theme.paddingSmall
                     }
                     text: (pinnedMessageItem.browseOffset + 1) + "/" + pinnedMessageItem.pinnedMessagesList.length
-                    font.pixelSize: Theme.fontSizeTiny
+                    font.pixelSize: TextSize.tiny
                     color: Theme.secondaryHighlightColor
                 }
             }

@@ -22,6 +22,7 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../components"
 
 Page {
     id: unifiedPushHelpPage
@@ -79,7 +80,7 @@ Page {
                         width: parent.width - 2 * Theme.horizontalPageMargin
                         wrapMode: Text.Wrap
                         textFormat: Text.StyledText
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: TextSize.small
                         color: Theme.highlightColor
                         linkColor: Theme.primaryColor
                         text: modelData.body

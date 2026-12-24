@@ -111,7 +111,7 @@ InlineQueryResult {
         Label {
             id: titleLabel
             width: parent.width
-            font.pixelSize: Theme.fontSizeTiny
+            font.pixelSize: TextSize.tiny
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             visible: text.length > 0
@@ -120,7 +120,7 @@ InlineQueryResult {
         Label {
             id: descriptionLabel
             width: parent.width
-            font.pixelSize: Theme.fontSizeTiny
+            font.pixelSize: TextSize.tiny
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             visible: text.length > 0
@@ -190,6 +190,7 @@ InlineQueryResult {
                 }
 
                 Label {
+                    font.pixelSize: TextSize.medium
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
@@ -202,7 +203,7 @@ InlineQueryResult {
 
                 Label {
                     width: parent.width
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: TextSize.large
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     color: Theme.highlightColor
@@ -212,6 +213,7 @@ InlineQueryResult {
                 }
 
                 Label {
+                    font.pixelSize: TextSize.medium
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter

@@ -618,7 +618,7 @@ ListItem {
                                           : ( messageListItem.isAnonymous
                                                 ? page.chatInformation.title
                                                 : Functions.getUserName(messageListItem.userInformation) ), font.pixelSize)
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     font.weight: Font.ExtraBold
                     font.family: messageListItem.textFontFamily
                     color: messageListItem.android ? AndroidTheme.nameColor(text) : messageListItem.iris ? IrisTheme.accent : messageListItem.textColor
@@ -704,17 +704,17 @@ ListItem {
                                 if (originType === "messageOriginChannel" || originType === "messageForwardOriginChannel") {
                                     var otherChatInformation = tdLibWrapper.getChat(myMessage.forward_info.origin.chat_id);
                                     forwardedThumbnail.photoData = (typeof otherChatInformation.photo !== "undefined") ? otherChatInformation.photo.small : {};
-                                    forwardedChannelText.text = Emoji.emojify(otherChatInformation.title, Theme.fontSizeExtraSmall);
+                                    forwardedChannelText.text = Emoji.emojify(otherChatInformation.title, TextSize.extraSmall);
                                 } else if (originType === "messageOriginUser" || originType === "messageForwardOriginUser") {
                                     var otherUserInformation = tdLibWrapper.getUserInformation(myMessage.forward_info.origin.sender_user_id);
                                     forwardedThumbnail.photoData = (typeof otherUserInformation.profile_photo !== "undefined") ? otherUserInformation.profile_photo.small : {};
-                                    forwardedChannelText.text = Emoji.emojify(Functions.getUserName(otherUserInformation), Theme.fontSizeExtraSmall);
+                                    forwardedChannelText.text = Emoji.emojify(Functions.getUserName(otherUserInformation), TextSize.extraSmall);
                                 } else if (originType === "messageOriginChat" || originType === "messageForwardOriginChat") {
                                     var senderChatInformation = tdLibWrapper.getChat(myMessage.forward_info.origin.sender_chat_id);
                                     forwardedThumbnail.photoData = (typeof senderChatInformation.photo !== "undefined") ? senderChatInformation.photo.small : {};
-                                    forwardedChannelText.text = Emoji.emojify(senderChatInformation.title || "", Theme.fontSizeExtraSmall);
+                                    forwardedChannelText.text = Emoji.emojify(senderChatInformation.title || "", TextSize.extraSmall);
                                 } else {
-                                    forwardedChannelText.text = Emoji.emojify(myMessage.forward_info.origin.sender_name, Theme.fontSizeExtraSmall);
+                                    forwardedChannelText.text = Emoji.emojify(myMessage.forward_info.origin.sender_name, TextSize.extraSmall);
                                     forwardedThumbnail.photoData = {};
                                 }
                             }
@@ -730,7 +730,7 @@ ListItem {
                                 spacing: Theme.paddingSmall
                                 width: parent.width - forwardedThumbnail.width - Theme.paddingSmall
                                 Label {
-                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                    font.pixelSize: TextSize.extraSmall
                                     width: parent.width
                                     font.italic: !messageListItem.android
                                     font.family: messageListItem.textFontFamily
@@ -740,7 +740,7 @@ ListItem {
                                 }
                                 Label {
                                     id: forwardedChannelText
-                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                    font.pixelSize: TextSize.extraSmall
                                     font.family: messageListItem.textFontFamily
                                     color: messageListItem.android ? AndroidTheme.accent : Theme.primaryColor
                                     width: parent.width
@@ -757,8 +757,8 @@ ListItem {
                 Text {
                     id: messageText
                     width: parent.width
-                    text: (messageListItem.textRevision, Emoji.emojify(Functions.getMessageText(getDisplayedMessage(), false, page.myUserId, false), Theme.fontSizeMedium))
-                    font.pixelSize: Theme.fontSizeSmall
+                    text: (messageListItem.textRevision, Emoji.emojify(Functions.getMessageText(getDisplayedMessage(), false, page.myUserId, false), TextSize.medium))
+                    font.pixelSize: TextSize.small
                     font.family: messageListItem.textFontFamily
                     color: messageListItem.textColor
                     wrapMode: Text.Wrap
@@ -788,7 +788,7 @@ ListItem {
                     sourceComponent: Component {
                         Label {
                             width: parent.width
-                            font.pixelSize: Theme.fontSizeTiny
+                            font.pixelSize: TextSize.tiny
                             font.family: messageListItem.textFontFamily
                             color: messageListItem.metaColor
                             horizontalAlignment: messageListItem.textAlign
@@ -899,7 +899,7 @@ ListItem {
                     // A column doesn't position items that have no height at all.
                     height: messageListItem.androidInlineTime ? 1 : implicitHeight
                     verticalAlignment: messageListItem.androidInlineTime ? Text.AlignBottom : Text.AlignTop
-                    font.pixelSize: Theme.fontSizeTiny
+                    font.pixelSize: TextSize.tiny
                     font.family: messageListItem.textFontFamily
                     color: messageListItem.metaColor
                     horizontalAlignment: messageListItem.android ? Text.AlignRight : messageListItem.textAlign
@@ -920,12 +920,12 @@ ListItem {
                     width: parent.width
                     asynchronous: true
                     active: ( chatPage.isChannel && messageViewCount > 0 ) || reactions.length > 0
-                    height: ( ( chatPage.isChannel && messageViewCount > 0 ) || reactions.length > 0 ) ? ( Theme.fontSizeExtraSmall + Theme.paddingSmall ) : 0
+                    height: ( ( chatPage.isChannel && messageViewCount > 0 ) || reactions.length > 0 ) ? ( TextSize.extraSmall + Theme.paddingSmall ) : 0
                     sourceComponent: Component {
                         Label {
                             text: (messageListItem.textRevision, getInteractionText(messageViewCount, reactions, font.pixelSize, Theme.highlightColor))
                             width: parent.width
-                            font.pixelSize: Theme.fontSizeTiny
+                            font.pixelSize: TextSize.tiny
                             font.family: messageListItem.textFontFamily
                             color: messageListItem.metaColor
                             horizontalAlignment: messageListItem.textAlign
@@ -1004,8 +1004,8 @@ ListItem {
                                 readonly property string customEmojiId: Functions.getCustomEmojiId(modelData)
                                 source: customEmojiId ? (messageListItem.textRevision, customEmojiManager.getSource(customEmojiId, Theme.primaryColor)) : Emoji.getEmojiPath(modelData)
                                 fillMode: Image.PreserveAspectFit
-                                width: status === Image.Ready ? Theme.fontSizeExtraLarge : 0
-                                height: Theme.fontSizeExtraLarge
+                                width: status === Image.Ready ? TextSize.extraLarge : 0
+                                height: TextSize.extraLarge
                             }
 
                         }

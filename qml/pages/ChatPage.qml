@@ -295,7 +295,7 @@ Page {
             }
             return messageDate + "&nbsp;" + AndroidTheme.statusImage(listItemIndex <= lastReadSentIndex ? "✅"
                 : !message.sending_state ? "☑️"
-                : message.sending_state['@type'] === "messageSendingStatePending" ? "🕙" : "❌", Theme.fontSizeTiny);
+                : message.sending_state['@type'] === "messageSendingStatePending" ? "🕙" : "❌", TextSize.tiny);
         }
 
         if (message.edit_date > 0) {
@@ -306,18 +306,18 @@ Page {
             messageStatusSuffix += "&nbsp;&nbsp;"
             if (listItemIndex <= lastReadSentIndex) {
                 // Read by other party
-                messageStatusSuffix += Emoji.emojify("✅", Theme.fontSizeTiny);
+                messageStatusSuffix += Emoji.emojify("✅", TextSize.tiny);
             } else {
                 // Not yet read by other party
                 if (message.sending_state) {
                     if (message.sending_state['@type'] === "messageSendingStatePending") {
-                        messageStatusSuffix += Emoji.emojify("🕙", Theme.fontSizeTiny);
+                        messageStatusSuffix += Emoji.emojify("🕙", TextSize.tiny);
                     } else {
                         // Sending failed...
-                        messageStatusSuffix += Emoji.emojify("❌", Theme.fontSizeTiny);
+                        messageStatusSuffix += Emoji.emojify("❌", TextSize.tiny);
                     }
                 } else {
-                    messageStatusSuffix += Emoji.emojify("☑️", Theme.fontSizeTiny);
+                    messageStatusSuffix += Emoji.emojify("☑️", TextSize.tiny);
                 }
             }
         }
@@ -526,7 +526,7 @@ Page {
 
     function sendMessageWhenOnline() {
         sendMessageWithOptions({ "whenOnline": true });
-        appNotification.show(qsTr("Message will be sent when %1 is online").arg(Emoji.emojify(Functions.getUserName(chatPartnerInformation), Theme.fontSizeSmall)));
+        appNotification.show(qsTr("Message will be sent when %1 is online").arg(Emoji.emojify(Functions.getUserName(chatPartnerInformation), TextSize.small)));
         scheduledMessagesCountTimer.restart();
     }
 
@@ -839,7 +839,7 @@ Page {
         chatId: chatInformation.id
         forumTopicId: chatPage.forumTopicId
         showSender: !chatPage.isPrivateChat && !chatPage.isSecretChat
-        pixelSize: chatPage.isPortrait ? Theme.fontSizeExtraSmall : Theme.fontSizeTiny
+        pixelSize: chatPage.isPortrait ? TextSize.extraSmall : TextSize.tiny
     }
 
     TypingNotifier {
@@ -1048,7 +1048,7 @@ Page {
         }
         onCallbackQueryAnswer: {
             if(text.length > 0) { // ignore bool "alert", just show as notification:
-                appNotification.show(Emoji.emojify(text, Theme.fontSizeSmall));
+                appNotification.show(Emoji.emojify(text, TextSize.small));
             }
             if(url.length > 0) {
                 Functions.handleLink(url);
@@ -1398,7 +1398,7 @@ Page {
                     id: messageOptionsLabel
                     text: qsTr("Additional Options")
                     color: Theme.highlightColor
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: TextSize.large
                     width: parent.width - closeMessageOptionsButton.width - Theme.paddingMedium
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
@@ -1416,6 +1416,7 @@ Page {
 
             delegate: ListItem {
                 Label {
+                    font.pixelSize: TextSize.medium
                     width: parent.width - ( 2 * Theme.horizontalPageMargin )
                     text: modelData.name
                     anchors.verticalCenter: parent.verticalCenter
@@ -1656,7 +1657,7 @@ Page {
                         Rectangle {
                             id: chatSecretBackground
                             color: Theme.rgba(Theme.overlayBackgroundColor, Theme.opacityFaint)
-                            width: chatPage.isPortrait ? Theme.fontSizeLarge : Theme.fontSizeMedium
+                            width: chatPage.isPortrait ? TextSize.large : TextSize.medium
                             height: width
                             anchors.left: parent.left
                             anchors.bottom: parent.bottom
@@ -1666,7 +1667,7 @@ Page {
 
                         Image {
                             source: "image://theme/icon-s-secure"
-                            width: chatPage.isPortrait ? Theme.fontSizeSmall : Theme.fontSizeExtraSmall
+                            width: chatPage.isPortrait ? TextSize.small : TextSize.extraSmall
                             height: width
                             anchors.centerIn: chatSecretBackground
                             visible: chatPage.isSecretChat
@@ -1689,7 +1690,7 @@ Page {
                             text: chatPage.forumTopicId > 0 && chatPage.forumTopicInfo ? Emoji.emojify(Functions.enhanceHtmlEntities(chatPage.forumTopicInfo.name), font.pixelSize)
                                   : chatInformation.title !== "" ? Emoji.emojify(chatInformation.title, font.pixelSize) : qsTr("Unknown")
                             textFormat: Text.StyledText
-                            font.pixelSize: chatPage.isPortrait ? Theme.fontSizeLarge : Theme.fontSizeMedium
+                            font.pixelSize: chatPage.isPortrait ? TextSize.large : TextSize.medium
                             font.family: AndroidTheme.active ? AndroidTheme.fontFamily : IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
                             font.bold: AndroidTheme.active
                             color: AndroidTheme.active ? AndroidTheme.headerInk : IrisTheme.active ? IrisTheme.accent : Theme.highlightColor
@@ -1706,7 +1707,7 @@ Page {
                             }
                             text: ""
                             textFormat: Text.StyledText
-                            font.pixelSize: chatPage.isPortrait ? Theme.fontSizeExtraSmall : Theme.fontSizeTiny
+                            font.pixelSize: chatPage.isPortrait ? TextSize.extraSmall : TextSize.tiny
                             font.family: AndroidTheme.active ? AndroidTheme.fontFamily : IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
                             color: AndroidTheme.active ? AndroidTheme.headerInkDimmed : IrisTheme.active ? IrisTheme.inkSecondary : (headerMouseArea.pressed ? Theme.secondaryHighlightColor : Theme.secondaryColor)
                             truncationMode: TruncationMode.Fade
@@ -1772,7 +1773,7 @@ Page {
 
                             Label {
                                 anchors.verticalCenter: parent.verticalCenter
-                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.pixelSize: TextSize.extraSmall
                                 color: AndroidTheme.active ? AndroidTheme.headerInkDimmed : Theme.secondaryColor
                                 text: chatPage.inChatSearchMatches.length > 0
                                       ? qsTr("%1 of %2").arg(chatPage.inChatSearchIndex + 1).arg(chatPage.inChatSearchTotal)
@@ -1912,8 +1913,8 @@ Page {
                             readonly property int backgroundWidth: page.isChannel ? textItemWidth : textItemWidth - pageMarginDouble
                             readonly property int backgroundRadius: textItemWidth/50
                             readonly property int textColumnWidth: backgroundWidth - Theme.horizontalPageMargin
-                            readonly property int messageInReplyToHeight: Theme.fontSizeExtraSmall * 2.571428571 + Theme.paddingSmall;
-                            readonly property int webPagePreviewHeight: ( (textColumnWidth * 2 / 3) + (6 * Theme.fontSizeExtraSmall) + ( 7 * Theme.paddingSmall) )
+                            readonly property int messageInReplyToHeight: TextSize.extraSmall * 2.571428571 + Theme.paddingSmall;
+                            readonly property int webPagePreviewHeight: ( (textColumnWidth * 2 / 3) + (6 * TextSize.extraSmall) + ( 7 * Theme.paddingSmall) )
                             readonly property bool pageIsSelecting: chatPage.isSelecting
                         }
 
@@ -2001,7 +2002,7 @@ Page {
                                         leftPadding: Theme.horizontalPageMargin
                                         rightPadding: Theme.horizontalPageMargin
                                         text: Emoji.emojify(chatPage.botInformation.bot_info.description, font.pixelSize)
-                                        font.pixelSize: Theme.fontSizeSmall
+                                        font.pixelSize: TextSize.small
                                         color: Theme.highlightColor
                                         wrapMode: Text.Wrap
                                         textFormat: Text.StyledText
@@ -2194,8 +2195,8 @@ Page {
 
                     Item {
                         id: chatUnreadMessagesItem
-                        width: Theme.fontSizeHuge
-                        height: Theme.fontSizeHuge
+                        width: TextSize.huge
+                        height: TextSize.huge
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.paddingMedium
                         anchors.bottom: parent.bottom
@@ -2211,7 +2212,7 @@ Page {
 
                         Text {
                             id: chatUnreadMessagesCount
-                            font.pixelSize: Theme.fontSizeMedium
+                            font.pixelSize: TextSize.medium
                             font.bold: true
                             color: Theme.primaryColor
                             anchors.centerIn: chatUnreadMessagesCountBackground
@@ -2270,6 +2271,7 @@ Page {
                             color: Theme.rgba(Theme.highlightBackgroundColor, nextUnreadBanner.down ? 0.95 : 0.85)
                         }
                         Label {
+                            font.pixelSize: TextSize.medium
                             anchors {
                                 left: parent.left
                                 leftMargin: Theme.horizontalPageMargin
@@ -2611,7 +2613,7 @@ Page {
                                 Label {
                                     anchors.centerIn: parent
                                     text: "GIF"
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.pixelSize: TextSize.small
                                     font.bold: true
                                     color: gifButton.highlighted ? Theme.highlightColor : Theme.primaryColor
                                 }
@@ -2712,7 +2714,7 @@ Page {
 
                         Label {
                             id: attachmentPreviewText
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: TextSize.small
                             text: ( attachmentPreviewRow.isVoiceNote || attachmentPreviewRow.isLocation ) ? attachmentPreviewRow.attachmentDescription
                                   : attachmentPreviewRow.hasSeveralFiles ? ( attachmentPreviewRow.onlyPhotos
                                         ? qsTr("%Ln photos", "", attachmentPreviewRow.files.length)
@@ -2739,7 +2741,7 @@ Page {
 
                         Text {
                             id: uploadingText
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: TextSize.small
                             text: qsTr("Uploading...")
                             anchors.verticalCenter: parent.verticalCenter
                             color: Theme.secondaryColor
@@ -2789,8 +2791,8 @@ Page {
                                             Image {
                                                 id: emojiPicture
                                                 source: "../js/emoji/" + modelData.file_name +".svg"
-                                                width: Theme.fontSizeLarge
-                                                height: Theme.fontSizeLarge
+                                                width: TextSize.large
+                                                height: TextSize.large
                                             }
 
                                         }
@@ -2844,8 +2846,8 @@ Page {
                                             spacing: Theme.paddingSmall
 
                                             Item {
-                                                width: Theme.fontSizeHuge
-                                                height: Theme.fontSizeHuge
+                                                width: TextSize.huge
+                                                height: TextSize.huge
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 ProfileThumbnail {
                                                     id: atMentionThumbnail
@@ -2858,10 +2860,10 @@ Page {
 
                                             Column {
                                                 Text {
-                                                    text: Emoji.emojify(title, Theme.fontSizeExtraSmall)
+                                                    text: Emoji.emojify(title, TextSize.extraSmall)
                                                     textFormat: Text.StyledText
                                                     color: Theme.primaryColor
-                                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                                    font.pixelSize: TextSize.extraSmall
                                                     font.bold: true
                                                 }
                                                 Text {
@@ -2869,7 +2871,7 @@ Page {
                                                     text: user_handle
                                                     textFormat: Text.StyledText
                                                     color: Theme.primaryColor
-                                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                                    font.pixelSize: TextSize.extraSmall
                                                 }
                                             }
                                         }
@@ -2899,7 +2901,7 @@ Page {
                             anchors.verticalCenter: parent.verticalCenter
 
                             id: editMessageText
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: TextSize.small
                             font.bold: true
                             text: qsTr("Edit Message")
                             color: Theme.secondaryColor
@@ -2925,7 +2927,7 @@ Page {
                             width: parent.width - (emojiIconButton.visible ? emojiIconButton.width : 0) - (attachmentIconButton.visible ? attachmentIconButton.width : 0) - (newMessageSendButton.visible ? newMessageSendButton.width : 0) - (cancelInlineQueryButton.visible ? cancelInlineQueryButton.width : 0)
                             height: Math.min(chatContainer.height / 3, implicitHeight)
                             anchors.verticalCenter: parent.verticalCenter
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: TextSize.small
                             font.family: AndroidTheme.active ? AndroidTheme.fontFamily : IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamily
                             placeholderText: chatPage.silentByDefault ? qsTr("Your message (silent)") : qsTr("Your message")
                             labelVisible: false
@@ -3083,6 +3085,7 @@ Page {
                             visible: !chatPage.silentByDefault
                             onClicked: chatPage.sendMessageWithOptions({ "silent": true })
                             Label {
+                                font.pixelSize: TextSize.medium
                                 anchors.centerIn: parent
                                 text: qsTr("Send silently")
                                 color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
@@ -3095,6 +3098,7 @@ Page {
                             visible: !chatPage.isSecretChat
                             onClicked: chatPage.scheduleMessage()
                             Label {
+                                font.pixelSize: TextSize.medium
                                 anchors.centerIn: parent
                                 text: qsTr("Schedule message...")
                                 color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
@@ -3107,6 +3111,7 @@ Page {
                             visible: chatPage.canSendWhenOnline
                             onClicked: chatPage.sendMessageWhenOnline()
                             Label {
+                                font.pixelSize: TextSize.medium
                                 anchors.centerIn: parent
                                 text: qsTr("Send when online")
                                 color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
@@ -3239,6 +3244,7 @@ Page {
                 acceptText: qsTr("Delete Chat")
             }
             Label {
+                font.pixelSize: TextSize.medium
                 anchors {
                     top: deleteChatDialogHeader.bottom
                     left: parent.left

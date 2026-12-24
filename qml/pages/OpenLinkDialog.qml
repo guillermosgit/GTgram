@@ -19,6 +19,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../js/functions.js" as Functions
+import "../components"
 
 // Shows where a link leads before leaving the app for it: text links and
 // link buttons only show a label, which can say anything. With isFile, it
@@ -40,6 +41,7 @@ Dialog {
         }
 
         Label {
+            font.pixelSize: TextSize.medium
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.Wrap
@@ -50,6 +52,7 @@ Dialog {
         }
 
         Label {
+            font.pixelSize: TextSize.medium
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.WrapAnywhere
