@@ -208,6 +208,7 @@ public:
     Q_INVOKABLE void sendAnimationMessage(qlonglong chatId, int animationFileId, qlonglong replyToMessageId = 0);
     Q_INVOKABLE void getInstalledStickerSets();
     Q_INVOKABLE void getStickerSet(const QString &setId);
+    void getCustomEmojiStickers(const QStringList &customEmojiIds);
     Q_INVOKABLE void getSupergroupMembers(const QString &groupId, int limit, int offset);
     Q_INVOKABLE void getGroupFullInfo(const QString &groupId, bool isSuperGroup);
     Q_INVOKABLE void getUserFullInfo(const QString &userId);
@@ -325,6 +326,7 @@ signals:
     void secretChatUpdated(qlonglong secretChatId, const QVariantMap &secretChat);
     void recentStickersUpdated(const QVariantList &stickerIds);
     void stickersReceived(const QVariantList &stickers);
+    void customEmojiStickersReceived(const QVariantList &stickers, bool successful);
     void savedAnimationsReceived(const QVariantList &animations);
     void installedStickerSetsUpdated(const QVariantList &stickerSetIds);
     void stickerSetsReceived(const QVariantList &stickerSets);

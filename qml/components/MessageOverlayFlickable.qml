@@ -142,12 +142,18 @@ Flickable {
         Text {
             id: overlayMessageText
             width: parent.width
-            text: Emoji.emojify(Functions.getMessageText(overlayMessage, false, tdLibWrapper.getUserInformation().id, false), font.pixelSize)
+            property int textRevision: 0
+            text: (textRevision, Emoji.emojify(Functions.getMessageText(overlayMessage, false, tdLibWrapper.getUserInformation().id, false), font.pixelSize))
             font.pixelSize: Theme.fontSizeMedium
             color: Theme.primaryColor
             wrapMode: Text.Wrap
             textFormat: Text.StyledText
             onLinkActivated: {
+                if (link === Functions.SPOILER_LINK) {
+                    Functions.revealSpoilers(overlayMessage);
+                    textRevision++;
+                    return;
+                }
                 Functions.handleLink(link);
             }
             linkColor: Theme.highlightColor
