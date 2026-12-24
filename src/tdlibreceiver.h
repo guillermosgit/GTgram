@@ -65,6 +65,8 @@ signals:
     void newMessageReceived(qlonglong chatId, const QVariantMap &message);
     void messageInformation(qlonglong chatId, qlonglong messageId, const QVariantMap &message);
     void messagePropertiesReceived(qlonglong chatId, qlonglong messageId, const QVariantMap &messageProperties);
+    void messageTranslated(int requestId, const QVariantMap &formattedText);
+    void speechRecognitionTrialUpdated(const QVariantMap &trial);
     void messageSendSucceeded(qlonglong messageId, qlonglong oldMessageId, const QVariantMap &message);
     void activeNotificationsUpdated(const QVariantList notificationGroups);
     void notificationGroupUpdated(const QVariantMap notificationGroupUpdate);
@@ -160,6 +162,8 @@ private:
     void processMessage(const QVariantMap &receivedInformation);
     void processMessageLinkInfo(const QVariantMap &receivedInformation);
     void processMessageProperties(const QVariantMap &receivedInformation);
+    void processFormattedText(const QVariantMap &receivedInformation);
+    void processUpdateSpeechRecognitionTrial(const QVariantMap &receivedInformation);
     void processMessageSendSucceeded(const QVariantMap &receivedInformation);
     void processUpdateActiveNotifications(const QVariantMap &receivedInformation);
     void processUpdateNotificationGroup(const QVariantMap &receivedInformation);

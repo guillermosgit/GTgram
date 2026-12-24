@@ -21,6 +21,7 @@ import Sailfish.Silica 1.0
 import "./messageContent"
 import "../js/twemoji.js" as Emoji
 import "../js/functions.js" as Functions
+import "../js/translation.js" as Translation
 import "../js/debug.js" as Debug
 import "."
 
@@ -60,12 +61,20 @@ ListItem {
     property bool additionalOptionsOpened
     property bool wasNavigatedTo: false
 
+    readonly property QtObject translator: page.messageTranslator
+    // The translation shown instead of the message's own text, as TDLib formattedText
+    property var translatedText: null
+    property bool isTranslating: false
+    readonly property bool canTranslateMessage: translator.canTranslate(myMessage)
+    readonly property string translateActionText: translatedText ? qsTr("Show Original") : qsTr("Translate")
+
     readonly property var additionalItemsModel: (extraContentLoader.item && ("extraContextMenuItems" in extraContentLoader.item)) ?
         extraContentLoader.item.extraContextMenuItems : 0
     readonly property int numberOfExtraOptionsOtherThanDeleteMessage:
         (showCopyMessageToClipboardMenuItem ? 0 : 1) +
         (showForwardMessageMenuItem ? 0 : 1) +
         (showForwardMessageSilentlyMenuItem ? 0 : 1) +
+        (canTranslateMessage && !showTranslateMessageMenuItem ? 1 : 0) +
         (page.canPinMessages() ? 1 : 0) +
         (additionalItemsModel ? additionalItemsModel.length : 0)
     readonly property bool deleteMessageIsOnlyExtraOption: canDeleteMessage && !numberOfExtraOptionsOtherThanDeleteMessage
@@ -76,6 +85,8 @@ ListItem {
     readonly property bool showCopyMessageToClipboardMenuItem: (baseContextMenuItemCount + 1) <= maxContextMenuItemCount
     readonly property bool showForwardMessageMenuItem: (baseContextMenuItemCount + 2) <= maxContextMenuItemCount
     readonly property bool showForwardMessageSilentlyMenuItem: (baseContextMenuItemCount + 3) <= maxContextMenuItemCount
+    // On top of the others, so that it doesn't push "Forward Message" out of the menu
+    readonly property bool showTranslateMessageMenuItem: page.isPortrait
     // And don't count "More Options..." for "Delete Message" if "Delete Message" is the only extra option
     readonly property bool haveSpaceForDeleteMessageMenuItem: (baseContextMenuItemCount + 4 - (deleteMessageIsOnlyExtraOption ? 1 : 0)) <= maxContextMenuItemCount
     property var chatReactions
@@ -98,7 +109,32 @@ ListItem {
     }
 
     function copyMessageToClipboard() {
-        Clipboard.text = Functions.getMessageText(myMessage, true, userInformation.id, true)
+        var transcript = Translation.getTranscript(myMessage)
+        Clipboard.text = transcript ? transcript
+                                    : Functions.getMessageText(getDisplayedMessage(), true, userInformation.id, true)
+    }
+
+    // The message as it is shown: with its translation, if there is one
+    function getDisplayedMessage() {
+        return translatedText ? Translation.withTranslatedText(myMessage, translatedText) : myMessage
+    }
+
+    function toggleTranslation() {
+        translator.toggleTranslation(myMessage)
+    }
+
+    function refreshTranslation() {
+        translator.translateIfNeeded(myMessage)
+        isTranslating = translator.isTranslating(myMessage)
+        var newTranslatedText = translator.getShownTranslation(myMessage)
+        if (translatedText !== newTranslatedText) {
+            translatedText = newTranslatedText
+            updateMessageText()
+        }
+    }
+
+    function updateMessageText() {
+        messageText.text = Emoji.emojify(Functions.getMessageText(getDisplayedMessage(), false, page.myUserId, false), Theme.fontSizeSmall)
     }
 
     function openContextMenu() {
@@ -231,6 +267,16 @@ ListItem {
         }
     }
 
+    Connections {
+        target: messageListItem.translator
+        onTranslationChanged: {
+            // No id: the translations of all messages may have changed
+            if (!changedMessageId || changedMessageId === String(messageListItem.messageId)) {
+                messageListItem.refreshTranslation()
+            }
+        }
+    }
+
     MessagePropertiesLoader {
         id: messagePropertiesLoader
         chatId: messageListItem.chatId
@@ -269,6 +315,11 @@ ListItem {
                     text: qsTr("Copy")
                 }
                 MenuItem {
+                    visible: canTranslateMessage && showTranslateMessageMenuItem
+                    onClicked: toggleTranslation()
+                    text: translateActionText
+                }
+                MenuItem {
                     visible: showForwardMessageMenuItem && canForwardMessage
                     onClicked: forwardMessage()
                     text: qsTr("Forward Message")
@@ -293,6 +344,7 @@ ListItem {
                         messageOptionsDrawer.additionalItemsModel = additionalItemsModel
                         messageOptionsDrawer.messageProperties = messageListItem.messageProperties
                         messageOptionsDrawer.showCopyMessageToClipboardMenuItem = !showCopyMessageToClipboardMenuItem
+                        messageOptionsDrawer.showTranslateMessageMenuItem = canTranslateMessage && !showTranslateMessageMenuItem
                         messageOptionsDrawer.showForwardMessageMenuItem = !showForwardMessageMenuItem
                         messageOptionsDrawer.showForwardMessageSilentlyMenuItem = !showForwardMessageSilentlyMenuItem
                         messageOptionsDrawer.showDeleteMessageMenuItem = canDeleteMessage && !haveSpaceForDeleteMessageMenuItem
@@ -400,6 +452,7 @@ ListItem {
 
     Component.onCompleted: {
         delegateComponentLoadingTimer.start();
+        refreshTranslation();
         if (myMessage.reply_to_message_id) {
             tdLibWrapper.getMessage(myMessage.reply_in_chat_id ? myMessage.reply_in_chat_id : page.chatInformation.id,
                 myMessage.reply_to_message_id)
@@ -409,7 +462,9 @@ ListItem {
     onMyMessageChanged: {
         Debug.log("[ChatModel] This message was updated, index", messageIndex, ", updating content...");
         messageDateText.text = getMessageStatusText(myMessage, messageIndex, chatView.lastReadSentIndex, messageDateText.useElapsed);
-        messageText.text = Emoji.emojify(Functions.getMessageText(myMessage, false, page.myUserId, false), Theme.fontSizeSmall);
+        // An edited message no longer matches its translation
+        refreshTranslation();
+        updateMessageText();
         if (webPagePreviewLoader.item) {
             webPagePreviewLoader.item.webPageData = Functions.getLinkPreview(myMessage.content);
         }
@@ -671,6 +726,30 @@ ListItem {
                 }
 
                 Loader {
+                    id: translationInfoLoader
+                    // With the whole chat being translated this would be below every message
+                    active: messageListItem.isTranslating || (!!messageListItem.translatedText && !messageListItem.translator.translateAll)
+                    visible: active
+                    width: parent.width
+                    sourceComponent: Component {
+                        Label {
+                            width: parent.width
+                            font.pixelSize: Theme.fontSizeTiny
+                            font.family: messageListItem.textFontFamily
+                            color: messageListItem.metaColor
+                            horizontalAlignment: messageListItem.textAlign
+                            truncationMode: TruncationMode.Fade
+                            text: messageListItem.isTranslating ? qsTr("Translating...") : qsTr("Translated - tap to show the original")
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: !messageListItem.isTranslating && !messageListItem.precalculatedValues.pageIsSelecting
+                                onClicked: messageListItem.toggleTranslation()
+                            }
+                        }
+                    }
+                }
+
+                Loader {
                     id: sponsoredMessageButtonLoader
                     active: myMessage['@type'] === "sponsoredMessage"
                     asynchronous: true
@@ -714,6 +793,24 @@ ListItem {
                     when: extraContentLoader.item && ("highlighted" in extraContentLoader.item) && (typeof extraContentLoader.item.highlighted === "boolean")
                     property: "highlighted"
                     value: messageListItem.highlighted
+                }
+
+                Loader {
+                    id: speechTranscriptLoader
+                    active: !!Translation.getSpeechNote(myMessage) && !page.isSecretChat
+                    visible: active && !!item && item.available
+                    width: parent.width
+                    sourceComponent: Component {
+                        SpeechTranscript {
+                            message: messageListItem.myMessage
+                            tapEnabled: !messageListItem.precalculatedValues.pageIsSelecting
+                            textColor: messageListItem.textColor
+                            metaColor: messageListItem.metaColor
+                            actionColor: messageListItem.iris ? IrisTheme.accent : Theme.highlightColor
+                            fontFamily: messageListItem.textFontFamily
+                            textAlign: messageListItem.textAlign
+                        }
+                    }
                 }
 
                 Loader {

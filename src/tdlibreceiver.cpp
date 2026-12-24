@@ -141,6 +141,8 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("message", &TDLibReceiver::processMessage);
     handlers.insert("messageLinkInfo", &TDLibReceiver::processMessageLinkInfo);
     handlers.insert("messageProperties", &TDLibReceiver::processMessageProperties);
+    handlers.insert("formattedText", &TDLibReceiver::processFormattedText);
+    handlers.insert("updateSpeechRecognitionTrial", &TDLibReceiver::processUpdateSpeechRecognitionTrial);
     handlers.insert("updateMessageSendSucceeded", &TDLibReceiver::processMessageSendSucceeded);
     handlers.insert("updateActiveNotifications", &TDLibReceiver::processUpdateActiveNotifications);
     handlers.insert("updateNotificationGroup", &TDLibReceiver::processUpdateNotificationGroup);
@@ -521,6 +523,26 @@ void TDLibReceiver::processMessageProperties(const QVariantMap &receivedInformat
     const qlonglong messageId = extraParts.at(2).toLongLong();
     LOG("Received message properties " << chatId << messageId);
     emit messagePropertiesReceived(chatId, messageId, cleanupMap(receivedInformation));
+}
+
+void TDLibReceiver::processFormattedText(const QVariantMap &receivedInformation)
+{
+    // Several TDLib requests are answered with a plain formattedText. Translations are told
+    // apart by the @extra that TDLibWrapper::translateMessageText() set to
+    // "translateMessageText:<requestId>".
+    const QStringList extraParts(receivedInformation.value(_EXTRA).toString().split(':'));
+    if (extraParts.size() == 2 && extraParts.at(0) == QStringLiteral("translateMessageText")) {
+        LOG("Received message translation" << extraParts.at(1));
+        QVariantMap formattedText(receivedInformation);
+        formattedText.remove(_EXTRA);
+        emit messageTranslated(extraParts.at(1).toInt(), formattedText);
+    }
+}
+
+void TDLibReceiver::processUpdateSpeechRecognitionTrial(const QVariantMap &receivedInformation)
+{
+    LOG("Speech recognition trial updated, left this week:" << receivedInformation.value("left_count").toInt());
+    emit speechRecognitionTrialUpdated(receivedInformation);
 }
 
 void TDLibReceiver::processMessageSendSucceeded(const QVariantMap &receivedInformation)
