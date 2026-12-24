@@ -65,6 +65,10 @@
 - Media, Links and Files tabs in a chat's information page, showing
   everything shared in the chat, loaded page by page as you scroll
 
+* Sun Nov 15 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-63
+- Emoji picker in the chat input: tap the smiley next to the attach button
+  to browse emojis by category; recently used ones are remembered
+
 * Sun Sep 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-60
 - Fix reaction notifications: build them from TDLib's unread reactions
   (TDLib has no push reaction notification without a push service)
