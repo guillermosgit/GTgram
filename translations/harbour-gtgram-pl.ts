@@ -629,9 +629,21 @@
         <source>Send silently</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Only the first shared file has been prepared.</source>
-        <translation type="unfinished"></translation>
+    <message numerus="yes">
+        <source>%Ln photos</source>
+        <translation>
+            <numerusform>%Ln zdjęcie</numerusform>
+            <numerusform>%Ln zdjęcia</numerusform>
+            <numerusform>%Ln zdjęć</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files</source>
+        <translation>
+            <numerusform>%Ln plik</numerusform>
+            <numerusform>%Ln pliki</numerusform>
+            <numerusform>%Ln plików</numerusform>
+        </translation>
     </message>
 </context>
 <context>

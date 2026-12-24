@@ -180,7 +180,8 @@ public:
     Q_INVOKABLE void unpinMessage(const QString &chatId, const QString &messageId);
     Q_INVOKABLE void sendTextMessage(qlonglong chatId, const QString &message, qlonglong replyToMessageId = 0, const QVariantMap &sendOptions = QVariantMap());
     Q_INVOKABLE void sendPhotoMessage(qlonglong chatId, const QString &filePath, const QString &message, qlonglong replyToMessageId = 0, const QVariantMap &sendOptions = QVariantMap());
-    Q_INVOKABLE void sendPhotoAlbum(qlonglong chatId, const QStringList &filePaths, const QString &message, qlonglong replyToMessageId = 0, const QVariantMap &sendOptions = QVariantMap());
+    // files: list of { type: "photo" | "video" | "document", filePath }
+    Q_INVOKABLE void sendFiles(qlonglong chatId, const QVariantList &files, const QString &message, qlonglong replyToMessageId = 0, const QVariantMap &sendOptions = QVariantMap());
     Q_INVOKABLE void sendVideoMessage(qlonglong chatId, const QString &filePath, const QString &message, qlonglong replyToMessageId = 0, const QVariantMap &sendOptions = QVariantMap());
     Q_INVOKABLE void sendDocumentMessage(qlonglong chatId, const QString &filePath, const QString &message, qlonglong replyToMessageId = 0, const QVariantMap &sendOptions = QVariantMap());
     Q_INVOKABLE void sendVoiceNoteMessage(qlonglong chatId, const QString &filePath, const QString &message, qlonglong replyToMessageId = 0, const QVariantMap &sendOptions = QVariantMap(), int durationSeconds = 0);
@@ -405,6 +406,7 @@ private:
     void setLogVerbosityLevel();
     QVariantMap &fillTdlibParameters(QVariantMap &parameters);
     const Group *updateGroup(qlonglong groupId, const QVariantMap &groupInfo, QHash<qlonglong,Group*> *groups);
+    void sendMediaAlbum(qlonglong chatId, const QVariantList &media, const QString &caption, qlonglong replyToMessageId, const QVariantMap &sendOptions);
     QVariantMap newSendMessageRequest(qlonglong chatId, qlonglong replyToMessageId, const QVariantMap &sendOptions = QVariantMap());
     void initializeTDLibReceiver();
     void updateUserInformation(const QString &userId, const QVariantMap &userInformation);

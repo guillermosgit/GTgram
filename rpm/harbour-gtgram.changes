@@ -4,6 +4,11 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-74
+- Share several pictures or videos from the Gallery at once: all of them are
+  attached now instead of only the first, and are sent together as an album
+- Fix sharing files whose name contains spaces or accents
+
 * Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-64
 - Fix photo albums you send showing up as several empty messages until
   the chat is reopened
