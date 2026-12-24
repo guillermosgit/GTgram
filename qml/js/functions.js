@@ -201,6 +201,7 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
     case 'messageChatDeletePhoto':
         return myself ? qsTr("deleted the chat photo", "myself") : qsTr("deleted the chat photo");
     case 'messageChatSetTtl':
+    case 'messageChatSetMessageAutoDeleteTime':
         return myself ? qsTr("changed the secret chat TTL setting", "myself; TTL = Time To Live") : qsTr("changed the secret chat TTL setting", "TTL = Time To Live");
     case 'messageChatUpgradeFrom':
     case 'messageChatUpgradeTo':
@@ -621,7 +622,9 @@ function getMessagesArrayText(messages) {
     var lastSenderName = "";
     var lines = [];
     for(var i = 0; i < messages.length; i += 1) {
-        var senderName = getUserName(tdLibWrapper.getUserInformation(messages[i].sender_id.user_id));
+        var senderName = messages[i].sender_id.chat_id
+            ? tdLibWrapper.getChat(messages[i].sender_id.chat_id).title || ""
+            : getUserName(tdLibWrapper.getUserInformation(messages[i].sender_id.user_id));
         if(senderName !== lastSenderName) {
             lines.push(senderName);
         }

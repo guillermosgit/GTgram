@@ -51,6 +51,8 @@ namespace {
     const QString SENDING_STATE("sending_state");
     const QString IS_CHANNEL("is_channel");
     const QString IS_VERIFIED("is_verified");
+    const QString VERIFICATION_STATUS("verification_status");
+    const QString INPUT_MESSAGE_TEXT("input_message_text");
     const QString IS_MARKED_AS_UNREAD("is_marked_as_unread");
     const QString IS_PINNED("is_pinned");
     const QString PINNED_MESSAGE_ID("pinned_message_id");
@@ -254,7 +256,9 @@ QString ChatListModel::ChatData::draftMessageText() const
     if(draft.isEmpty()) {
         return QString();
     }
-    return draft.value("input_message_text").toMap().value(TEXT).toMap().value(TEXT).toString();
+    // TDLib renamed "input_message_text" to "content"
+    const QVariantMap content(draft.value(draft.contains(CONTENT) ? CONTENT : INPUT_MESSAGE_TEXT).toMap());
+    return content.value(TEXT).toMap().value(TEXT).toString();
 }
 
 bool ChatListModel::ChatData::isChannel() const
@@ -363,7 +367,9 @@ QVector<int> ChatListModel::ChatData::updateGroup(const TDLibWrapper::Group *gro
         }
         // There's no "is_verified" in "basic_group" but that's ok since
         // it naturally becomes false
-        const bool groupIsVerified = group->groupInfo.value(IS_VERIFIED).toBool();
+        // Newer TDLib versions have it in "verification_status" (only if there is any)
+        const bool groupIsVerified = group->groupInfo.value(IS_VERIFIED).toBool() ||
+            group->groupInfo.value(VERIFICATION_STATUS).toMap().value(IS_VERIFIED).toBool();
         if (verified != groupIsVerified) {
             verified = groupIsVerified;
             changedRoles.append(RoleIsVerified);
@@ -428,8 +434,13 @@ ChatListModel::~ChatListModel()
 
 void ChatListModel::reset()
 {
+    beginResetModel();
+    qDeleteAll(chatList);
+    qDeleteAll(hiddenChats);
     chatList.clear();
+    chatIndexMap.clear();
     hiddenChats.clear();
+    endResetModel();
 }
 
 QHash<int,QByteArray> ChatListModel::roleNames() const
@@ -641,6 +652,7 @@ void ChatListModel::updateChatVisibility(const TDLibWrapper::Group *group)
             LOG("Hiding chat" << chat->chatId << "at" << i);
             beginRemoveRows(QModelIndex(), i, i);
             chatList.removeAt(i);
+            chatIndexMap.remove(chat->chatId);
             // Update damaged part of the map
             const int n = chatList.size();
             for (int pos = i; pos < n; pos++) {
@@ -685,6 +697,7 @@ void ChatListModel::updateSecretChatVisibility(const QVariantMap secretChatDetai
             LOG("Hiding chat" << chat->chatId << "at" << i);
             beginRemoveRows(QModelIndex(), i, i);
             chatList.removeAt(i);
+            chatIndexMap.remove(chat->chatId);
             // Update damaged part of the map
             const int n = chatList.size();
             for (int pos = i; pos < n; pos++) {
@@ -1012,6 +1025,13 @@ void ChatListModel::handleChatDraftMessageUpdated(qlonglong chatId, const QVaria
         if (chat->setOrder(order)) {
             updateChatOrder(chatIndex);
         }
+    } else {
+        ChatData *chat = hiddenChats.value(chatId);
+        if (chat) {
+            LOG("Updating draft message for hidden chat" << chatId);
+            chat->chatData.insert(DRAFT_MESSAGE, draftMessage);
+            chat->setOrder(order);
+        }
     }
 }
 
@@ -1077,6 +1097,9 @@ void ChatListModel::handleChatAvailableReactionsUpdated(qlonglong chatId, const 
 
 void ChatListModel::handleRelativeTimeRefreshTimer()
 {
+    if (chatList.isEmpty()) {
+        return;
+    }
     LOG("Refreshing timestamps");
     QVector<int> roles;
     roles.append(ChatListModel::RoleLastMessageDate);

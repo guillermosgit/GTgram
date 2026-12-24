@@ -40,7 +40,11 @@ Column {
 
     Component.onCompleted: {
         if (sponsoredMessageData) {
-            if (typeof sponsoredMessageData.link === "undefined") {
+            if (sponsoredMessageData.sponsor && sponsoredMessageData.sponsor.url) {
+                // This is what current TDLib versions provide
+                sponsoredMessageButton.text = sponsoredMessageData.button_text || qsTr("Go to Channel");
+                sponsoredMessageButton.sponsorUrl = sponsoredMessageData.sponsor.url;
+            } else if (typeof sponsoredMessageData.link === "undefined") {
                 sponsoredMessageButton.text = qsTr("Go to Channel");
                 sponsoredMessageButton.advertisesChannel = true;
             } else if (sponsoredMessageData.link['@type'] === "internalLinkTypeMessage") {
@@ -58,10 +62,14 @@ Column {
         property bool advertisesChannel: false;
         property bool advertisesMessage: false;
         property bool advertisesBot: false;
+        property string sponsorUrl;
         anchors {
             horizontalCenter: parent.horizontalCenter
         }
         onClicked: {
+            if (sponsorUrl) {
+                Functions.handleLink(sponsorUrl);
+            }
             if (advertisesChannel) {
                 tdLibWrapper.createSupergroupChat(tdLibWrapper.getChat(sponsoredMessageData.sponsor_chat_id).type.supergroup_id, "openDirectly");
             }
