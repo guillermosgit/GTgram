@@ -88,19 +88,26 @@ function lineHasLinkEntity(entities, start, end) {
     return false;
 }
 
-function isAdLine(line, hasLinkEntity, keywords) {
+// What a line looks like: not an ad, a "weak" footer line (a credit or a bare
+// list of @handles, harmless on its own) or a "strong" one (a promo, or one of
+// the user's own keywords).
+var AD_NONE = 0;
+var AD_WEAK = 1;
+var AD_STRONG = 2;
+
+function classifyLine(line, hasLinkEntity, keywords) {
     var lower = line.toLowerCase();
     for (var i = 0; i < keywords.length; i++) {
         if (lower.indexOf(keywords[i]) !== -1) {
-            return true;
+            return AD_STRONG;
         }
     }
 
     if (viaBotRegExp.test(line)) {
-        return true;
+        return AD_WEAK;
     }
     if (line.length <= MAX_ATTRIBUTION_LENGTH && attributionRegExp.test(line)) {
-        return true;
+        return AD_WEAK;
     }
 
     // A line that is nothing but @handles / t.me links / separators, like
@@ -108,27 +115,33 @@ function isAdLine(line, hasLinkEntity, keywords) {
     // link at the end of a post is usually the content itself.
     var withoutHandles = line.replace(telegramLinkRegExp, "").replace(mentionRegExp, "");
     if (withoutHandles.length !== line.length && footerLeftoverRegExp.test(withoutHandles)) {
-        return true;
+        return AD_WEAK;
     }
     // A short promo line that points somewhere.
     var pointsSomewhere = hasLinkEntity || withoutHandles.length !== line.length || urlRegExp.test(line);
     if (pointsSomewhere && line.length <= MAX_PROMO_LENGTH && promoRegExp.test(line)) {
-        return true;
+        return AD_STRONG;
     }
-    return false;
+    return AD_NONE;
 }
 
-// Returns the length the text should be cut to (text.length if nothing goes).
+// Returns { cut, strong }: the length the text should be cut to (text.length
+// if nothing goes), and whether a strong ad line was among the removed ones.
 function findAdCut(text, entities, keywords) {
     var cut = text.length;
     var end = text.length;
     var removedSomething = false;
+    var strong = false;
     while (end > 0) {
         var start = text.lastIndexOf("\n", end - 1) + 1;
         var line = text.substring(start, end);
         if (line.trim().length > 0) {
-            if (!isAdLine(line, lineHasLinkEntity(entities, start, end), keywords)) {
+            var kind = classifyLine(line, lineHasLinkEntity(entities, start, end), keywords);
+            if (kind === AD_NONE) {
                 break;
+            }
+            if (kind === AD_STRONG) {
+                strong = true;
             }
             removedSomething = true;
             cut = start;
@@ -136,27 +149,37 @@ function findAdCut(text, entities, keywords) {
         end = start > 0 ? start - 1 : 0;
     }
     if (!removedSomething) {
-        return text.length;
+        return { cut: text.length, strong: false };
     }
     // Drop the whitespace left in front of the footer as well.
     while (cut > 0 && /\s/.test(text.charAt(cut - 1))) {
         cut--;
     }
-    return cut;
+    return { cut: cut, strong: strong };
 }
 
 // formattedText: TDLib formattedText ({text, entities}).
 // allowEmpty: whether the whole text may disappear (fine for media captions,
 // not for plain text messages).
 // Returns a new formattedText, or the original object if nothing was removed.
+// A text message that is nothing but an ad (at least one promo/keyword line,
+// not just a credit or an @handle) comes back empty with adOnly set, so the
+// caller can show a short "Ad hidden" note instead.
 function stripAdFooter(formattedText, keywordString, allowEmpty) {
     if (!formattedText || !formattedText.text) {
         return formattedText;
     }
     var text = formattedText.text;
     var entities = formattedText.entities || [];
-    var cut = findAdCut(text, entities, parseKeywords(keywordString));
-    if (cut >= text.length || (cut === 0 && !allowEmpty)) {
+    var result = findAdCut(text, entities, parseKeywords(keywordString));
+    var cut = result.cut;
+    if (cut >= text.length) {
+        return formattedText;
+    }
+    if (cut === 0 && !allowEmpty) {
+        if (result.strong) {
+            return { "@type": formattedText["@type"], text: "", entities: [], adOnly: true };
+        }
         return formattedText;
     }
     var newEntities = [];

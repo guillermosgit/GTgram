@@ -64,6 +64,21 @@ function adFreeText(message, formattedText, allowEmpty) {
     return AdFilter.stripAdFooter(formattedText, appSettings.adFilterKeywords, allowEmpty);
 }
 
+// Chat list preview of a channel's last text message without its ad footer.
+// previewText is the model's plain text; it is only replaced when it still
+// belongs to the given message (the model can update one before the other).
+function adFreePreview(message, previewText) {
+    if (!message || !message.content || message.content['@type'] !== 'messageText'
+            || message.content.text.text !== previewText) {
+        return previewText;
+    }
+    var text = adFreeText(message, message.content.text, false);
+    if (text === message.content.text) {
+        return previewText;
+    }
+    return text.adOnly ? qsTr("Ad hidden") : text.text;
+}
+
 function getMessageText(message, simple, currentUserId, ignoreEntities) {
 
     var myself = false;
@@ -81,6 +96,9 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
 
     switch(message.content['@type']) {
     case 'messageText':
+        if (text.adOnly) {
+            return simple ? qsTr("Ad hidden") : "<i>" + qsTr("Ad hidden") + "</i>";
+        }
         if (simple) {
             return text.text;
         } else {
