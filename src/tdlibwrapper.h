@@ -191,6 +191,8 @@ public:
     Q_INVOKABLE void getMessageProperties(qlonglong chatId, qlonglong messageId);
     Q_INVOKABLE void getChatScheduledMessages(qlonglong chatId);
     Q_INVOKABLE void getChatPinnedMessages(qlonglong chatId);
+    Q_INVOKABLE bool isChatSilentByDefault(qlonglong chatId) const;
+    Q_INVOKABLE void setChatSilentByDefault(qlonglong chatId, bool silent);
     Q_INVOKABLE void editMessageSchedulingState(qlonglong chatId, qlonglong messageId, const QVariantMap &sendOptions);
     Q_INVOKABLE void getMessageLinkInfo(const QString &url, const QString &extra = "");
     Q_INVOKABLE void getExternalLinkInfo(const QString &url, const QString &extra = "");
@@ -349,6 +351,7 @@ signals:
     void contactsImported(const QVariantList &importerCount, const QVariantList &userIds);
     void messageNotFound(qlonglong chatId, qlonglong messageId);
     void chatIsMarkedAsUnreadUpdated(qlonglong chatId, bool chatIsMarkedAsUnread);
+    void chatSilentByDefaultUpdated(qlonglong chatId, bool silent);
     void chatDraftMessageUpdated(qlonglong chatId, const QVariantMap &draftMessage, const QString &order);
     void inlineQueryResults(const QString &inlineQueryId, const QString &nextOffset, const QVariantList &results, const QString &switchPmText, const QString &switchPmParameter, const QString &extra);
     void callbackQueryAnswer(const QString &text, bool alert, const QString &url);
@@ -378,6 +381,7 @@ public slots:
     void handleUnreadMessageCountUpdated(const QVariantMap &messageCountInformation);
     void handleUnreadChatCountUpdated(const QVariantMap &chatCountInformation);
     void handleAvailableReactionsUpdated(qlonglong chatId, const QVariantMap &availableReactions);
+    void handleChatDefaultDisableNotificationUpdated(qlonglong chatId, bool defaultDisableNotification);
     void handleBasicGroupUpdated(qlonglong groupId, const QVariantMap &groupInformation);
     void handleSuperGroupUpdated(qlonglong groupId, const QVariantMap &groupInformation);
     void handleStickerSets(const QVariantList &stickerSets);

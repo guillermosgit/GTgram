@@ -382,6 +382,18 @@
         <source>Your message</source>
         <translation>A b c</translation>
     </message>
+    <message>
+        <source>Your message (silent)</source>
+        <translation>Tu mensaje (en silencio)</translation>
+    </message>
+    <message>
+        <source>Always send silently</source>
+        <translation>Enviar siempre en silencio</translation>
+    </message>
+    <message>
+        <source>Send with sound</source>
+        <translation>Enviar con sonido</translation>
+    </message>
     <message numerus="yes">
         <source>%1 members</source>
         <translation>

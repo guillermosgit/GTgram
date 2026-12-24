@@ -82,6 +82,7 @@ namespace {
         return state;
     }
     const QString CHAT_LIST_MAIN("chatListMain");
+    const QString DEFAULT_DISABLE_NOTIFICATION("default_disable_notification");
     const QString CHAT_AVAILABLE_REACTIONS("available_reactions");
     const QString CHAT_AVAILABLE_REACTIONS_ALL("chatAvailableReactionsAll");
     const QString CHAT_AVAILABLE_REACTIONS_SOME("chatAvailableReactionsSome");
@@ -240,6 +241,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(contactsImported(QVariantList, QVariantList)), this, SIGNAL(contactsImported(QVariantList, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(chatIsMarkedAsUnreadUpdated(qlonglong, bool)), this, SIGNAL(chatIsMarkedAsUnreadUpdated(qlonglong, bool)));
+    connect(this->tdLibReceiver, SIGNAL(chatDefaultDisableNotificationUpdated(qlonglong, bool)), this, SLOT(handleChatDefaultDisableNotificationUpdated(qlonglong, bool)));
     connect(this->tdLibReceiver, SIGNAL(chatDraftMessageUpdated(qlonglong, QVariantMap, QString)), this, SIGNAL(chatDraftMessageUpdated(qlonglong, QVariantMap, QString)));
     connect(this->tdLibReceiver, SIGNAL(inlineQueryResults(QString, QString, QVariantList, QString, QString, QString)), this, SIGNAL(inlineQueryResults(QString, QString, QVariantList, QString, QString, QString)));
     connect(this->tdLibReceiver, SIGNAL(callbackQueryAnswer(QString, bool, QString)), this, SIGNAL(callbackQueryAnswer(QString, bool, QString)));
@@ -799,6 +801,23 @@ void TDLibWrapper::getChatPinnedMessages(qlonglong chatId)
     // TDLib answers with a plain "foundChatMessages" object, just like a live
     // in-chat text search; the extra is how the receiver tells them apart
     requestObject.insert(_EXTRA, QString("getChatPinnedMessages:%1").arg(chatId));
+    this->sendRequest(requestObject);
+}
+
+bool TDLibWrapper::isChatSilentByDefault(qlonglong chatId) const
+{
+    return this->chats.value(QString::number(chatId)).toMap().value(DEFAULT_DISABLE_NOTIFICATION).toBool();
+}
+
+void TDLibWrapper::setChatSilentByDefault(qlonglong chatId, bool silent)
+{
+    LOG("Setting silent sending default for chat" << chatId << silent);
+    // TDLib applies this default itself to everything sent to the chat (stickers, polls,
+    // forwards...) and syncs it with the user's other Telegram apps
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "toggleChatDefaultDisableNotification");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(DEFAULT_DISABLE_NOTIFICATION, silent);
     this->sendRequest(requestObject);
 }
 
@@ -2200,6 +2219,16 @@ void TDLibWrapper::updateUserInformation(const QString &userId, const QVariantMa
 {
     this->usersById.insert(userId, userInformation);
     this->usersByName.insert(userInformation.value(USERNAMES).toMap().value(EDITABLE_USERNAME).toString(), userInformation);
+}
+
+void TDLibWrapper::handleChatDefaultDisableNotificationUpdated(qlonglong chatId, bool defaultDisableNotification)
+{
+    LOG("Updating silent sending default for chat" << chatId << defaultDisableNotification);
+    const QString chatIdString = QString::number(chatId);
+    QVariantMap chatInformation = this->getChat(chatIdString);
+    chatInformation.insert(DEFAULT_DISABLE_NOTIFICATION, defaultDisableNotification);
+    this->chats.insert(chatIdString, chatInformation);
+    emit chatSilentByDefaultUpdated(chatId, defaultDisableNotification);
 }
 
 void TDLibWrapper::handleFileUpdated(const QVariantMap &fileInformation)
