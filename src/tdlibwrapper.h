@@ -98,8 +98,12 @@ public:
     Q_ENUM(SecretChatState)
 
     enum UserPrivacySetting {
+        SettingAllowCalls,
         SettingAllowChatInvites,
         SettingAllowFindingByPhoneNumber,
+        SettingAllowPeerToPeerCalls,
+        SettingShowBio,
+        SettingShowBirthdate,
         SettingShowLinkInForwardedMessages,
         SettingShowPhoneNumber,
         SettingShowProfilePhoto,
@@ -201,6 +205,7 @@ public:
     Q_INVOKABLE void setOptionBoolean(const QString &optionName, bool optionValue);
     Q_INVOKABLE void setChatNotificationSettings(const QString &chatId, const QVariantMap &notificationSettings);
     Q_INVOKABLE void editMessageText(const QString &chatId, const QString &messageId, const QString &message);
+    Q_INVOKABLE void editMessageCaption(const QString &chatId, const QString &messageId, const QString &caption, bool showCaptionAboveMedia);
     Q_INVOKABLE void deleteMessages(const QString &chatId, const QVariantList messageIds);
     Q_INVOKABLE void getMapThumbnailFile(const QString &chatId, double latitude, double longitude, int width, int height, const QString &extra);
     Q_INVOKABLE void getRecentStickers();
@@ -423,7 +428,7 @@ private:
     TDLibWrapper::ConnectionState connectionState;
     QVariantMap options;
     QVariantMap userInformation;
-    QMap<UserPrivacySetting, UserPrivacySettingRule> userPrivacySettingRules;
+    QMap<UserPrivacySetting, QVariantList> userPrivacySettingRules;
     QVariantMap usersById;
     QVariantMap usersByName;
     QVariantMap chats;

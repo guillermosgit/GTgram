@@ -557,6 +557,8 @@ void TDLibReceiver::processUpdateMessageUnreadReactions(const QVariantMap &recei
     const QVariantList unreadReactions = receivedInformation.value("unread_reactions").toList();
     LOG("Unread reactions updated for message" << messageId << "in chat" << chatId << "count" << unreadReactions.size());
     emit messageUnreadReactionsUpdated(chatId, messageId, unreadReactions);
+    // The chat's unread reaction count changes with it
+    processUpdateChatUnreadReactionCount(receivedInformation);
 }
 
 void TDLibReceiver::processUpdateReactionNotificationSettings(const QVariantMap &receivedInformation)
@@ -851,6 +853,9 @@ void TDLibReceiver::processUpdateChatUnreadMentionCount(const QVariantMap &recei
 
 void TDLibReceiver::processUpdateChatUnreadReactionCount(const QVariantMap &receivedInformation)
 {
+    // Also called for updateMessageUnreadReactions (see below), which has
+    // chat_id and unread_reaction_count as well: TDLib only sends that one
+    // for messages it has already sent to us
     const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
     const int unreadReactionCount = receivedInformation.value(UNREAD_REACTION_COUNT).toInt();
     LOG("Chat unread reaction count updated" << chatId << unreadReactionCount);

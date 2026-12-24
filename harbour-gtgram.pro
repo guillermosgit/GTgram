@@ -162,7 +162,9 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/pages/CoverPage.qml \
     qml/pages/DebugPage.qml \
     qml/pages/InitializationPage.qml \
+    qml/pages/JoinChatDialog.qml \
     qml/pages/MediaAlbumPage.qml \
+    qml/pages/OpenLinkDialog.qml \
     qml/pages/NewChatPage.qml \
     qml/pages/OverviewPage.qml \
     qml/pages/AboutPage.qml \
@@ -260,6 +262,13 @@ gtgram_voicecalls {
         include(vendor/tg_owt/abseil-cpp.pri)
         include(vendor/tg_owt/tg_owt.pri)
         include(vendor/tgcalls/tgcalls.pri)
+        # Stop the build if the vendored tgcalls lacks the security fixes in
+        # patches/tgcalls/ (MediaState out-of-bounds read, tgcalls a6ea40e,
+        # and the v2 networking fixes eee7f4c and 4f025c6); see
+        # tools/check-tgcalls.sh and patches/tgcalls/.
+        !system($$PWD/tools/check-tgcalls.sh $$PWD/vendor/tgcalls) {
+            error(vendor/tgcalls is unpatched: apply patches/tgcalls/*.patch in order with patch -d vendor/tgcalls -p1)
+        }
         # libtg_owt.a was built against OpenSSL 1.1 (references versioned
         # symbols like SSL_get_peer_certificate@@OPENSSL_1_1_0), so it must
         # link that exact soname rather than the SDK's default OpenSSL 3.x.
@@ -293,6 +302,10 @@ gtgram_voicecalls {
         bundledlibs.files = $$files($$PWD/bundledlibs/$${TARGET_ARCHITECTURE}/*.so.*)
         bundledlibs.path = /usr/share/$${TARGET}/lib
         INSTALLS += bundledlibs
+        # Their licenses (LGPL for FFmpeg, BSD for the rest) have to ship with them
+        bundledlicenses.files = $$PWD/bundledlibs/licenses
+        bundledlicenses.path = /usr/share/$${TARGET}
+        INSTALLS += bundledlicenses
 
         # Restarts voicecall-manager after install so it picks up
         # voicecallplugin/ (built and packaged separately - see rpm/*.spec).

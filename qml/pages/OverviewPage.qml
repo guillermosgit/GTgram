@@ -33,7 +33,7 @@ Page {
     property bool loading: true;
     property bool logoutLoading: false;
     property int connectionState: TelegramAPI.WaitingForNetwork
-    property int ownUserId;
+    property double ownUserId;
     property bool chatListCreated: false;
 
     // link handler:
@@ -94,8 +94,12 @@ Page {
             tdLibWrapper.getRecentStickers();
             tdLibWrapper.getInstalledStickerSets();
             tdLibWrapper.getContacts();
+            tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingAllowCalls);
             tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingAllowChatInvites);
             tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingAllowFindingByPhoneNumber);
+            tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingAllowPeerToPeerCalls);
+            tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingShowBio);
+            tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingShowBirthdate);
             tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingShowLinkInForwardedMessages);
             tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingShowPhoneNumber);
             tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingShowProfilePhoto);
@@ -268,7 +272,7 @@ Page {
             setPageStatus();
         }
         onOwnUserIdFound: {
-            overviewPage.ownUserId = ownUserId;
+            overviewPage.ownUserId = parseInt(ownUserId);
         }
         onChatLastMessageUpdated: {
             if (!overviewPage.chatListCreated) {

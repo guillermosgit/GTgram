@@ -56,7 +56,8 @@ Column {
                              tdLibWrapper.getCallbackQueryAnswer(myMessage.chat_id, myMessage.id, {game_short_name: myMessage.content.game.short_name, "@type": "callbackQueryPayloadGame"})
                          },
                         inlineKeyboardButtonTypeUrl: function() {
-                            Functions.handleLink(modelData.type.url);
+                            // The button only shows its label, not where it leads
+                            Functions.confirmOpenLink(modelData.type.url);
                         },
                         inlineKeyboardButtonTypeSwitchInline: function() {
                             if(modelData.type.in_current_chat) {

@@ -4,6 +4,41 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-75
+- Update the bundled TDLib to 1.8.72 (tdlib/td master efc8bd0), with
+  December's hardening of server and database data
+- Patch tgcalls: fix a crash when a call's transport changes after it
+  stopped, and don't resolve hostnames sent by the other side when
+  peer-to-peer is off (could reveal your IP address)
+- Don't crash on animated stickers without frames, and refuse oversized
+  ones (gzip bombs, huge dimensions)
+- Editing the caption of a photo, video or file works now
+- Show video stickers
+- Ask before opening received scripts, .desktop files and installers
+
+* Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-67
+- Ask before joining a chat from an invite link (tapped, or opened by a web
+  page or another app); t.me/+ invite links go straight to TDLib instead of
+  fetching the t.me web page
+- Don't open file: links from messages
+- Percent-encode quotes in link URLs so they can't break the message markup
+- Update rlottie with two more memory-safety fixes for animated stickers
+- Recognize own messages for accounts with user IDs beyond 32 bits, from
+  Fernschreiber
+- Show where hidden text links and link buttons lead before opening them
+- Keep the unread reaction count of chats up to date, from Fernschreiber
+- Read reactions once the chat has been read, from Fernschreiber
+- Load link previews that arrive after the message, from Fernschreiber
+- Keep privacy exceptions when changing a privacy setting, and offer the
+  bio, birthdate and call settings, from Fernschreiber
+- Ship the licenses of the bundled call libraries
+
+* Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-65
+- Update the bundled TDLib to 1.8.71 (tdlib/td master d18edaa), which adds
+  hardening of server responses, update processing and the local database
+- Patch tgcalls against the voice/video call MediaState out-of-bounds read
+  (upstream tgcalls a6ea40e), and refuse to build calls without the patch
+
 * Sun Sep 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-60
 - Fix reaction notifications: build them from TDLib's unread reactions
   (TDLib has no push reaction notification without a push service)

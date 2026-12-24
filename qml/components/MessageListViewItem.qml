@@ -430,9 +430,7 @@ ListItem {
                                 messageListItem: messageListItem
                             })
             } else {
-                if (Functions.getLinkPreview(myMessage.content)) { // only in messageText
-                    webPagePreviewLoader.active = true;
-                }
+                webPagePreviewLoader.requested = true;
             }
         }
     }
@@ -687,7 +685,10 @@ ListItem {
 
                 Loader {
                     id: webPagePreviewLoader
-                    active: false
+                    // The link preview may only arrive with an update of the message,
+                    // e.g. once a message sent with a link got through
+                    property bool requested: false
+                    active: requested && !!Functions.getLinkPreview(myMessage.content) // only in messageText
                     asynchronous: true
                     width: parent.width * getContentWidthMultiplier()
                     height: (status === Loader.Ready) ? item.implicitHeight : Functions.getLinkPreview(myMessage.content) ? precalculatedValues.webPagePreviewHeight : 0

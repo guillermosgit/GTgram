@@ -98,7 +98,7 @@ Page {
         }
         return result;
     }
-    readonly property var ownUserId: tdLibWrapper.getUserInformation().id;
+    readonly property double ownUserId: tdLibWrapper.getUserInformation().id;
 
     SilicaFlickable {
         id: searchChatsContainer
