@@ -1,5 +1,6 @@
-# Directory-listing qmldir: only needed to declare the Iris theme singleton
+# Directory-listing qmldir: only needed to declare the theme singletons
 # (a singleton is not reachable without a qmldir, even via a directory
 # import). Other components in this folder still resolve by file name as
 # before and must NOT be listed here.
 singleton IrisTheme 1.0 IrisTheme.qml
+singleton AndroidTheme 1.0 AndroidTheme.qml

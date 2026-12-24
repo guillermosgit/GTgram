@@ -70,6 +70,11 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/ChatListViewItem.qml \
     qml/components/IrisBackground.qml \
     qml/components/IrisTheme.qml \
+    qml/components/AndroidBackground.qml \
+    qml/components/AndroidFloatingButton.qml \
+    qml/components/AndroidMainHeader.qml \
+    qml/components/AndroidSideMenu.qml \
+    qml/components/AndroidTheme.qml \
     qml/components/ContactSync.qml \
     qml/components/DocumentPreview.qml \
     qml/components/GamePreview.qml \

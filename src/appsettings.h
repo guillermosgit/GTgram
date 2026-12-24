@@ -51,6 +51,7 @@ class AppSettings : public QObject {
     Q_PROPERTY(bool stripChannelAds READ stripChannelAds WRITE setStripChannelAds NOTIFY stripChannelAdsChanged)
     Q_PROPERTY(QString adFilterKeywords READ adFilterKeywords WRITE setAdFilterKeywords NOTIFY adFilterKeywordsChanged)
     Q_PROPERTY(QString translationLanguage READ translationLanguage WRITE setTranslationLanguage NOTIFY translationLanguageChanged)
+    Q_PROPERTY(bool androidLook READ androidLook WRITE setAndroidLook NOTIFY androidLookChanged)
     Q_PROPERTY(AppTheme appTheme READ getAppTheme WRITE setAppTheme NOTIFY appThemeChanged)
     Q_PROPERTY(QString recentEmojis READ getRecentEmojis WRITE setRecentEmojis NOTIFY recentEmojisChanged)
 
@@ -152,6 +153,9 @@ public:
     QString adFilterKeywords() const;
     void setAdFilterKeywords(const QString &keywords);
 
+    bool androidLook() const;
+    void setAndroidLook(bool enable);
+
     AppTheme getAppTheme() const;
     void setAppTheme(AppTheme appTheme);
 
@@ -197,6 +201,7 @@ signals:
     void recentEmojisChanged();
     void stripChannelAdsChanged();
     void adFilterKeywordsChanged();
+    void androidLookChanged();
     void autoplayAnimatedGifsChanged();
     void translationLanguageChanged();
 

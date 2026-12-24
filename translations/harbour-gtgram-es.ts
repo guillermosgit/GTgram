@@ -1642,6 +1642,10 @@
 <context>
     <name>OverviewPage</name>
     <message>
+        <source>Saved Messages</source>
+        <translation>Mensajes guardados</translation>
+    </message>
+    <message>
         <source>Waiting for network...</source>
         <translation>Esperando red...</translation>
     </message>
@@ -2025,6 +2029,14 @@
 </context>
 <context>
     <name>SettingsAppearance</name>
+    <message>
+        <source>Look like Telegram for Android</source>
+        <translation>Aspecto de Telegram para Android</translation>
+    </message>
+    <message>
+        <source>Blue title bar, side menu and chat bubbles as in the Android app. Follows the light or dark ambience.</source>
+        <translation>Barra de título azul, menú lateral y burbujas de chat como en la aplicación de Android. Sigue el ambiente claro u oscuro.</translation>
+    </message>
     <message>
         <source>Appearance</source>
         <translation>Apariencia</translation>

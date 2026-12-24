@@ -285,6 +285,19 @@ Page {
             return qsTr("Sponsored Message");
         }
 
+        if (AndroidTheme.active) {
+            var messageDate = useElapsed ? AndroidTheme.formatMessageDate(message.date) : Functions.getDateTimeTranslated(message.date);
+            if (message.edit_date > 0) {
+                messageDate = qsTr("edited") + " " + messageDate;
+            }
+            if (chatPage.myUserId !== message.sender_id.user_id) {
+                return messageDate;
+            }
+            return messageDate + "&nbsp;" + AndroidTheme.statusImage(listItemIndex <= lastReadSentIndex ? "✅"
+                : !message.sending_state ? "☑️"
+                : message.sending_state['@type'] === "messageSendingStatePending" ? "🕙" : "❌", Theme.fontSizeTiny);
+        }
+
         if (message.edit_date > 0) {
             messageStatusSuffix += " - " + qsTr("edited");
         }
@@ -1259,7 +1272,24 @@ Page {
         }
     }
 
+    StateGroup {
+        states: State {
+            when: AndroidTheme.active
+            PropertyChanges {
+                target: searchInChatField
+                color: AndroidTheme.headerInk
+                placeholderColor: AndroidTheme.headerInkDimmed
+            }
+        }
+    }
+
     IrisBackground {}
+    AndroidBackground {
+        wallpaper: true
+    }
+
+    // The Android look has a back button
+    showNavigationIndicator: !AndroidTheme.active
 
     Drawer {
         id: messageOptionsDrawer
@@ -1542,6 +1572,23 @@ Page {
                 }
             }
 
+            Rectangle {
+                // Title bar of the Android look
+                width: parent.width
+                height: headerRow.height
+                visible: AndroidTheme.active
+                color: AndroidTheme.header
+            }
+
+            Rectangle {
+                // Input bar of the Android look
+                y: newMessageColumn.y
+                width: parent.width
+                height: parent.height - y
+                visible: AndroidTheme.active && newMessageColumn.visible
+                color: AndroidTheme.surface
+            }
+
             BackgroundItem {
                 id: headerMouseArea
                 height: headerRow.height
@@ -1562,7 +1609,7 @@ Page {
 
                 Row {
                     id: headerRow
-                    width: parent.width - (3 * Theme.horizontalPageMargin)
+                    width: parent.width - (AndroidTheme.active ? 2 * Theme.paddingMedium : 3 * Theme.horizontalPageMargin)
                     height: chatOverviewItem.height +
                             ( chatPage.isPortrait ?
                                  ( Theme.paddingMedium + (!Screen.hasCutouts ? Theme.paddingMedium : Screen.topCutout.height) )
@@ -1570,6 +1617,18 @@ Page {
                              )
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: Theme.paddingMedium
+                    readonly property real androidBackWidth: AndroidTheme.active ? androidBackButton.width + spacing : 0
+
+                    IconButton {
+                        id: androidBackButton
+                        visible: AndroidTheme.active
+                        width: Theme.itemSizeExtraSmall
+                        height: chatOverviewItem.height
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: chatPage.isPortrait ? Theme.paddingMedium : Theme.paddingSmall
+                        icon.source: "image://theme/icon-m-back?" + AndroidTheme.headerInk
+                        onClicked: pageStack.pop()
+                    }
 
                     Item {
                         width: chatOverviewItem.height
@@ -1619,20 +1678,21 @@ Page {
                         id: chatOverviewItem
                         opacity: visible ? 1 : 0
                         Behavior on opacity { FadeAnimation {} }
-                        width: parent.width - chatPictureThumbnail.width - Theme.paddingMedium
+                        width: parent.width - headerRow.androidBackWidth - chatPictureThumbnail.width - Theme.paddingMedium
                         height: chatNameText.height + chatStatusText.height
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: chatPage.isPortrait ? Theme.paddingMedium : Theme.paddingSmall
                         Label {
                             id: chatNameText
                             width: Math.min(implicitWidth, parent.width)
-                            anchors.right: parent.right
+                            anchors.right: AndroidTheme.active ? undefined : parent.right
                             text: chatPage.forumTopicId > 0 && chatPage.forumTopicInfo ? Emoji.emojify(Functions.enhanceHtmlEntities(chatPage.forumTopicInfo.name), font.pixelSize)
                                   : chatInformation.title !== "" ? Emoji.emojify(chatInformation.title, font.pixelSize) : qsTr("Unknown")
                             textFormat: Text.StyledText
                             font.pixelSize: chatPage.isPortrait ? Theme.fontSizeLarge : Theme.fontSizeMedium
-                            font.family: IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
-                            color: IrisTheme.active ? IrisTheme.accent : Theme.highlightColor
+                            font.family: AndroidTheme.active ? AndroidTheme.fontFamily : IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
+                            font.bold: AndroidTheme.active
+                            color: AndroidTheme.active ? AndroidTheme.headerInk : IrisTheme.active ? IrisTheme.accent : Theme.highlightColor
                             truncationMode: TruncationMode.Fade
                             maximumLineCount: 1
                         }
@@ -1641,14 +1701,14 @@ Page {
                             visible: !chatActivityText.visible
                             width: Math.min(implicitWidth, parent.width)
                             anchors {
-                                right: parent.right
+                                right: AndroidTheme.active ? undefined : parent.right
                                 bottom: parent.bottom
                             }
                             text: ""
                             textFormat: Text.StyledText
                             font.pixelSize: chatPage.isPortrait ? Theme.fontSizeExtraSmall : Theme.fontSizeTiny
-                            font.family: IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
-                            color: IrisTheme.active ? IrisTheme.inkSecondary : (headerMouseArea.pressed ? Theme.secondaryHighlightColor : Theme.secondaryColor)
+                            font.family: AndroidTheme.active ? AndroidTheme.fontFamily : IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
+                            color: AndroidTheme.active ? AndroidTheme.headerInkDimmed : IrisTheme.active ? IrisTheme.inkSecondary : (headerMouseArea.pressed ? Theme.secondaryHighlightColor : Theme.secondaryColor)
                             truncationMode: TruncationMode.Fade
                             maximumLineCount: 1
                         }
@@ -1657,7 +1717,7 @@ Page {
                             id: chatActivityText
                             width: Math.min(implicitWidth, parent.width)
                             anchors {
-                                right: parent.right
+                                right: AndroidTheme.active ? undefined : parent.right
                                 bottom: parent.bottom
                             }
                             visible: text !== "" && !chatPage.isSelecting
@@ -1665,7 +1725,7 @@ Page {
                             textFormat: Text.StyledText
                             font.pixelSize: chatActivity.pixelSize
                             font.family: chatStatusText.font.family
-                            color: IrisTheme.active ? IrisTheme.accent : Theme.highlightColor
+                            color: AndroidTheme.active ? AndroidTheme.headerInk : IrisTheme.active ? IrisTheme.accent : Theme.highlightColor
                             truncationMode: TruncationMode.Fade
                             maximumLineCount: 1
                         }
@@ -1676,7 +1736,7 @@ Page {
                         visible: !chatOverviewItem.visible
                         opacity: visible ? 1 : 0
                         Behavior on opacity { FadeAnimation {} }
-                        width: parent.width - chatPictureThumbnail.width - Theme.paddingMedium
+                        width: parent.width - headerRow.androidBackWidth - chatPictureThumbnail.width - Theme.paddingMedium
                         height: searchInChatField.height
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: chatPage.isPortrait ? Theme.paddingSmall : 0
@@ -1713,7 +1773,7 @@ Page {
                             Label {
                                 anchors.verticalCenter: parent.verticalCenter
                                 font.pixelSize: Theme.fontSizeExtraSmall
-                                color: Theme.secondaryColor
+                                color: AndroidTheme.active ? AndroidTheme.headerInkDimmed : Theme.secondaryColor
                                 text: chatPage.inChatSearchMatches.length > 0
                                       ? qsTr("%1 of %2").arg(chatPage.inChatSearchIndex + 1).arg(chatPage.inChatSearchTotal)
                                       : (chatPage.inChatSearchLoading ? "…" : qsTr("No matches"))
@@ -1721,7 +1781,7 @@ Page {
 
                             IconButton {
                                 anchors.verticalCenter: parent.verticalCenter
-                                icon.source: "image://theme/icon-m-up"
+                                icon.source: "image://theme/icon-m-up" + (AndroidTheme.active ? "?" + AndroidTheme.headerInk : "")
                                 icon.sourceSize: Qt.size(Theme.iconSizeMedium, Theme.iconSizeMedium)
                                 enabled: chatPage.inChatSearchIndex + 1 < chatPage.inChatSearchMatches.length
                                          || (chatPage.inChatSearchMatches.length < chatPage.inChatSearchTotal && !chatPage.inChatSearchLoading)
@@ -1730,7 +1790,7 @@ Page {
 
                             IconButton {
                                 anchors.verticalCenter: parent.verticalCenter
-                                icon.source: "image://theme/icon-m-down"
+                                icon.source: "image://theme/icon-m-down" + (AndroidTheme.active ? "?" + AndroidTheme.headerInk : "")
                                 icon.sourceSize: Qt.size(Theme.iconSizeMedium, Theme.iconSizeMedium)
                                 enabled: chatPage.inChatSearchIndex > 0
                                 onClicked: goToNewerInChatSearchMatch()
@@ -2866,7 +2926,7 @@ Page {
                             height: Math.min(chatContainer.height / 3, implicitHeight)
                             anchors.verticalCenter: parent.verticalCenter
                             font.pixelSize: Theme.fontSizeSmall
-                            font.family: IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamily
+                            font.family: AndroidTheme.active ? AndroidTheme.fontFamily : IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamily
                             placeholderText: chatPage.silentByDefault ? qsTr("Your message (silent)") : qsTr("Your message")
                             labelVisible: false
                             textLeftMargin: 0
@@ -2925,7 +2985,8 @@ Page {
 
                         IconButton {
                             id: attachmentIconButton
-                            icon.source: "image://theme/icon-m-attach?" +  (attachmentOptionsFlickable.isNeeded ? Theme.highlightColor : Theme.primaryColor)
+                            icon.source: "image://theme/icon-m-attach?" +  (AndroidTheme.active ? (attachmentOptionsFlickable.isNeeded ? AndroidTheme.accent : AndroidTheme.inkSecondary)
+                                                                                    : (attachmentOptionsFlickable.isNeeded ? Theme.highlightColor : Theme.primaryColor))
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: Theme.paddingSmall
                             enabled: !attachmentPreviewRow.visible && !stickerSetOverlayLoader.item
@@ -2944,7 +3005,11 @@ Page {
 
                         IconButton {
                             id: newMessageSendButton
-                            icon.source: "image://theme/icon-m-chat"
+                            icon.source: AndroidTheme.active ? "../../images/android-send-" + (AndroidTheme.dark ? "dark" : "light") + ".svg" : "image://theme/icon-m-chat"
+                            icon.sourceSize {
+                                width: Theme.iconSizeMedium
+                                height: Theme.iconSizeMedium
+                            }
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: Theme.paddingSmall
                             visible: !inlineQuery.userNameIsValid && (!appSettings.sendByEnter || attachmentPreviewRow.visible)

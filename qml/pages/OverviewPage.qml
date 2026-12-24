@@ -310,6 +310,12 @@ Page {
         }
     }
 
+    function showChatSearch() {
+        chatSearchField.focus = true;
+        chatSearchField.opacity = 1.0;
+        pageHeader.opacity = 0.0;
+    }
+
     function resetFocus() {
         if (chatSearchField.text === "") {
             chatSearchField.opacity = 0.0;
@@ -392,7 +398,19 @@ Page {
         initializePage();
     }
 
+    StateGroup {
+        states: State {
+            when: AndroidTheme.active
+            PropertyChanges {
+                target: chatSearchField
+                color: AndroidTheme.headerInk
+                placeholderColor: AndroidTheme.headerInkDimmed
+            }
+        }
+    }
+
     IrisBackground {}
+    AndroidBackground {}
 
     SilicaFlickable {
         id: overviewContainer
@@ -425,11 +443,28 @@ Page {
             }
         }
 
+        Rectangle {
+            // Title bar and tabs of the Android look
+            width: parent.width
+            height: categoryTabs.visible ? categoryTabs.y + categoryTabs.height : pageHeader.height
+            visible: AndroidTheme.active
+            color: AndroidTheme.header
+        }
+
+        AndroidMainHeader {
+            anchors.fill: pageHeader
+            visible: AndroidTheme.active && opacity > 0
+            opacity: pageHeader.opacity
+            title: pageHeader.title
+            onMenuClicked: androidSideMenu.open = true
+            onSearchClicked: overviewPage.showChatSearch()
+        }
+
         PageHeader {
             id: pageHeader
             title: qsTr("GTgram")
             leftMargin: Theme.itemSizeMedium
-            visible: opacity > 0
+            visible: opacity > 0 && !AndroidTheme.active
             Behavior on opacity { FadeAnimation {} }
 
             GlassItem {
@@ -445,11 +480,7 @@ Page {
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: {
-                    chatSearchField.focus = true;
-                    chatSearchField.opacity = 1.0;
-                    pageHeader.opacity = 0.0;
-                }
+                onClicked: overviewPage.showChatSearch()
             }
 
         }
@@ -521,7 +552,10 @@ Page {
                         text: Emoji.emojify(Functions.enhanceHtmlEntities(modelData.label), font.pixelSize)
                         textFormat: Text.StyledText
                         font.pixelSize: Theme.fontSizeSmall
-                        color: tabItem.isCurrent
+                        font.family: AndroidTheme.active ? AndroidTheme.fontFamily : Theme.fontFamily
+                        font.bold: AndroidTheme.active
+                        color: AndroidTheme.active ? (tabItem.isCurrent ? AndroidTheme.tabIndicator : AndroidTheme.headerInkDimmed)
+                               : tabItem.isCurrent
                                ? Theme.highlightColor
                                : (tabItem.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor)
                     }
@@ -530,14 +564,14 @@ Page {
                         visible: tabItem.unreadChats > 0
                         text: Functions.formatUnreadCount(tabItem.unreadChats)
                         font.pixelSize: Theme.fontSizeExtraSmall
-                        color: Theme.highlightColor
+                        color: AndroidTheme.active ? AndroidTheme.tabIndicator : Theme.highlightColor
                     }
                 }
                 Rectangle {
                     anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
                     width: parent.width * 0.55
                     height: 3
-                    color: Theme.highlightColor
+                    color: AndroidTheme.active ? AndroidTheme.tabIndicator : Theme.highlightColor
                     visible: tabItem.isCurrent
                 }
             }
@@ -597,6 +631,38 @@ Page {
                     running: true
             }
         }
+    }
+
+    AndroidFloatingButton {
+        anchors {
+            right: parent.right
+            rightMargin: Theme.horizontalPageMargin
+            bottom: parent.bottom
+            bottomMargin: Theme.horizontalPageMargin
+        }
+        visible: AndroidTheme.active && chatListView.opacity === 1
+        onClicked: pageStack.push(Qt.resolvedUrl("../pages/NewChatPage.qml"))
+    }
+
+    AndroidSideMenu {
+        id: androidSideMenu
+        entries: [
+            { icon: "icon-m-edit", text: qsTr("New Chat"), action: function() {
+                pageStack.push(Qt.resolvedUrl("../pages/NewChatPage.qml"));
+            } },
+            { icon: "icon-m-search", text: qsTr("Search Chats"), action: function() {
+                pageStack.push(Qt.resolvedUrl("../pages/SearchChatsPage.qml"));
+            } },
+            { icon: "icon-m-favorite", text: qsTr("Saved Messages"), action: function() {
+                tdLibWrapper.createPrivateChat(tdLibWrapper.getUserInformation().id, "openDirectly");
+            } },
+            { icon: "icon-m-setting", text: qsTr("Settings"), action: function() {
+                pageStack.push(Qt.resolvedUrl("../pages/SettingsPage.qml"));
+            } },
+            { icon: "icon-m-about", text: qsTr("About GTgram"), action: function() {
+                pageStack.push(Qt.resolvedUrl("../pages/AboutPage.qml"));
+            } }
+        ]
     }
 
     Timer {

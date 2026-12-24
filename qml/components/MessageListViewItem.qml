@@ -41,10 +41,18 @@ ListItem {
     readonly property var userInformation: tdLibWrapper.getUserInformation(myMessage.sender_id.user_id)
     property QtObject precalculatedValues: ListView.view.precalculatedValues
     readonly property bool iris: IrisTheme.active
-    readonly property string textFontFamily: iris ? IrisTheme.fontFamily : Theme.fontFamily
-    readonly property color textColor: iris ? IrisTheme.ink : (isOwnMessage ? Theme.highlightColor : Theme.primaryColor)
-    readonly property color metaColor: iris ? IrisTheme.inkSecondary : (isOwnMessage ? Theme.secondaryHighlightColor : Theme.secondaryColor)
-    readonly property int textAlign: isOwnMessage ? Text.AlignRight : Text.AlignLeft
+    readonly property bool android: AndroidTheme.active
+    // In the Android look bubbles are only as wide as their text, unless there is more in them
+    readonly property bool androidCompact: android && !hasContentComponent && myMessage['@type'] !== "sponsoredMessage"
+        && !messageInReplyToLoader.active && !forwardedInformationLoader.active && !replyMarkupLoader.active && !translationInfoLoader.active
+        && !myMessage.via_bot_user_id && !Functions.getLinkPreview(myMessage.content)
+    // The time of a short message goes right behind its text
+    readonly property bool androidInlineTime: androidCompact && !interactionLoader.active && !/<br|\n/i.test(messageText.text)
+        && messageText.implicitWidth + Theme.paddingLarge + messageDateText.implicitWidth <= precalculatedValues.textColumnWidth
+    readonly property string textFontFamily: android ? AndroidTheme.fontFamily : iris ? IrisTheme.fontFamily : Theme.fontFamily
+    readonly property color textColor: android ? AndroidTheme.ink : iris ? IrisTheme.ink : (isOwnMessage ? Theme.highlightColor : Theme.primaryColor)
+    readonly property color metaColor: android ? (!messageBackground.visible ? AndroidTheme.ink : isOwnMessage ? AndroidTheme.bubbleOwnMeta : AndroidTheme.bubbleOtherMeta) : iris ? IrisTheme.inkSecondary : (isOwnMessage ? Theme.secondaryHighlightColor : Theme.secondaryColor)
+    readonly property int textAlign: isOwnMessage && !android ? Text.AlignRight : Text.AlignLeft
     readonly property Page page: precalculatedValues.page
     readonly property bool isSelected: messageListItem.precalculatedValues.pageIsSelecting && page.selectedMessages.some(function(existingMessage) {
         return existingMessage.id === messageId
@@ -518,7 +526,7 @@ ListItem {
 
         Loader {
             id: profileThumbnailLoader
-            active: precalculatedValues.showUserInfo
+            active: precalculatedValues.showUserInfo && !(messageListItem.android && messageListItem.isOwnMessage)
             asynchronous: true
             width: precalculatedValues.profileThumbnailDimensions
             height: width
@@ -554,21 +562,36 @@ ListItem {
 
                 anchors {
                     left: parent.left
-                    leftMargin: messageListItem.isOwnMessage ? precalculatedValues.pageMarginDouble : 0
+                    leftMargin: messageListItem.isOwnMessage ? (messageListItem.android ? parent.width - messageBackground.width : precalculatedValues.pageMarginDouble) : 0
                     verticalCenter: parent.verticalCenter
                 }
                 height: messageTextColumn.height + precalculatedValues.paddingMediumDouble
-                width: precalculatedValues.backgroundWidth
+                width: messageListItem.androidCompact ? messageTextColumn.width + Theme.horizontalPageMargin : precalculatedValues.backgroundWidth
                 property bool isUnread: messageIndex > chatModel.getLastReadMessageIndex() && myMessage['@type'] !== "sponsoredMessage"
-                color: messageListItem.iris ? (messageListItem.isOwnMessage ? IrisTheme.bubbleOwn : IrisTheme.bubbleOther)
+                color: messageListItem.android ? (messageListItem.isOwnMessage ? AndroidTheme.bubbleOwn : AndroidTheme.bubbleOther)
+                       : messageListItem.iris ? (messageListItem.isOwnMessage ? IrisTheme.bubbleOwn : IrisTheme.bubbleOther)
                        : (Theme.colorScheme === Theme.LightOnDark ? (isUnread ? Theme.secondaryHighlightColor : Theme.secondaryColor) : (isUnread ? Theme.backgroundGlowColor : Theme.overlayBackgroundColor))
-                radius: messageListItem.iris ? IrisTheme.radiusBubble : parent.width / 50
-                opacity: messageListItem.iris ? 1.0 : (isUnread ? 0.5 : 0.2)
+                radius: messageListItem.android ? AndroidTheme.radiusBubble : messageListItem.iris ? IrisTheme.radiusBubble : parent.width / 50
+                opacity: messageListItem.android || messageListItem.iris ? 1.0 : (isUnread ? 0.5 : 0.2)
                 border.width: messageListItem.iris ? IrisTheme.borderWidth : 0
                 border.color: messageListItem.iris ? (isUnread ? IrisTheme.attention : (messageListItem.isOwnMessage ? IrisTheme.accentBorder : IrisTheme.glassBorder)) : "transparent"
                 visible: appSettings.showStickersAsImages || (myMessage.content['@type'] !== "messageSticker" && myMessage.content['@type'] !== "messageAnimatedEmoji")
                 Behavior on color { ColorAnimation { duration: 200 } }
                 Behavior on opacity { FadeAnimation {} }
+
+                Rectangle {
+                    // The corner next to the sender isn't rounded
+                    visible: messageListItem.android
+                    anchors {
+                        bottom: parent.bottom
+                        left: messageListItem.isOwnMessage ? undefined : parent.left
+                        right: messageListItem.isOwnMessage ? parent.right : undefined
+                    }
+                    width: parent.radius
+                    height: width
+                    radius: Math.round(width / 5)
+                    color: parent.color
+                }
             }
 
             Column {
@@ -576,7 +599,11 @@ ListItem {
 
                 spacing: Theme.paddingSmall
 
-                width: precalculatedValues.textColumnWidth
+                width: messageListItem.androidCompact ? Math.min(precalculatedValues.textColumnWidth, Math.ceil(Math.max(
+                           messageText.implicitWidth + (messageListItem.androidInlineTime ? Theme.paddingLarge + messageDateText.implicitWidth : 0),
+                           messageDateText.implicitWidth,
+                           userText.visible ? userText.implicitWidth : 0,
+                           interactionLoader.item ? interactionLoader.item.implicitWidth : 0))) : precalculatedValues.textColumnWidth
                 anchors.centerIn: messageBackground
 
 
@@ -594,12 +621,12 @@ ListItem {
                     font.pixelSize: Theme.fontSizeExtraSmall
                     font.weight: Font.ExtraBold
                     font.family: messageListItem.textFontFamily
-                    color: messageListItem.iris ? IrisTheme.accent : messageListItem.textColor
+                    color: messageListItem.android ? AndroidTheme.nameColor(text) : messageListItem.iris ? IrisTheme.accent : messageListItem.textColor
                     maximumLineCount: 1
                     truncationMode: TruncationMode.Fade
                     textFormat: Text.StyledText
                     horizontalAlignment: messageListItem.textAlign
-                    visible: precalculatedValues.showUserInfo || myMessage['@type'] === "sponsoredMessage"
+                    visible: (precalculatedValues.showUserInfo && !(messageListItem.android && messageListItem.isOwnMessage)) || myMessage['@type'] === "sponsoredMessage"
                     MouseArea {
                         anchors.fill: parent
                         enabled: !(messageListItem.precalculatedValues.pageIsSelecting || messageListItem.isAnonymous)
@@ -705,7 +732,8 @@ ListItem {
                                 Label {
                                     font.pixelSize: Theme.fontSizeExtraSmall
                                     width: parent.width
-                                    font.italic: true
+                                    font.italic: !messageListItem.android
+                                    font.family: messageListItem.textFontFamily
                                     truncationMode: TruncationMode.Fade
                                     textFormat: Text.StyledText
                                     text: qsTr("Forwarded Message")
@@ -713,7 +741,8 @@ ListItem {
                                 Label {
                                     id: forwardedChannelText
                                     font.pixelSize: Theme.fontSizeExtraSmall
-                                    color: Theme.primaryColor
+                                    font.family: messageListItem.textFontFamily
+                                    color: messageListItem.android ? AndroidTheme.accent : Theme.primaryColor
                                     width: parent.width
                                     font.bold: true
                                     truncationMode: TruncationMode.Fade
@@ -746,7 +775,7 @@ ListItem {
                         }
                     }
                     horizontalAlignment: messageListItem.textAlign
-                    linkColor: messageListItem.iris ? IrisTheme.accent : Theme.highlightColor
+                    linkColor: messageListItem.android ? (messageListItem.isOwnMessage && AndroidTheme.dark ? AndroidTheme.bubbleOwnMeta : AndroidTheme.accent) : messageListItem.iris ? IrisTheme.accent : Theme.highlightColor
                     visible: (text !== "")
                 }
 
@@ -834,7 +863,7 @@ ListItem {
                             tapEnabled: !messageListItem.precalculatedValues.pageIsSelecting
                             textColor: messageListItem.textColor
                             metaColor: messageListItem.metaColor
-                            actionColor: messageListItem.iris ? IrisTheme.accent : Theme.highlightColor
+                            actionColor: messageListItem.android ? AndroidTheme.accent : messageListItem.iris ? IrisTheme.accent : Theme.highlightColor
                             fontFamily: messageListItem.textFontFamily
                             textAlign: messageListItem.textAlign
                         }
@@ -866,13 +895,18 @@ ListItem {
                     property bool useElapsed: true
 
                     id: messageDateText
+                    // Almost without a height, the time overlaps the end of the line above.
+                    // A column doesn't position items that have no height at all.
+                    height: messageListItem.androidInlineTime ? 1 : implicitHeight
+                    verticalAlignment: messageListItem.androidInlineTime ? Text.AlignBottom : Text.AlignTop
                     font.pixelSize: Theme.fontSizeTiny
                     font.family: messageListItem.textFontFamily
                     color: messageListItem.metaColor
-                    horizontalAlignment: messageListItem.textAlign
+                    horizontalAlignment: messageListItem.android ? Text.AlignRight : messageListItem.textAlign
                     text: getMessageStatusText(myMessage, messageIndex, chatView.lastReadSentIndex, messageDateText.useElapsed)
                     MouseArea {
                         anchors.fill: parent
+                        anchors.topMargin: messageListItem.androidInlineTime ? -parent.implicitHeight : 0
                         enabled: !messageListItem.precalculatedValues.pageIsSelecting
                         onClicked: {
                             messageDateText.useElapsed = !messageDateText.useElapsed;

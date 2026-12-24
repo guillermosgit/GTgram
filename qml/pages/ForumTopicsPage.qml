@@ -423,6 +423,7 @@ Page {
     }
 
     IrisBackground {}
+    AndroidBackground {}
 
     SilicaListView {
         id: topicsListView
@@ -470,6 +471,7 @@ Page {
             width: topicsListView.width
             pictureThumbnail {
                 replacementStringHint: topic.info.is_general ? "#" : topic.info.name
+                hasOwnColor: true
                 replacementColor: Functions.getForumTopicColor(topic.info)
                 highlighted: topicItem.highlighted && !topicItem.menuOpen
             }
@@ -490,7 +492,10 @@ Page {
                 return text !== "" ? Emoji.emojify(Functions.enhanceHtmlEntities(text), Theme.fontSizeExtraSmall)
                                    : "<i>" + qsTr("No message in this topic.") + "</i>";
             }
-            tertiaryText.text: showDraft ? Functions.getDateTimeElapsed(topic.draft_message.date)
+            isChatListEntry: true
+            tertiaryText.text: AndroidTheme.active ? (showDraft ? AndroidTheme.formatListDate(topic.draft_message.date)
+                                                                : lastMessage ? AndroidTheme.formatListDate(lastMessage.date) : "")
+                             : showDraft ? Functions.getDateTimeElapsed(topic.draft_message.date)
                                          : (lastMessage ? Functions.getDateTimeElapsed(lastMessage.date) : "")
             unreadCount: topic.unread_count
             unreadMentionCount: topic.unread_mention_count

@@ -96,3 +96,5 @@ It also uses:
 - The optional "Iris" theme's typeface, [JetBrains Mono](https://www.jetbrains.com/lp/mono/),
   copyright 2020 The JetBrains Mono Project Authors, under the
   [SIL Open Font License 1.1](qml/fonts/JetBrainsMono-OFL.txt).
+- The typeface of the optional Android look, [Roboto](https://github.com/google/roboto),
+  copyright 2015 Google Inc., under the [Apache License 2.0](qml/fonts/Roboto-LICENSE.txt).

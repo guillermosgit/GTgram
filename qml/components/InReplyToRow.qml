@@ -21,6 +21,7 @@ import Sailfish.Silica 1.0
 import "../components"
 import "../js/functions.js" as Functions
 import "../js/twemoji.js" as Emoji
+import "."
 
 Row {
     id: inReplyToRow
@@ -56,11 +57,19 @@ Row {
         }
     }
 
+    StateGroup {
+        states: State {
+            when: AndroidTheme.active
+            PropertyChanges { target: inReplyToUserText; color: AndroidTheme.accent }
+            PropertyChanges { target: inReplyToMessageText; color: AndroidTheme.ink }
+        }
+    }
+
     Rectangle {
         id: inReplyToMessageRectangle
         height: inReplyToMessageColumn.height
         width: Theme.paddingSmall
-        color: Theme.secondaryHighlightColor
+        color: AndroidTheme.active ? AndroidTheme.accent : Theme.secondaryHighlightColor
         border.width: 0
     }
 
@@ -79,6 +88,7 @@ Row {
                 width: parent.width
                 font.pixelSize: Theme.fontSizeExtraSmall
                 font.weight: Font.ExtraBold
+                font.family: AndroidTheme.active ? AndroidTheme.fontFamily : Theme.fontFamily
                 maximumLineCount: 1
                 truncationMode: TruncationMode.Fade
                 textFormat: Text.StyledText
@@ -87,6 +97,7 @@ Row {
 
             Label {
                 id: inReplyToMessageText
+                font.family: AndroidTheme.active ? AndroidTheme.fontFamily : Theme.fontFamily
                 font.pixelSize: Theme.fontSizeExtraSmall
                 width: parent.width
                 textFormat: Text.StyledText

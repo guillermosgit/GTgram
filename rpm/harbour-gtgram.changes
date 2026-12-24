@@ -4,6 +4,10 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-84
+- Settings > Appearance: switch to make GTgram look like Telegram for Android
+  (chat list, side menu, title bars, message bubbles, input bar)
+
 * Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-83
 - Combined test build of everything below since 0.18-60
 - Hide ad footers in channel posts (Settings > Behavior), first numbered 0.18-71

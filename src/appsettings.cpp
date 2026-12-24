@@ -51,6 +51,7 @@ namespace {
     const QString KEY_RECENT_EMOJIS("recentEmojis");
     const QString KEY_STRIP_CHANNEL_ADS("stripChannelAds");
     const QString KEY_AD_FILTER_KEYWORDS("adFilterKeywords");
+    const QString KEY_ANDROID_LOOK("androidLook");
 }
 
 AppSettings::AppSettings(QObject *parent) : QObject(parent), settings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/de.ygriega/gtgram/settings.conf", QSettings::NativeFormat)
@@ -393,6 +394,20 @@ void AppSettings::setAppTheme(AppTheme appTheme)
         LOG(KEY_APP_THEME << appTheme);
         settings.setValue(KEY_APP_THEME, appTheme);
         emit appThemeChanged();
+    }
+}
+
+bool AppSettings::androidLook() const
+{
+    return settings.value(KEY_ANDROID_LOOK, false).toBool();
+}
+
+void AppSettings::setAndroidLook(bool enable)
+{
+    if (androidLook() != enable) {
+        LOG(KEY_ANDROID_LOOK << enable);
+        settings.setValue(KEY_ANDROID_LOOK, enable);
+        emit androidLookChanged();
     }
 }
 
