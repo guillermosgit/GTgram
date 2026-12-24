@@ -231,7 +231,8 @@ MessageContentBase {
 
                         pageStack.push(Qt.resolvedUrl("../../pages/MediaAlbumPage.qml"), {
                                            "messages" : [rawMessage],
-                                           "index": 0
+                                           "index": 0,
+                                           "browseChatId": Functions.mediaBrowseChatId(rawMessage)
                                        })
                     }
                 }
@@ -480,7 +481,8 @@ MessageContentBase {
                             onClicked: {
                                 pageStack.push(Qt.resolvedUrl("../../pages/MediaAlbumPage.qml"), {
                                                    "messages" : [rawMessage],
-                                                   "index": 0
+                                                   "index": 0,
+                                                   "browseChatId": Functions.mediaBrowseChatId(rawMessage)
                                                })
                             }
                         }

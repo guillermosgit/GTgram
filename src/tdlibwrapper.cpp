@@ -274,6 +274,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(pinnedMessagesReceived(qlonglong, QVariantList)), this, SIGNAL(pinnedMessagesReceived(qlonglong, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(sharedMessagesReceived(qlonglong, QString, QVariantList, int, qlonglong)), this, SIGNAL(sharedMessagesReceived(qlonglong, QString, QVariantList, int, qlonglong)));
     connect(this->tdLibReceiver, SIGNAL(chatSearchResultsReceived(qlonglong, int, QVariantList, int)), this, SIGNAL(chatSearchResultsReceived(qlonglong, int, QVariantList, int)));
+    connect(this->tdLibReceiver, SIGNAL(chatMediaReceived(qlonglong, QString, QVariantList)), this, SIGNAL(chatMediaReceived(qlonglong, QString, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(messageSendSucceeded(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageSendSucceeded(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(activeNotificationsUpdated(QVariantList)), this, SIGNAL(activeNotificationsUpdated(QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(notificationGroupUpdated(QVariantMap)), this, SIGNAL(notificationGroupUpdated(QVariantMap)));
@@ -969,6 +970,26 @@ void TDLibWrapper::searchChatSharedMessages(qlonglong chatId, const QString &fil
     requestObject.insert("limit", limit);
     // Same answer type as a live in-chat text search; the extra keeps them apart
     requestObject.insert(_EXTRA, QString("searchChatSharedMessages:%1:%2").arg(chatId).arg(filter));
+    this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::searchChatMedia(qlonglong chatId, qlonglong fromMessageId, int offset, int limit, const QString &requestTag)
+{
+    // A page of a chat's photos and videos for swiping through them in the full screen viewer.
+    // offset 0 returns from_message_id and older ones, a negative offset adds that many newer ones.
+    LOG("Searching chat media" << chatId << fromMessageId << offset << limit << requestTag);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "searchChatMessages");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert("query", QString());
+    QVariantMap filterObject;
+    filterObject.insert(_TYPE, "searchMessagesFilterPhotoAndVideo");
+    requestObject.insert("filter", filterObject);
+    requestObject.insert("from_message_id", fromMessageId);
+    requestObject.insert("offset", offset);
+    requestObject.insert("limit", limit);
+    // Same answer type as a live in-chat text search; the extra keeps them apart
+    requestObject.insert(_EXTRA, QString("searchChatMedia:%1:%2").arg(chatId).arg(requestTag));
     this->sendRequest(requestObject);
 }
 
@@ -2526,6 +2547,11 @@ void TDLibWrapper::handleErrorReceived(int code, const QString &message, const Q
             // TDLib's error text, and so the scheduled messages page doesn't wait forever
             LOG("Could not get scheduled messages" << parts.at(1) << code << message);
             emit scheduledMessagesReceived(parts.at(1).toLongLong(), QVariantList());
+            return;
+        } else if (parts.size() == 3 && parts.at(0) == QStringLiteral("searchChatMedia")) {
+            // The viewer then just keeps what it already shows
+            LOG("Could not get chat media" << parts.at(1) << parts.at(2) << code << message);
+            emit chatMediaReceived(parts.at(1).toLongLong(), parts.at(2), QVariantList());
             return;
         } else if (parts.size() == 2 && parts.at(0) == QStringLiteral("getChatPinnedMessages")) {
             LOG("Could not get pinned messages" << parts.at(1) << code << message);

@@ -19,6 +19,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../"
+import "../../js/functions.js" as Functions
 
 MessageContentBase {
     id: messageContent
@@ -56,7 +57,8 @@ MessageContentBase {
     function openDetail(index) {
         pageStack.push(Qt.resolvedUrl("../../pages/MediaAlbumPage.qml"), {
                            "messages" : albumMessages,
-                           "index": index || 0
+                           "index": index || 0,
+                           "browseChatId": Functions.mediaBrowseChatId(rawMessage)
                        })
     }
 

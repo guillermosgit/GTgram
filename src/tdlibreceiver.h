@@ -62,6 +62,7 @@ signals:
     void pinnedMessagesReceived(qlonglong chatId, const QVariantList &messages);
     void sharedMessagesReceived(qlonglong chatId, const QString &filter, const QVariantList &messages, int totalCount, qlonglong nextFromMessageId);
     void chatSearchResultsReceived(qlonglong chatId, int requestId, const QVariantList &messageIds, int totalCount);
+    void chatMediaReceived(qlonglong chatId, const QString &requestTag, const QVariantList &mediaMessages);
     void messageLinkInfoReceived(const QString &url, const QVariantMap &messageLinkInfo, const QString &extra);
     void sponsoredMessageReceived(qlonglong chatId, const QVariantMap &message);
     void newMessageReceived(qlonglong chatId, const QVariantMap &message);
@@ -157,6 +158,7 @@ private:
     void processMessages(const QVariantMap &receivedInformation);
     void processFoundChatMessages(const QVariantMap &receivedInformation);
     void emitSharedMessages(const QString &extra, const QVariantMap &receivedInformation);
+    void emitChatMedia(const QString &extra, const QVariantMap &receivedInformation);
     void processSponsoredMessage(const QVariantMap &receivedInformation);
     void processSponsoredMessages(const QVariantMap &receivedInformation);
     void processUpdateNewMessage(const QVariantMap &receivedInformation);

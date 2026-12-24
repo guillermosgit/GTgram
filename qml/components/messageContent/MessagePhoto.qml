@@ -19,6 +19,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../"
+import "../../js/functions.js" as Functions
 
 MessageContentBase {
 
@@ -28,6 +29,7 @@ MessageContentBase {
     onClicked: {
         pageStack.push(Qt.resolvedUrl("../../pages/MediaAlbumPage.qml"), {
             "messages" : [rawMessage],
+            "browseChatId" : Functions.mediaBrowseChatId(rawMessage)
         })
     }
     function getAspectRatio() {

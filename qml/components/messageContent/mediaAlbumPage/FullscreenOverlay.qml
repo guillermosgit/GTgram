@@ -200,7 +200,8 @@ Item {
     }
     Loader {
         asynchronous: true
-        active: overlay.pageCount > 1
+        // A dot per picture only fits for albums, not a whole chat's worth
+        active: overlay.pageCount > 1 && overlay.pageCount <= 10
 
         anchors {
             horizontalCenter: parent.horizontalCenter

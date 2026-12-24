@@ -739,3 +739,13 @@ function isPollOptionCorrect(poll, index) {
     }
     return poll.type.correct_option_id === index;
 }
+
+// Chat id to hand the full screen media viewer so it can swipe on through the chat's other
+// photos and videos, or 0 where that makes no sense: scheduled messages aren't in the chat
+// history yet, and messages still being sent only have a temporary id
+function mediaBrowseChatId(message) {
+    if (!message || !message.chat_id || message.scheduling_state || message.sending_state) {
+        return 0;
+    }
+    return message.chat_id;
+}

@@ -435,6 +435,11 @@ void TDLibReceiver::processMessages(const QVariantMap &receivedInformation)
         emitSharedMessages(extra, receivedInformation);
         return;
     }
+    if (extra.startsWith(QStringLiteral("searchChatMedia:"))) {
+        // Older TDLib answers searchChatMessages with plain "messages"
+        emitChatMedia(extra, receivedInformation);
+        return;
+    }
     if (extra.startsWith(QStringLiteral("getChatScheduledMessages:"))) {
         // Same "messages" type as chat history, but these must never reach the chat model
         const qlonglong chatId = extra.mid(extra.indexOf(':') + 1).toLongLong();
@@ -457,6 +462,10 @@ void TDLibReceiver::processFoundChatMessages(const QVariantMap &receivedInformat
     const QString extra(receivedInformation.value(_EXTRA).toString());
     if (extra.startsWith(QStringLiteral("searchChatSharedMessages:"))) {
         emitSharedMessages(extra, receivedInformation);
+        return;
+    }
+    if (extra.startsWith(QStringLiteral("searchChatMedia:"))) {
+        emitChatMedia(extra, receivedInformation);
         return;
     }
     if (extra.startsWith(QStringLiteral("getChatPinnedMessages:"))) {
@@ -506,6 +515,17 @@ void TDLibReceiver::emitSharedMessages(const QString &extra, const QVariantMap &
     }
     LOG("Received" << messages.count() << "shared messages" << filter << "for chat" << chatId << "next from" << nextFromMessageId);
     emit sharedMessagesReceived(chatId, filter, messages, receivedInformation.value(TOTAL_COUNT).toInt(), nextFromMessageId);
+}
+
+void TDLibReceiver::emitChatMedia(const QString &extra, const QVariantMap &receivedInformation)
+{
+    // extra is "searchChatMedia:<chat id>:<request tag>"
+    const QStringList parts(extra.split(':'));
+    const qlonglong chatId = parts.value(1).toLongLong();
+    const QString requestTag(parts.value(2));
+    const QVariantList messages(cleanupList(receivedInformation.value(MESSAGES).toList()));
+    LOG("Received" << messages.count() << "media messages for chat" << chatId << "request" << requestTag);
+    emit chatMediaReceived(chatId, requestTag, messages);
 }
 
 void TDLibReceiver::processSponsoredMessage(const QVariantMap &receivedInformation)
