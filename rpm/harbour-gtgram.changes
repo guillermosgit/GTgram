@@ -14,6 +14,8 @@
 - Typing status, search matches and swiping through pictures stay within the
   opened topic of a group
 - Ad footers are also hidden in the chat list if a post has spoilers
+- Pictures and videos hidden as spoilers stay hidden in the full screen viewer
+  and in the Media tab until tapped
 
 * Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-82
 - Fix crashes and updates going to the wrong chat after a chat left the list
