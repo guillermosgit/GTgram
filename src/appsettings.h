@@ -48,7 +48,14 @@ class AppSettings : public QObject {
     Q_PROPERTY(bool showReactionButton READ showReactionButton WRITE setShowReactionButton NOTIFY showReactionButtonChanged)
     Q_PROPERTY(bool autoplayAnimatedGifs READ autoplayAnimatedGifs WRITE setAutoplayAnimatedGifs NOTIFY autoplayAnimatedGifsChanged)
     Q_PROPERTY(SponsoredMess sponsoredMess READ getSponsoredMess WRITE setSponsoredMess NOTIFY sponsoredMessChanged)
+    Q_PROPERTY(bool stripChannelAds READ stripChannelAds WRITE setStripChannelAds NOTIFY stripChannelAdsChanged)
+    Q_PROPERTY(QString adFilterKeywords READ adFilterKeywords WRITE setAdFilterKeywords NOTIFY adFilterKeywordsChanged)
+    Q_PROPERTY(QString translationLanguage READ translationLanguage WRITE setTranslationLanguage NOTIFY translationLanguageChanged)
+    Q_PROPERTY(bool androidLook READ androidLook WRITE setAndroidLook NOTIFY androidLookChanged)
+    Q_PROPERTY(bool smallerText READ smallerText WRITE setSmallerText NOTIFY smallerTextChanged)
+    Q_PROPERTY(bool keepRunningInBackground READ keepRunningInBackground WRITE setKeepRunningInBackground NOTIFY keepRunningInBackgroundChanged)
     Q_PROPERTY(AppTheme appTheme READ getAppTheme WRITE setAppTheme NOTIFY appThemeChanged)
+    Q_PROPERTY(QString recentEmojis READ getRecentEmojis WRITE setRecentEmojis NOTIFY recentEmojisChanged)
 
 public:
     enum SponsoredMess {
@@ -142,11 +149,37 @@ public:
     SponsoredMess getSponsoredMess() const;
     void setSponsoredMess(SponsoredMess sponsoredMess);
 
+    bool stripChannelAds() const;
+    void setStripChannelAds(bool enable);
+
+    QString adFilterKeywords() const;
+    void setAdFilterKeywords(const QString &keywords);
+
+    bool androidLook() const;
+    void setAndroidLook(bool enable);
+
+    bool smallerText() const;
+    void setSmallerText(bool enable);
+
+    bool keepRunningInBackground() const;
+    void setKeepRunningInBackground(bool enable);
+
     AppTheme getAppTheme() const;
     void setAppTheme(AppTheme appTheme);
 
+    QString getRecentEmojis() const;
+    void setRecentEmojis(const QString &recentEmojis);
+
     bool autoplayAnimatedGifs() const;
     void setAutoplayAnimatedGifs(bool enable);
+
+    // Language code to translate messages to, empty for the language of the phone
+    QString translationLanguage() const;
+    void setTranslationLanguage(const QString &languageCode);
+
+    // Chats whose messages are translated as they are shown
+    Q_INVOKABLE bool isChatTranslated(const QString &chatId) const;
+    Q_INVOKABLE void setChatTranslated(const QString &chatId, bool translated);
 
 signals:
     void sendByEnterChanged();
@@ -173,7 +206,14 @@ signals:
     void showReactionButtonChanged();
     void sponsoredMessChanged();
     void appThemeChanged();
+    void recentEmojisChanged();
+    void stripChannelAdsChanged();
+    void adFilterKeywordsChanged();
+    void androidLookChanged();
+    void smallerTextChanged();
+    void keepRunningInBackgroundChanged();
     void autoplayAnimatedGifsChanged();
+    void translationLanguageChanged();
 
 private:
     QSettings settings;

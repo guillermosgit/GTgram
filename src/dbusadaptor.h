@@ -21,6 +21,8 @@
 #define DBUSADAPTOR_H
 
 #include <QDBusAbstractAdaptor>
+#include <QStringList>
+#include <QVariantMap>
 
 class DBusAdaptor : public QDBusAbstractAdaptor
 {
@@ -32,6 +34,7 @@ public:
     DBusAdaptor(QObject *parent);
 
 signals:
+    void pleaseActivate();
     void pleaseOpenMessage(const QString &chatId, const QString &messageId);
     void pleaseOpenUrl(const QString &url);
     void pleaseReplyToMessage(const QString &chatId, const QString &messageId, const QString &text);
@@ -45,6 +48,27 @@ public slots:
     void replyToMessage(const QString &chatId, const QString &messageId, const QString &text);
     void reactToMessage(const QString &chatId, const QString &messageId);
 
+};
+
+// The standard interface Lipstick calls when the GTgram icon is tapped
+// (X-DBusActivatable in harbour-gtgram.desktop). It reaches the running process
+// even if that has no window; without it, the launcher only refuses to start a
+// second instance. C++ because the method names start with a capital.
+class ApplicationDBusAdaptor : public QDBusAbstractAdaptor
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.Application")
+
+public:
+    ApplicationDBusAdaptor(DBusAdaptor *dbusAdaptor, QObject *parent);
+
+public slots:
+    void Activate(const QVariantMap &platformData);
+    void Open(const QStringList &uris, const QVariantMap &platformData);
+    void ActivateAction(const QString &actionName, const QVariantList &parameter, const QVariantMap &platformData);
+
+private:
+    DBusAdaptor *dbusAdaptor;
 };
 
 #endif // DBUSADAPTOR_H

@@ -21,6 +21,7 @@ import Sailfish.Silica 1.0
 import "../components"
 import "../js/functions.js" as Functions
 import "../js/twemoji.js" as Emoji
+import "."
 
 Row {
     id: inReplyToRow
@@ -28,17 +29,24 @@ Row {
     width: parent.width
     height: inReplyToMessageColumn.height
 
-    property string myUserId;
+    property double myUserId;
+    property var quote; // textQuote, if only a part of the message was quoted
     property var inReplyToMessage;
     property bool editable: false;
     property bool inReplyToMessageDeleted: false;
 
     signal clearRequested()
 
-    onInReplyToMessageChanged: {
+    onQuoteChanged: updateMessage()
+    onInReplyToMessageChanged: updateMessage()
+
+    function updateMessage() {
         if (inReplyToMessage) {
             inReplyToUserText.text = (inReplyToMessage.sender_id["@type"] === "messageSenderChat" ? page.chatInformation.title : (inReplyToRow.inReplyToMessage.sender_id.user_id !== inReplyToRow.myUserId) ? Emoji.emojify(Functions.getUserName(tdLibWrapper.getUserInformation(inReplyToRow.inReplyToMessage.sender_id.user_id)), inReplyToUserText.font.pixelSize) : qsTr("You"));
-            inReplyToMessageText.text = Emoji.emojify(Functions.getMessageText(inReplyToRow.inReplyToMessage, true, inReplyToRow.myUserId, false), inReplyToMessageText.font.pixelSize);
+            var quotedText = (quote && quote.text) ? Functions.maskSpoilers(quote.text).text : "";
+            inReplyToMessageText.text = Emoji.emojify(quotedText
+                                                      ? "<i>\u201c" + Functions.enhanceHtmlEntities(quotedText).replace(/\n/g, " ") + "\u201d</i>"
+                                                      : Functions.getMessageText(inReplyToRow.inReplyToMessage, true, inReplyToRow.myUserId, false), inReplyToMessageText.font.pixelSize);
         }
     }
 
@@ -49,11 +57,19 @@ Row {
         }
     }
 
+    StateGroup {
+        states: State {
+            when: AndroidTheme.active
+            PropertyChanges { target: inReplyToUserText; color: AndroidTheme.accent }
+            PropertyChanges { target: inReplyToMessageText; color: AndroidTheme.ink }
+        }
+    }
+
     Rectangle {
         id: inReplyToMessageRectangle
         height: inReplyToMessageColumn.height
         width: Theme.paddingSmall
-        color: Theme.secondaryHighlightColor
+        color: AndroidTheme.active ? AndroidTheme.accent : Theme.secondaryHighlightColor
         border.width: 0
     }
 
@@ -70,8 +86,9 @@ Row {
                 id: inReplyToUserText
 
                 width: parent.width
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 font.weight: Font.ExtraBold
+                font.family: AndroidTheme.active ? AndroidTheme.fontFamily : Theme.fontFamily
                 maximumLineCount: 1
                 truncationMode: TruncationMode.Fade
                 textFormat: Text.StyledText
@@ -80,7 +97,8 @@ Row {
 
             Label {
                 id: inReplyToMessageText
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.family: AndroidTheme.active ? AndroidTheme.fontFamily : Theme.fontFamily
+                font.pixelSize: TextSize.extraSmall
                 width: parent.width
                 textFormat: Text.StyledText
                 truncationMode: TruncationMode.Fade

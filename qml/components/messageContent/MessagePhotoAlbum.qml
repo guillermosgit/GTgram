@@ -19,6 +19,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../"
+import "../../js/functions.js" as Functions
 
 MessageContentBase {
     id: messageContent
@@ -56,7 +57,8 @@ MessageContentBase {
     function openDetail(index) {
         pageStack.push(Qt.resolvedUrl("../../pages/MediaAlbumPage.qml"), {
                            "messages" : albumMessages,
-                           "index": index || 0
+                           "index": index || 0,
+                           "browseChatId": Functions.mediaBrowseChatId(rawMessage)
                        })
     }
 
@@ -110,6 +112,10 @@ MessageContentBase {
                     bottom: parent.bottom
                 }
             }
+            SpoilerCover {
+                message: albumMessages[modelIndex]
+                messageItem: messageContent.messageListItem
+            }
         }
     }
 
@@ -138,6 +144,12 @@ MessageContentBase {
                 onClicked: {
                     if(messageListItem.precalculatedValues.pageIsSelecting) {
                         page.toggleMessageSelection(albumMessages[index]);
+                        return;
+                    }
+
+                    if (Functions.isMediaSpoilerHidden(albumMessages[index])) {
+                        Functions.revealSpoilers(albumMessages[index]);
+                        messageListItem.refreshMessageText();
                         return;
                     }
 

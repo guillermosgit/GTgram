@@ -51,3 +51,34 @@ void DBusAdaptor::openUrl(const QStringList &arguments)
         emit pleaseOpenUrl(arguments.first());
     }
 }
+
+ApplicationDBusAdaptor::ApplicationDBusAdaptor(DBusAdaptor *dbusAdaptor, QObject *parent)
+    : QDBusAbstractAdaptor(parent), dbusAdaptor(dbusAdaptor)
+{
+}
+
+void ApplicationDBusAdaptor::Activate(const QVariantMap &platformData)
+{
+    Q_UNUSED(platformData)
+    LOG("Activate");
+    emit dbusAdaptor->pleaseActivate();
+}
+
+void ApplicationDBusAdaptor::Open(const QStringList &uris, const QVariantMap &platformData)
+{
+    Q_UNUSED(platformData)
+    LOG("Open" << uris);
+    if (uris.isEmpty()) {
+        emit dbusAdaptor->pleaseActivate();
+    } else {
+        dbusAdaptor->openUrl(uris);
+    }
+}
+
+void ApplicationDBusAdaptor::ActivateAction(const QString &actionName, const QVariantList &parameter, const QVariantMap &platformData)
+{
+    // GTgram has no desktop file actions
+    Q_UNUSED(parameter)
+    Q_UNUSED(platformData)
+    LOG("Ignoring action" << actionName);
+}

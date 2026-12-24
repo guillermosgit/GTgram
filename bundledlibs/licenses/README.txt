@@ -1,11 +1,11 @@
 Bundled runtime libraries — licenses
 ====================================
 
-For a single RPM compatible with both SailfishOS 5.0 and 5.1, RooTelegram bundles
+For a single RPM compatible with both SailfishOS 5.0 and 5.1, GTgram bundles
 its own copies (taken from the SailfishOS 5.0 system) of the multimedia shared
 libraries it links against, because some of their SONAMEs change between SFOS
 releases (e.g. libvpx.so.9 -> libvpx.so.12). They are installed in
-/usr/share/harbour-rootelegram/lib/ and loaded via the binary RPATH.
+/usr/share/harbour-gtgram/lib/ and loaded via the binary RPATH.
 
 Library                         License        Text
 ------------------------------  -------------  -----------------
@@ -30,5 +30,5 @@ system build, which is LGPL (it does not link libx264). As dynamically linked
 shared objects shipped separately, they can be replaced/relinked by the user,
 satisfying the LGPL. FFmpeg source: https://ffmpeg.org
 
-Per-project copyright holders and upstream sources are listed in the top-level
-NOTICE file shipped at /usr/share/harbour-rootelegram/licenses/NOTICE.
+Upstream sources are listed in the README of https://github.com/defecador/GTgram.
+This file and the license texts are installed in /usr/share/harbour-gtgram/licenses/.

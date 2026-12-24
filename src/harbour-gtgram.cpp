@@ -42,6 +42,7 @@
 #include "tdlibfile.h"
 #include "tdlibwrapper.h"
 #include "chatpermissionfiltermodel.h"
+#include "chatfoldermodel.h"
 #include "chatlistmodel.h"
 #include "chatmodel.h"
 #include "namedaction.h"
@@ -53,6 +54,7 @@
 #include "dbusadaptor.h"
 #include "processlauncher.h"
 #include "stickermanager.h"
+#include "customemojimanager.h"
 #include "textfiltermodel.h"
 #include "boolfiltermodel.h"
 #include "tgsplugin.h"
@@ -60,6 +62,7 @@
 #include "knownusersmodel.h"
 #include "contactsmodel.h"
 #include "unifiedpushmanager.h"
+#include "backgroundmanager.h"
 #include "dbusinterface.h"
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -152,6 +155,12 @@ int main(int argc, char *argv[])
         return 0;
     }
 
+    // Running without a window and started once more by something that doesn't
+    // use D-Bus activation: show the window of the running instance.
+    if (!pushWakeMode && BackgroundManager::activateRunningInstance()) {
+        return 0;
+    }
+
     // Claims the connector D-Bus name before any slow start-up work: the
     // distributor gives an activated process only 8 seconds to answer.
     UnifiedPushManager *unifiedPushManager = new UnifiedPushManager(pushWakeMode, app.data());
@@ -166,6 +175,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<TDLibFile>(uri, 1, 0, "TDLibFile");
     qmlRegisterType<NamedAction>(uri, 1, 0, "NamedAction");
     qmlRegisterType<TextFilterModel>(uri, 1, 0, "TextFilterModel");
+    qmlRegisterType<ChatFolderModel>(uri, 1, 0, "ChatFolderModel");
     qmlRegisterType<BoolFilterModel>(uri, 1, 0, "BoolFilterModel");
     qmlRegisterType<ChatPermissionFilterModel>(uri, 1, 0, "ChatPermissionFilterModel");
     qmlRegisterSingletonType<DebugLogJS>(uri, 1, 0, "DebugLog", DebugLogJS::createSingleton);
@@ -221,6 +231,10 @@ int main(int argc, char *argv[])
     StickerManager stickerManager(tdLibWrapper);
     context->setContextProperty("stickerManager", &stickerManager);
 
+    CustomEmojiManager customEmojiManager(tdLibWrapper);
+    context->setContextProperty("customEmojiManager", &customEmojiManager);
+    context->engine()->addImageProvider(CustomEmojiImageProvider::NAME, new CustomEmojiImageProvider());
+
     KnownUsersModel knownUsersModel(tdLibWrapper, view.data());
     context->setContextProperty("knownUsersModel", &knownUsersModel);
     QSortFilterProxyModel knownUsersProxyModel(view.data());
@@ -240,8 +254,12 @@ int main(int argc, char *argv[])
     context->setContextProperty("unifiedPushManager", unifiedPushManager);
     unifiedPushManager->setTdLibWrapper(tdLibWrapper);
 
+    BackgroundManager *backgroundManager = new BackgroundManager(appSettings, tdLibWrapper, view.data());
+    context->setContextProperty("backgroundManager", backgroundManager);
+
     view->setSource(SailfishApp::pathTo("qml/harbour-gtgram.qml"));
     unifiedPushManager->setView(view.data());
+    backgroundManager->setView(view.data());
     if (!pushWakeMode) {
         view->show();
     }

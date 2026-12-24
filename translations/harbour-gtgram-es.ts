@@ -371,6 +371,14 @@
         <source>Mute chat</source>
         <translation>No notificar</translation>
     </message>
+    <message>
+        <source>Archive chat</source>
+        <translation>Archivar chat</translation>
+    </message>
+    <message>
+        <source>Unarchive chat</source>
+        <translation>Desarchivar chat</translation>
+    </message>
 </context>
 <context>
     <name>ChatPage</name>
@@ -381,6 +389,18 @@
     <message>
         <source>Your message</source>
         <translation>A b c</translation>
+    </message>
+    <message>
+        <source>Your message (silent)</source>
+        <translation>Tu mensaje (en silencio)</translation>
+    </message>
+    <message>
+        <source>Always send silently</source>
+        <translation>Enviar siempre en silencio</translation>
+    </message>
+    <message>
+        <source>Send with sound</source>
+        <translation>Enviar con sonido</translation>
     </message>
     <message numerus="yes">
         <source>%1 members</source>
@@ -618,9 +638,47 @@
         <source>Send silently</source>
         <translation>Enviar en silencio</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln photos</source>
+        <translation>
+            <numerusform>%Ln foto</numerusform>
+            <numerusform>%Ln fotos</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files</source>
+        <translation>
+            <numerusform>%Ln archivo</numerusform>
+            <numerusform>%Ln archivos</numerusform>
+        </translation>
+    </message>
     <message>
-        <source>Only the first shared file has been prepared.</source>
-        <translation>Solo se ha preparado el primer archivo compartido.</translation>
+        <source>Translating messages to %1</source>
+        <translation>Traduciendo los mensajes a: %1</translation>
+    </message>
+    <message>
+        <source>Stop translating chat</source>
+        <translation>Dejar de traducir el chat</translation>
+    </message>
+    <message>
+        <source>Translate chat</source>
+        <translation>Traducir el chat</translation>
+    </message>
+    <message>
+        <source>topic closed</source>
+        <translation>tema cerrado</translation>
+    </message>
+    <message>
+        <source>Mute Topic</source>
+        <translation>Silenciar tema</translation>
+    </message>
+    <message>
+        <source>Unmute Topic</source>
+        <translation>Activar sonido del tema</translation>
+    </message>
+    <message>
+        <source>Show topics</source>
+        <translation>Mostrar temas</translation>
     </message>
 </context>
 <context>
@@ -767,6 +825,53 @@
             <numerusform>Reenviar %Ln mensaje</numerusform>
             <numerusform>Reenviar %Ln mensajes</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>ForumTopicsPage</name>
+    <message>
+        <source>Choose a topic</source>
+        <translation>Elige un tema</translation>
+    </message>
+    <message>
+        <source>Group Info</source>
+        <translation>Información del grupo</translation>
+    </message>
+    <message>
+        <source>Mark all topics as read</source>
+        <translation>Marcar todos los temas como leídos</translation>
+    </message>
+    <message>
+        <source>Show all messages in one chat</source>
+        <translation>Mostrar todos los mensajes en un solo chat</translation>
+    </message>
+    <message>
+        <source>Draft</source>
+        <translation>Borrador</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Tú</translation>
+    </message>
+    <message>
+        <source>No message in this topic.</source>
+        <translation>No hay mensajes en este tema.</translation>
+    </message>
+    <message>
+        <source>Mark topic as read</source>
+        <translation>Marcar tema como leído</translation>
+    </message>
+    <message>
+        <source>Unmute topic</source>
+        <translation>Activar sonido del tema</translation>
+    </message>
+    <message>
+        <source>Mute topic</source>
+        <translation>Silenciar tema</translation>
+    </message>
+    <message>
+        <source>No topics found.</source>
+        <translation>No se encontraron temas.</translation>
     </message>
 </context>
 <context>
@@ -1074,6 +1179,69 @@
         <source>shared the contact %1</source>
         <translation>compartió el contacto %1</translation>
     </message>
+    <message>
+        <source>created the topic %1</source>
+        <comment>myself</comment>
+        <translation>creaste el tema %1</translation>
+    </message>
+    <message>
+        <source>created the topic %1</source>
+        <translation>creó el tema %1</translation>
+    </message>
+    <message>
+        <source>renamed the topic to %1</source>
+        <comment>myself</comment>
+        <translation>cambiaste el nombre del tema a %1</translation>
+    </message>
+    <message>
+        <source>renamed the topic to %1</source>
+        <translation>cambió el nombre del tema a %1</translation>
+    </message>
+    <message>
+        <source>changed the topic icon</source>
+        <comment>myself</comment>
+        <translation>cambiaste el icono del tema</translation>
+    </message>
+    <message>
+        <source>changed the topic icon</source>
+        <translation>cambió el icono del tema</translation>
+    </message>
+    <message>
+        <source>closed the topic</source>
+        <comment>myself</comment>
+        <translation>cerraste el tema</translation>
+    </message>
+    <message>
+        <source>closed the topic</source>
+        <translation>cerró el tema</translation>
+    </message>
+    <message>
+        <source>reopened the topic</source>
+        <comment>myself</comment>
+        <translation>reabriste el tema</translation>
+    </message>
+    <message>
+        <source>reopened the topic</source>
+        <translation>reabrió el tema</translation>
+    </message>
+    <message>
+        <source>hid the General topic</source>
+        <comment>myself</comment>
+        <translation>ocultaste el tema General</translation>
+    </message>
+    <message>
+        <source>hid the General topic</source>
+        <translation>ocultó el tema General</translation>
+    </message>
+    <message>
+        <source>showed the General topic again</source>
+        <comment>myself</comment>
+        <translation>volviste a mostrar el tema General</translation>
+    </message>
+    <message>
+        <source>showed the General topic again</source>
+        <translation>volvió a mostrar el tema General</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1173,6 +1341,21 @@
     </message>
 </context>
 <context>
+    <name>JoinChatDialog</name>
+    <message>
+        <source>Join chat?</source>
+        <translation>¿Unirse al chat?</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Unirse</translation>
+    </message>
+    <message>
+        <source>This invite link adds you to the group or channel, and its members can see that you joined.</source>
+        <translation>Este enlace de invitación te añade al grupo o canal, y sus miembros pueden ver que te has unido.</translation>
+    </message>
+</context>
+<context>
     <name>MessageContact</name>
     <message>
         <source>Contact saved to address book</source>
@@ -1241,6 +1424,22 @@
         <source>Forward Silently</source>
         <translation>Reenviar en silencio</translation>
     </message>
+    <message>
+        <source>Show Original</source>
+        <translation>Mostrar original</translation>
+    </message>
+    <message>
+        <source>Translate</source>
+        <translation>Traducir</translation>
+    </message>
+    <message>
+        <source>Translating...</source>
+        <translation>Traduciendo...</translation>
+    </message>
+    <message>
+        <source>Translated - tap to show the original</source>
+        <translation>Traducido - toca para ver el original</translation>
+    </message>
 </context>
 <context>
     <name>MessageListViewItemSimple</name>
@@ -1308,6 +1507,25 @@
             <numerusform>%Ln total de voto</numerusform>
             <numerusform>%Ln total de votos</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageTranslator</name>
+    <message>
+        <source>This message is already in %1</source>
+        <translation>Este mensaje ya está en este idioma: %1</translation>
+    </message>
+    <message>
+        <source>Too many translations, please try again later</source>
+        <translation>Demasiadas traducciones, inténtalo de nuevo más tarde</translation>
+    </message>
+    <message>
+        <source>The message could not be translated</source>
+        <translation>No se pudo traducir el mensaje</translation>
+    </message>
+    <message>
+        <source>Some messages could not be translated</source>
+        <translation>No se pudieron traducir algunos mensajes</translation>
     </message>
 </context>
 <context>
@@ -1399,7 +1617,34 @@
     </message>
 </context>
 <context>
+    <name>OpenLinkDialog</name>
+    <message>
+        <source>Open file?</source>
+        <translation>¿Abrir archivo?</translation>
+    </message>
+    <message>
+        <source>Files like this one can run programs or install apps. Open it only if you trust whoever sent it:</source>
+        <translation>Los archivos de este tipo pueden ejecutar programas o instalar aplicaciones. Ábrelo solo si confías en quien lo envió:</translation>
+    </message>
+    <message>
+        <source>Open link?</source>
+        <translation>¿Abrir enlace?</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>This link leads to:</source>
+        <translation>Este enlace lleva a:</translation>
+    </message>
+</context>
+<context>
     <name>OverviewPage</name>
+    <message>
+        <source>Saved Messages</source>
+        <translation>Mensajes guardados</translation>
+    </message>
     <message>
         <source>Waiting for network...</source>
         <translation>Esperando red...</translation>
@@ -1491,6 +1736,10 @@
     <message>
         <source>About GTgram</source>
         <translation>Acerca de GTgram</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>Archivo</translation>
     </message>
 </context>
 <context>
@@ -1781,6 +2030,22 @@
 <context>
     <name>SettingsAppearance</name>
     <message>
+        <source>Look like Telegram for Android</source>
+        <translation>Aspecto de Telegram para Android</translation>
+    </message>
+    <message>
+        <source>Blue title bar, side menu and chat bubbles as in the Android app. Follows the light or dark ambience.</source>
+        <translation>Barra de título azul, menú lateral y burbujas de chat como en la aplicación de Android. Sigue el ambiente claro u oscuro.</translation>
+    </message>
+    <message>
+        <source>Smaller text</source>
+        <translation>Texto más pequeño</translation>
+    </message>
+    <message>
+        <source>Shows chats and messages in slightly smaller text than the system's text size</source>
+        <translation>Muestra los chats y mensajes con un texto un poco más pequeño que el del sistema</translation>
+    </message>
+    <message>
         <source>Appearance</source>
         <translation>Apariencia</translation>
     </message>
@@ -1952,6 +2217,18 @@
         <translation>Cuando los sonidos están habilitados, GTgram utilizará sonido de notificación actual de Sailfish OS para los grupos, que se puede ajustar a configuración del sistema.</translation>
     </message>
     <message>
+        <source>Keep running in the background</source>
+        <translation>Seguir funcionando en segundo plano</translation>
+    </message>
+    <message>
+        <source>GTgram keeps receiving notifications after you close it on the home screen. After restarting the phone, open GTgram once.</source>
+        <translation>GTgram sigue recibiendo notificaciones después de cerrarlo en la pantalla de inicio. Tras reiniciar el teléfono, abre GTgram una vez.</translation>
+    </message>
+    <message>
+        <source>Quit GTgram</source>
+        <translation>Salir de GTgram</translation>
+    </message>
+    <message>
         <source>Notifications via UnifiedPush (BETA)</source>
         <translation>Notificaciones mediante UnifiedPush (BETA)</translation>
     </message>
@@ -1982,6 +2259,14 @@
     <message>
         <source>Try again</source>
         <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Translate messages to</source>
+        <translation>Traducir mensajes a</translation>
+    </message>
+    <message>
+        <source>Language of the phone</source>
+        <translation>Idioma del teléfono</translation>
     </message>
 </context>
 <context>
@@ -2064,6 +2349,42 @@
     <message>
         <source>Some inline bots request location data when using them</source>
         <translation>Algunos Robot en línea solicitan datos de ubicación al usarlos</translation>
+    </message>
+    <message>
+        <source>Show bio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether your bio is visible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show birthdate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether your birthdate is visible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Allow calls</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether you can be called.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Allow peer-to-peer calls</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether peer-to-peer connections can be used for calls.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exceptions for single users or chats, e.g. made in other Telegram apps, are kept.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2215,6 +2536,52 @@
     <message>
         <source>Synchronize Contacts with Telegram</source>
         <translation>Sincronizar Telegrama</translation>
+    </message>
+</context>
+<context>
+    <name>SpoilerCover</name>
+    <message>
+        <source>Spoiler: tap to show</source>
+        <translation>Spoiler: toca para mostrar</translation>
+    </message>
+</context>
+<context>
+    <name>SpeechTranscript</name>
+    <message>
+        <source>No free conversions left this week. There will be new ones: %1</source>
+        <translation>No quedan conversiones gratuitas esta semana. Habrá nuevas: %1</translation>
+    </message>
+    <message>
+        <source>No free conversions left this week</source>
+        <translation>No quedan conversiones gratuitas esta semana</translation>
+    </message>
+    <message>
+        <source>This message is too long to be converted to text</source>
+        <translation>Este mensaje es demasiado largo para convertirlo a texto</translation>
+    </message>
+    <message>
+        <source>The message could not be converted to text</source>
+        <translation>No se pudo convertir el mensaje a texto</translation>
+    </message>
+    <message>
+        <source>Converting to text...</source>
+        <translation>Convirtiendo a texto...</translation>
+    </message>
+    <message>
+        <source>No speech was recognized</source>
+        <translation>No se reconoció ninguna voz</translation>
+    </message>
+    <message>
+        <source>Conversion to text failed - tap to try again</source>
+        <translation>No se pudo convertir a texto - toca para reintentar</translation>
+    </message>
+    <message>
+        <source>Convert to text</source>
+        <translation>Convertir a texto</translation>
+    </message>
+    <message>
+        <source>Convert to text (%1 left this week)</source>
+        <translation>Convertir a texto (quedan %1 esta semana)</translation>
     </message>
 </context>
 <context>
@@ -2401,6 +2768,118 @@
 </context>
 <context>
     <name>functions</name>
+    <message>
+        <source>%1 and %2 are typing...</source>
+        <translation>%1 y %2 están escribiendo...</translation>
+    </message>
+    <message>
+        <source>Several people are typing...</source>
+        <translation>Varias personas están escribiendo...</translation>
+    </message>
+    <message>
+        <source>typing...</source>
+        <translation>escribiendo...</translation>
+    </message>
+    <message>
+        <source>%1 is typing...</source>
+        <translation>%1 está escribiendo...</translation>
+    </message>
+    <message>
+        <source>recording a video...</source>
+        <translation>grabando un vídeo...</translation>
+    </message>
+    <message>
+        <source>%1 is recording a video...</source>
+        <translation>%1 está grabando un vídeo...</translation>
+    </message>
+    <message>
+        <source>recording a voice message...</source>
+        <translation>grabando un mensaje de voz...</translation>
+    </message>
+    <message>
+        <source>%1 is recording a voice message...</source>
+        <translation>%1 está grabando un mensaje de voz...</translation>
+    </message>
+    <message>
+        <source>recording a video message...</source>
+        <translation>grabando un videomensaje...</translation>
+    </message>
+    <message>
+        <source>%1 is recording a video message...</source>
+        <translation>%1 está grabando un videomensaje...</translation>
+    </message>
+    <message>
+        <source>sending a picture...</source>
+        <translation>enviando una imagen...</translation>
+    </message>
+    <message>
+        <source>%1 is sending a picture...</source>
+        <translation>%1 está enviando una imagen...</translation>
+    </message>
+    <message>
+        <source>sending a video...</source>
+        <translation>enviando un vídeo...</translation>
+    </message>
+    <message>
+        <source>%1 is sending a video...</source>
+        <translation>%1 está enviando un vídeo...</translation>
+    </message>
+    <message>
+        <source>sending a voice message...</source>
+        <translation>enviando un mensaje de voz...</translation>
+    </message>
+    <message>
+        <source>%1 is sending a voice message...</source>
+        <translation>%1 está enviando un mensaje de voz...</translation>
+    </message>
+    <message>
+        <source>sending a video message...</source>
+        <translation>enviando un videomensaje...</translation>
+    </message>
+    <message>
+        <source>%1 is sending a video message...</source>
+        <translation>%1 está enviando un videomensaje...</translation>
+    </message>
+    <message>
+        <source>sending a file...</source>
+        <translation>enviando un archivo...</translation>
+    </message>
+    <message>
+        <source>%1 is sending a file...</source>
+        <translation>%1 está enviando un archivo...</translation>
+    </message>
+    <message>
+        <source>choosing a sticker...</source>
+        <translation>eligiendo un sticker...</translation>
+    </message>
+    <message>
+        <source>%1 is choosing a sticker...</source>
+        <translation>%1 está eligiendo un sticker...</translation>
+    </message>
+    <message>
+        <source>choosing a location...</source>
+        <translation>eligiendo una ubicación...</translation>
+    </message>
+    <message>
+        <source>%1 is choosing a location...</source>
+        <translation>%1 está eligiendo una ubicación...</translation>
+    </message>
+    <message>
+        <source>choosing a contact...</source>
+        <translation>eligiendo un contacto...</translation>
+    </message>
+    <message>
+        <source>%1 is choosing a contact...</source>
+        <translation>%1 está eligiendo un contacto...</translation>
+    </message>
+    <message>
+        <source>playing a game...</source>
+        <translation>jugando...</translation>
+    </message>
+    <message>
+        <source>%1 is playing a game...</source>
+        <translation>%1 está jugando...</translation>
+    </message>
     <message>
         <source>Video: %1</source>
         <translation>Video: %1</translation>
@@ -2814,6 +3293,69 @@
     <message>
         <source>shared a contact</source>
         <translation>compartió un contacto</translation>
+    </message>
+    <message>
+        <source>created the topic %1</source>
+        <comment>myself</comment>
+        <translation>creaste el tema %1</translation>
+    </message>
+    <message>
+        <source>created the topic %1</source>
+        <translation>creó el tema %1</translation>
+    </message>
+    <message>
+        <source>renamed the topic to %1</source>
+        <comment>myself</comment>
+        <translation>cambiaste el nombre del tema a %1</translation>
+    </message>
+    <message>
+        <source>renamed the topic to %1</source>
+        <translation>cambió el nombre del tema a %1</translation>
+    </message>
+    <message>
+        <source>changed the topic icon</source>
+        <comment>myself</comment>
+        <translation>cambiaste el icono del tema</translation>
+    </message>
+    <message>
+        <source>changed the topic icon</source>
+        <translation>cambió el icono del tema</translation>
+    </message>
+    <message>
+        <source>closed the topic</source>
+        <comment>myself</comment>
+        <translation>cerraste el tema</translation>
+    </message>
+    <message>
+        <source>closed the topic</source>
+        <translation>cerró el tema</translation>
+    </message>
+    <message>
+        <source>reopened the topic</source>
+        <comment>myself</comment>
+        <translation>reabriste el tema</translation>
+    </message>
+    <message>
+        <source>reopened the topic</source>
+        <translation>reabrió el tema</translation>
+    </message>
+    <message>
+        <source>hid the General topic</source>
+        <comment>myself</comment>
+        <translation>ocultaste el tema General</translation>
+    </message>
+    <message>
+        <source>hid the General topic</source>
+        <translation>ocultó el tema General</translation>
+    </message>
+    <message>
+        <source>showed the General topic again</source>
+        <comment>myself</comment>
+        <translation>volviste a mostrar el tema General</translation>
+    </message>
+    <message>
+        <source>showed the General topic again</source>
+        <translation>volvió a mostrar el tema General</translation>
     </message>
 </context>
 <context>

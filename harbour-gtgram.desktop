@@ -4,6 +4,7 @@ X-Nemo-Application-Type=generic
 Icon=harbour-gtgram
 Exec=harbour-gtgram
 Name=GTgram
+X-DBusActivatable=true
 X-Share-Methods=gtgram_share;
 
 [X-Share Method gtgram_share]

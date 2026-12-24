@@ -19,6 +19,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../"
+import "../../js/functions.js" as Functions
 
 MessageContentBase {
 
@@ -26,8 +27,13 @@ MessageContentBase {
     readonly property alias photoData: photo.photo;
 
     onClicked: {
+        if (spoilerCover.covering) {
+            spoilerCover.reveal();
+            return;
+        }
         pageStack.push(Qt.resolvedUrl("../../pages/MediaAlbumPage.qml"), {
             "messages" : [rawMessage],
+            "browseChatId" : Functions.mediaBrowseChatId(rawMessage)
         })
     }
     function getAspectRatio() {
@@ -47,5 +53,10 @@ MessageContentBase {
         anchors.fill: parent
         photo: rawMessage.content.photo
         highlighted: parent.highlighted
+    }
+    SpoilerCover {
+        id: spoilerCover
+        message: rawMessage
+        messageItem: messageListItem
     }
 }

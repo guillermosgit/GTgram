@@ -113,7 +113,7 @@ AccordionItem {
                                     Label {
                                         width: parent.width
                                         text: qsTr("This app")
-                                        font.pixelSize: Theme.fontSizeMedium
+                                        font.pixelSize: TextSize.medium
                                         font.bold: true
                                         visible: modelData.is_current
                                         color: Theme.highlightColor
@@ -122,7 +122,7 @@ AccordionItem {
                                     Label {
                                         width: parent.width
                                         text: modelData.application_name + " " + modelData.application_version
-                                        font.pixelSize: Theme.fontSizeMedium
+                                        font.pixelSize: TextSize.medium
                                         font.bold: true
                                         maximumLineCount: 1
                                         elide: Text.ElideRight
@@ -131,7 +131,7 @@ AccordionItem {
                                     Label {
                                         width: parent.width
                                         text: modelData.device_model + ", " + (modelData.platform + " " + modelData.system_version).trim()
-                                        font.pixelSize: Theme.fontSizeSmall
+                                        font.pixelSize: TextSize.small
                                         maximumLineCount: 1
                                         truncationMode: TruncationMode.Fade
                                     }
@@ -139,7 +139,7 @@ AccordionItem {
                                     Label {
                                         width: parent.width
                                         text: qsTr("Active since: %1, last online: %2").arg(Functions.getDateTimeTimepoint(modelData.log_in_date)).arg(Functions.getDateTimeElapsed(modelData.last_active_date))
-                                        font.pixelSize: Theme.fontSizeExtraSmall
+                                        font.pixelSize: TextSize.extraSmall
                                         maximumLineCount: 1
                                         truncationMode: TruncationMode.Fade
                                     }

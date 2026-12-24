@@ -19,6 +19,7 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "."
 
 Column {
     id: editAreaColumn
@@ -55,7 +56,7 @@ Column {
             width: parent.width - editAreaButton.width
             textLeftMargin: 0
             anchors.verticalCenter: parent.verticalCenter
-            font.pixelSize: Theme.fontSizeMedium
+            font.pixelSize: TextSize.medium
         }
         TextField {
             id: editAreaTextField
@@ -68,7 +69,7 @@ Column {
                 editAreaColumn.saveButtonClicked(editAreaColumn.editItem.text);
             }
             EnterKey.iconSource: editAreaButton.icon.source
-            font.pixelSize: Theme.fontSizeMedium
+            font.pixelSize: TextSize.medium
         }
         InformationTextItem {
             id: editAreaTextItem

@@ -33,7 +33,7 @@ Page {
     property bool loading: true;
     property bool logoutLoading: false;
     property int connectionState: TelegramAPI.WaitingForNetwork
-    property int ownUserId;
+    property double ownUserId;
     property bool chatListCreated: false;
 
     // link handler:
@@ -52,7 +52,7 @@ Page {
             Debug.log("[OverviewPage] Opening chat from external requested: ", chatId, messageId);
             // We open the chat only for now - as it's automatically positioned at the last read message
             // it's probably better as if the message itself is displayed in the overlay
-            openChat(chatId);
+            openChat(chatId, messageId);
         }
         onPleaseOpenUrl: {
             Debug.log("[OverviewPage] Opening URL requested: ", url);
@@ -91,11 +91,17 @@ Page {
         interval: 600
         onTriggered: {
             chatListModel.calculateUnreadState();
+            // Tells whether there is an archive to show a tab for
+            tdLibWrapper.loadChatList(TelegramAPI.ChatListArchive);
             tdLibWrapper.getRecentStickers();
             tdLibWrapper.getInstalledStickerSets();
             tdLibWrapper.getContacts();
+            tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingAllowCalls);
             tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingAllowChatInvites);
             tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingAllowFindingByPhoneNumber);
+            tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingAllowPeerToPeerCalls);
+            tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingShowBio);
+            tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingShowBirthdate);
             tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingShowLinkInForwardedMessages);
             tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingShowPhoneNumber);
             tdLibWrapper.getUserPrivacySettingRules(TelegramAPI.SettingShowProfilePhoto);
@@ -103,38 +109,85 @@ Page {
         }
     }
 
+    // The selected tab: a chat list (TelegramAPI.ChatListMain, ChatListArchive or
+    // the ID of a Telegram folder) and, within the main list, a chat category
+    property int currentChatList: TelegramAPI.ChatListMain
     property string categoryFilter: ""
 
-    TextFilterModel {
-        id: chatCategoryModel
-        // Tried keeping this always active (an empty filterText already
-        // matches every row) to avoid the view's model-object swap when
-        // switching tabs - but chatListModel does frequent endMoveRows()
-        // during initial sync/reordering, and routing those through this
-        // proxy even while on "All" made QQmlDelegateModel re-incubate
-        // delegates on every reorder instead of cheaply repositioning them,
-        // hanging the whole app during chat-list load. Back to nulling
-        // sourceModel for "All" so it bypasses this proxy entirely and gets
-        // ListView's native (cheap) row-move handling straight from
-        // chatListModel - the tab-switch cost this reintroduces is a much
-        // smaller problem than an unresponsive app.
-        sourceModel: overviewPage.categoryFilter === "" ? null : chatListModel
-        filterRoleName: "chatcategory"
-        filterText: overviewPage.categoryFilter
+    // Telegram's own folders around the main list, in the order chosen there, then
+    // the fixed categories and the archive
+    property var chatTabs: {
+        var tabs = [];
+        var folders = tdLibWrapper.chatFolders;
+        for (var i = 0; i < folders.length; i++) {
+            tabs.push({ chatList: folders[i].id, category: "", label: folders[i].title });
+        }
+        tabs.splice(Math.min(tdLibWrapper.mainChatListPosition, tabs.length), 0,
+                    { chatList: TelegramAPI.ChatListMain, category: "", label: qsTr("All") });
+        tabs.push({ chatList: TelegramAPI.ChatListMain, category: "private", label: qsTr("Private") });
+        tabs.push({ chatList: TelegramAPI.ChatListMain, category: "group", label: qsTr("Groups") });
+        tabs.push({ chatList: TelegramAPI.ChatListMain, category: "channel", label: qsTr("Channels") });
+        if (chatListModel.hasArchivedChats) {
+            tabs.push({ chatList: TelegramAPI.ChatListArchive, category: "", label: qsTr("Archive") });
+        }
+        return tabs;
+    }
+
+    onChatTabsChanged: {
+        for (var i = 0; i < chatTabs.length; i++) {
+            if (isCurrentTab(chatTabs[i])) {
+                // The folder may have been changed, get chats that are new in it
+                loadCurrentChatList();
+                return;
+            }
+        }
+        // The folder was deleted or the last chat has left the archive
+        selectTab({ chatList: TelegramAPI.ChatListMain, category: "" });
+    }
+
+    function isCurrentTab(tab) {
+        return tab.chatList === currentChatList && tab.category === categoryFilter;
+    }
+
+    function selectTab(tab) {
+        currentChatList = tab.chatList;
+        categoryFilter = tab.category;
+        loadCurrentChatList();
+        chatListView.positionViewAtBeginning();
+    }
+
+    function loadCurrentChatList() {
+        // TDLib loads the main list on its own
+        if (currentChatList !== TelegramAPI.ChatListMain) {
+            tdLibWrapper.loadChatList(currentChatList);
+        }
+    }
+
+    ChatFolderModel {
+        id: chatFolderModel
+        sourceModel: chatListModel
+        chatList: overviewPage.currentChatList
+        category: overviewPage.categoryFilter
     }
 
     TextFilterModel {
         id: chatListProxyModel
-        sourceModel: (chatSearchField.opacity > 0) ? (chatCategoryModel.sourceModel ? chatCategoryModel : chatListModel) : null
+        sourceModel: (chatSearchField.opacity > 0) ? chatFolderModel : null
         filterRoleName: "filter"
         filterText: chatSearchField.text
     }
 
-    function openChat(chatId) {
+    // Groups with topics open the topic the message is in
+    function openChat(chatId, messageId) {
         if(chatListCreated && chatId) {
             Debug.log("[OverviewPage] Opening Chat: ", chatId);
             pageStack.pop(overviewPage, PageStackAction.Immediate);
-            pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), { "chatInformation" : chatListModel.getById(chatId) }, PageStackAction.Immediate);
+            var chat = chatListModel.getById(chatId);
+            var options = { "chatInformation" : chat };
+            if (tdLibWrapper.showsForumTopics(chat) && messageId) {
+                options.messageIdInTopicToOpen = String(messageId);
+            }
+            pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(chat)), options, PageStackAction.Immediate);
             chatToOpen = null;
         }
     }
@@ -146,7 +199,8 @@ Page {
         if(chatListCreated && chatToOpen && chatToOpen.length === 2) {
             Debug.log("[OverviewPage] Opening Chat: ", chatToOpen[0], "message ID: " + chatToOpen[1]);
             pageStack.pop(overviewPage, PageStackAction.Immediate);
-            pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), { "chatInformation" : tdLibWrapper.getChat(chatToOpen[0]), "messageIdToShow" : chatToOpen[1] }, PageStackAction.Immediate);
+            var chat = tdLibWrapper.getChat(chatToOpen[0]);
+            pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(chat)), { "chatInformation" : chat, "messageIdToShow" : chatToOpen[1] }, PageStackAction.Immediate);
             chatToOpen = null;
         }
     }
@@ -158,9 +212,15 @@ Page {
         if(chatListCreated && chatToOpen && chatToOpen.length === 2) {
             Debug.log("[OverviewPage] Opening Chat (with provided message): ", chatToOpen[0]);
             pageStack.pop(overviewPage, PageStackAction.Immediate);
-            pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), { "chatInformation" : tdLibWrapper.getChat(chatToOpen[0]), "messageToShow" : chatToOpen[1] }, PageStackAction.Immediate);
+            var chat = tdLibWrapper.getChat(chatToOpen[0]);
+            pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(chat)), { "chatInformation" : chat, "messageToShow" : chatToOpen[1] }, PageStackAction.Immediate);
             chatToOpen = null;
         }
+    }
+
+    function openForumTopic(chatId, topicId) {
+        pageStack.pop(overviewPage, PageStackAction.Immediate);
+        pageStack.push(Qt.resolvedUrl("../pages/ForumTopicsPage.qml"), { "chatInformation" : tdLibWrapper.getChat(chatId), "topicIdToOpen" : topicId }, PageStackAction.Immediate);
     }
 
     function openUrl(url) {
@@ -242,11 +302,18 @@ Page {
             updateSecondaryContentTimer.stop();
             loadingBusyIndicator.text = qsTr("Logging out")
             overviewPage.logoutLoading = true;
+            overviewPage.selectTab({ chatList: TelegramAPI.ChatListMain, category: "" });
             chatListModel.reset();
             break;
         default:
             // Nothing ;)
         }
+    }
+
+    function showChatSearch() {
+        chatSearchField.focus = true;
+        chatSearchField.opacity = 1.0;
+        pageHeader.opacity = 0.0;
     }
 
     function resetFocus() {
@@ -268,7 +335,7 @@ Page {
             setPageStatus();
         }
         onOwnUserIdFound: {
-            overviewPage.ownUserId = ownUserId;
+            overviewPage.ownUserId = parseInt(ownUserId);
         }
         onChatLastMessageUpdated: {
             if (!overviewPage.chatListCreated) {
@@ -300,7 +367,7 @@ Page {
                     options.doSendBotStartMessage = true;
                     options.sendBotStartMessageParameter = chat["@extra"].substring(22);
                 }
-                pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), options);
+                pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(chatinfo)), options);
             }
         }
         onErrorReceived: {
@@ -317,6 +384,9 @@ Page {
             if (extra === "openDirectly") {
                 if (messageLinkInfo.chat_id === 0) {
                     appNotification.show(qsTr("Unable to open link."));
+                } else if (!messageLinkInfo.message && messageLinkInfo.topic_id && messageLinkInfo.topic_id.forum_topic_id) {
+                    // A link to a topic, not to a message
+                    openForumTopic(messageLinkInfo.chat_id, messageLinkInfo.topic_id.forum_topic_id);
                 } else {
                     openChatWithMessage(messageLinkInfo.chat_id, messageLinkInfo.message);
                 }
@@ -328,7 +398,19 @@ Page {
         initializePage();
     }
 
+    StateGroup {
+        states: State {
+            when: AndroidTheme.active
+            PropertyChanges {
+                target: chatSearchField
+                color: AndroidTheme.headerInk
+                placeholderColor: AndroidTheme.headerInkDimmed
+            }
+        }
+    }
+
     IrisBackground {}
+    AndroidBackground {}
 
     SilicaFlickable {
         id: overviewContainer
@@ -361,11 +443,28 @@ Page {
             }
         }
 
+        Rectangle {
+            // Title bar and tabs of the Android look
+            width: parent.width
+            height: categoryTabs.visible ? categoryTabs.y + categoryTabs.height : pageHeader.height
+            visible: AndroidTheme.active
+            color: AndroidTheme.header
+        }
+
+        AndroidMainHeader {
+            anchors.fill: pageHeader
+            visible: AndroidTheme.active && opacity > 0
+            opacity: pageHeader.opacity
+            title: pageHeader.title
+            onMenuClicked: androidSideMenu.open = true
+            onSearchClicked: overviewPage.showChatSearch()
+        }
+
         PageHeader {
             id: pageHeader
             title: qsTr("GTgram")
             leftMargin: Theme.itemSizeMedium
-            visible: opacity > 0
+            visible: opacity > 0 && !AndroidTheme.active
             Behavior on opacity { FadeAnimation {} }
 
             GlassItem {
@@ -381,11 +480,7 @@ Page {
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: {
-                    chatSearchField.focus = true;
-                    chatSearchField.opacity = 1.0;
-                    pageHeader.opacity = 0.0;
-                }
+                onClicked: overviewPage.showChatSearch()
             }
 
         }
@@ -410,7 +505,7 @@ Page {
             }
         }
 
-        Row {
+        ListView {
             id: categoryTabs
             anchors {
                 top: pageHeader.bottom
@@ -421,33 +516,63 @@ Page {
             visible: overviewPage.chatListCreated && !overviewPage.logoutLoading
             opacity: visible ? 1 : 0
             Behavior on opacity { FadeAnimation {} }
-            property var tabs: [
-                { key: "", label: qsTr("All") },
-                { key: "private", label: qsTr("Private") },
-                { key: "group", label: qsTr("Groups") },
-                { key: "channel", label: qsTr("Channels") }
-            ]
-            Repeater {
-                model: categoryTabs.tabs
-                delegate: BackgroundItem {
-                    width: categoryTabs.width / categoryTabs.tabs.length
-                    height: categoryTabs.height
-                    onClicked: overviewPage.categoryFilter = modelData.key
+            orientation: ListView.Horizontal
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            model: overviewPage.chatTabs
+            onModelChanged: showCurrentTab()
+
+            function showCurrentTab() {
+                for (var i = 0; i < overviewPage.chatTabs.length; i++) {
+                    if (overviewPage.isCurrentTab(overviewPage.chatTabs[i])) {
+                        positionViewAtIndex(i, ListView.Contain);
+                    }
+                }
+            }
+
+            delegate: BackgroundItem {
+                id: tabItem
+                property bool isCurrent: overviewPage.isCurrentTab(modelData)
+                // Unread chats, only for the lists that have no other hint in the app
+                property int unreadChats: modelData.chatList === TelegramAPI.ChatListMain
+                                          ? 0 : (tdLibWrapper.chatListUnreadCounts[modelData.chatList] || 0)
+                // Tabs share the width while they fit, and scroll once they don't
+                width: Math.max(categoryTabs.width / overviewPage.chatTabs.length, tabContent.width + 2 * Theme.paddingLarge)
+                height: categoryTabs.height
+                onClicked: {
+                    overviewPage.selectTab(modelData);
+                    categoryTabs.positionViewAtIndex(index, ListView.Contain);
+                }
+                Row {
+                    id: tabContent
+                    anchors.centerIn: parent
+                    spacing: Theme.paddingSmall
                     Label {
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: overviewPage.categoryFilter === modelData.key
+                        id: tabLabel
+                        text: Emoji.emojify(Functions.enhanceHtmlEntities(modelData.label), font.pixelSize)
+                        textFormat: Text.StyledText
+                        font.pixelSize: TextSize.small
+                        font.family: AndroidTheme.active ? AndroidTheme.fontFamily : Theme.fontFamily
+                        font.bold: AndroidTheme.active
+                        color: AndroidTheme.active ? (tabItem.isCurrent ? AndroidTheme.tabIndicator : AndroidTheme.headerInkDimmed)
+                               : tabItem.isCurrent
                                ? Theme.highlightColor
-                               : (highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor)
+                               : (tabItem.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor)
                     }
-                    Rectangle {
-                        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-                        width: parent.width * 0.55
-                        height: 3
-                        color: Theme.highlightColor
-                        visible: overviewPage.categoryFilter === modelData.key
+                    Label {
+                        anchors.verticalCenter: tabLabel.verticalCenter
+                        visible: tabItem.unreadChats > 0
+                        text: Functions.formatUnreadCount(tabItem.unreadChats)
+                        font.pixelSize: TextSize.extraSmall
+                        color: AndroidTheme.active ? AndroidTheme.tabIndicator : Theme.highlightColor
                     }
+                }
+                Rectangle {
+                    anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+                    width: parent.width * 0.55
+                    height: 3
+                    color: AndroidTheme.active ? AndroidTheme.tabIndicator : Theme.highlightColor
+                    visible: tabItem.isCurrent
                 }
             }
         }
@@ -463,8 +588,7 @@ Page {
             clip: true
             opacity: (overviewPage.chatListCreated && !overviewPage.logoutLoading) ? 1 : 0
             Behavior on opacity { FadeAnimation {} }
-            model: chatListProxyModel.sourceModel ? chatListProxyModel
-                 : (chatCategoryModel.sourceModel ? chatCategoryModel : chatListModel)
+            model: chatListProxyModel.sourceModel ? chatListProxyModel : chatFolderModel
             move: Transition {
                 NumberAnimation { properties: "y"; duration: 200; easing.type: Easing.InOutCubic }
             }
@@ -473,9 +597,10 @@ Page {
             }
             delegate: ChatListViewItem {
                 ownUserId: overviewPage.ownUserId
+                chatList: overviewPage.currentChatList
                 isVerified: is_verified
                 onClicked: {
-                    pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), {
+                    pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(display)), {
                         chatInformation : display,
                         chatPicture: photo_small
                     })
@@ -485,7 +610,8 @@ Page {
             ViewPlaceholder {
                 enabled: chatListView.count === 0
                 text: chatListModel.count === 0 ? qsTr("You don't have any chats yet.") : qsTr("No matching chats found.")
-                hintText: qsTr("You can search public chats or create a new chat via the pull-down menu.")
+                hintText: overviewPage.currentChatList === TelegramAPI.ChatListMain
+                          ? qsTr("You can search public chats or create a new chat via the pull-down menu.") : ""
             }
 
             VerticalScrollDecorator {}
@@ -505,6 +631,38 @@ Page {
                     running: true
             }
         }
+    }
+
+    AndroidFloatingButton {
+        anchors {
+            right: parent.right
+            rightMargin: Theme.horizontalPageMargin
+            bottom: parent.bottom
+            bottomMargin: Theme.horizontalPageMargin
+        }
+        visible: AndroidTheme.active && chatListView.opacity === 1
+        onClicked: pageStack.push(Qt.resolvedUrl("../pages/NewChatPage.qml"))
+    }
+
+    AndroidSideMenu {
+        id: androidSideMenu
+        entries: [
+            { icon: "icon-m-edit", text: qsTr("New Chat"), action: function() {
+                pageStack.push(Qt.resolvedUrl("../pages/NewChatPage.qml"));
+            } },
+            { icon: "icon-m-search", text: qsTr("Search Chats"), action: function() {
+                pageStack.push(Qt.resolvedUrl("../pages/SearchChatsPage.qml"));
+            } },
+            { icon: "icon-m-favorite", text: qsTr("Saved Messages"), action: function() {
+                tdLibWrapper.createPrivateChat(tdLibWrapper.getUserInformation().id, "openDirectly");
+            } },
+            { icon: "icon-m-setting", text: qsTr("Settings"), action: function() {
+                pageStack.push(Qt.resolvedUrl("../pages/SettingsPage.qml"));
+            } },
+            { icon: "icon-m-about", text: qsTr("About GTgram"), action: function() {
+                pageStack.push(Qt.resolvedUrl("../pages/AboutPage.qml"));
+            } }
+        ]
     }
 
     Timer {

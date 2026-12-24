@@ -18,6 +18,7 @@
 */
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import QtMultimedia 5.6
 import WerkWolf.GTgram 1.0
 import "../"
 import "../../js/twemoji.js" as Emoji
@@ -28,8 +29,14 @@ MessageContentBase {
     property var stickerData: messageListItem ? messageListItem.myMessage.content.sticker : overlayFlickable.overlayMessage.content.sticker;
     readonly property bool asEmoji: appSettings.showStickersAsEmojis
     readonly property bool animated: stickerData.format["@type"] === "stickerFormatTgs" && appSettings.animateStickers
+    // Video stickers are WebM files, which Image can't show: they play as a
+    // muted loop, or show their (WebP) thumbnail when not animating
+    readonly property bool isVideoSticker: stickerData.format["@type"] === "stickerFormatWebm"
+    readonly property bool playVideo: isVideoSticker && appSettings.animateStickers && !asEmoji
     readonly property bool stickerVisible: staticStickerLoader.item ? staticStickerLoader.item.visible :
-        animatedStickerLoader.item ? animatedStickerLoader.item.visible : false
+        animatedStickerLoader.item ? animatedStickerLoader.item.visible :
+        videoStickerLoader.item ? videoStickerLoader.item.visible :
+        videoThumbnailLoader.item ? !videoThumbnailLoader.item.hasVisibleThumbnail : false
     readonly property bool isOwnSticker : messageListItem ? messageListItem.isOwnMessage : overlayFlickable.isOwnMessage
     readonly property real aspectRatio: stickerData.width / stickerData.height
 
@@ -73,7 +80,7 @@ MessageContentBase {
         Loader {
             id: staticStickerLoader
             anchors.fill: parent
-            active: !animated || asEmoji
+            active: (!animated && !isVideoSticker) || asEmoji
             sourceComponent: Component {
                 Image {
                     id: staticSticker
@@ -91,6 +98,59 @@ MessageContentBase {
                     Behavior on opacity { FadeAnimation {} }
                     layer.enabled: thisItem.highlighted
                     layer.effect: PressEffect { source: staticSticker }
+                }
+            }
+        }
+
+        Loader {
+            id: videoThumbnailLoader
+            anchors.fill: parent
+            // Also shown while the video starts
+            active: isVideoSticker && !asEmoji && !!stickerData.thumbnail
+                    && !(videoStickerLoader.item && videoStickerLoader.item.visible)
+            sourceComponent: Component {
+                TDLibThumbnail {
+                    thumbnail: stickerData.thumbnail
+                    useBackgroundImage: false
+                    fillMode: Image.PreserveAspectFit
+                    highlighted: thisItem.highlighted
+                }
+            }
+        }
+
+        Loader {
+            id: videoStickerLoader
+            anchors.fill: parent
+            active: playVideo && file.isDownloadingCompleted
+            sourceComponent: Component {
+                Item {
+                    visible: videoSticker.playbackState === MediaPlayer.PlayingState
+                             && (videoSticker.status === MediaPlayer.Buffered || videoSticker.status === MediaPlayer.Buffering)
+                    VideoOutput {
+                        id: videoStickerOutput
+                        anchors.fill: parent
+                        source: videoSticker
+                        fillMode: VideoOutput.PreserveAspectFit
+                        layer.enabled: thisItem.highlighted
+                        layer.effect: PressEffect { source: videoStickerOutput }
+                    }
+                    MediaPlayer {
+                        id: videoSticker
+                        source: file.path
+                        muted: true
+                        loops: MediaPlayer.Infinite
+                        autoPlay: Qt.application.active
+                    }
+                    Connections {
+                        target: Qt.application
+                        onActiveChanged: {
+                            if (Qt.application.active) {
+                                videoSticker.play();
+                            } else {
+                                videoSticker.pause();
+                            }
+                        }
+                    }
                 }
             }
         }

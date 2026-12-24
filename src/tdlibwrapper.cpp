@@ -53,7 +53,7 @@ namespace {
     const QString USERNAME("username");
     const QString USERNAMES("usernames");
     const QString EDITABLE_USERNAME("editable_username");
-    const QString THREAD_ID("thread_id");
+    const QString CONTENT("content");
     const QString VALUE("value");
     const QString CHAT_LIST_TYPE("chat_list_type");
     const QString REPLY_TO_MESSAGE_ID("reply_to_message_id");
@@ -81,7 +81,13 @@ namespace {
         }
         return state;
     }
+    const QString CHAT_LIST("chat_list");
     const QString CHAT_LIST_MAIN("chatListMain");
+    const QString DEFAULT_DISABLE_NOTIFICATION("default_disable_notification");
+    const QString CHAT_LIST_ARCHIVE("chatListArchive");
+    const QString CHAT_LIST_FOLDER("chatListFolder");
+    const QString CHAT_FOLDER_ID("chat_folder_id");
+    const QString LOAD_CHAT_LIST("loadChatList");
     const QString CHAT_AVAILABLE_REACTIONS("available_reactions");
     const QString CHAT_AVAILABLE_REACTIONS_ALL("chatAvailableReactionsAll");
     const QString CHAT_AVAILABLE_REACTIONS_SOME("chatAvailableReactionsSome");
@@ -91,6 +97,17 @@ namespace {
     const QString EMOJI("emoji");
     const QString TYPE_MESSAGE_REPLY_TO_MESSAGE("messageReplyToMessage");
     const QString TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE("inputMessageReplyToMessage");
+    const QString TOPIC_ID("topic_id");
+    const QString FORUM_TOPIC_ID("forum_topic_id");
+    const QString SEND_OPTION_IGNORE_OPENED_TOPIC("ignoreOpenedTopic");
+
+    QVariantMap forumMessageTopic(int topicId)
+    {
+        QVariantMap topic;
+        topic.insert(_TYPE, "messageTopicForum");
+        topic.insert(FORUM_TOPIC_ID, topicId);
+        return topic;
+    }
 
     QVariantMap buildCallProtocol()
     {
@@ -117,6 +134,79 @@ namespace {
         callProtocol.insert("library_versions", supportedLibraryVersions);
         return callProtocol;
     }
+
+    const QString RULES("rules");
+    const QString TYPE_USER_PRIVACY_SETTING_RULES("userPrivacySettingRules");
+    const QString TYPE_USER_PRIVACY_SETTING_RULE_ALLOW_ALL("userPrivacySettingRuleAllowAll");
+    const QString TYPE_USER_PRIVACY_SETTING_RULE_ALLOW_CONTACTS("userPrivacySettingRuleAllowContacts");
+    const QString TYPE_USER_PRIVACY_SETTING_RULE_RESTRICT_ALL("userPrivacySettingRuleRestrictAll");
+    const QString TYPE_USER_PRIVACY_SETTING_RULE_RESTRICT_CONTACTS("userPrivacySettingRuleRestrictContacts");
+
+    struct UserPrivacySettingType {
+        TDLibWrapper::UserPrivacySetting setting;
+        const char *type;
+    };
+    const UserPrivacySettingType USER_PRIVACY_SETTING_TYPES[] = {
+        { TDLibWrapper::SettingAllowCalls, "userPrivacySettingAllowCalls" },
+        { TDLibWrapper::SettingAllowChatInvites, "userPrivacySettingAllowChatInvites" },
+        { TDLibWrapper::SettingAllowFindingByPhoneNumber, "userPrivacySettingAllowFindingByPhoneNumber" },
+        { TDLibWrapper::SettingAllowPeerToPeerCalls, "userPrivacySettingAllowPeerToPeerCalls" },
+        { TDLibWrapper::SettingShowBio, "userPrivacySettingShowBio" },
+        { TDLibWrapper::SettingShowBirthdate, "userPrivacySettingShowBirthdate" },
+        { TDLibWrapper::SettingShowLinkInForwardedMessages, "userPrivacySettingShowLinkInForwardedMessages" },
+        { TDLibWrapper::SettingShowPhoneNumber, "userPrivacySettingShowPhoneNumber" },
+        { TDLibWrapper::SettingShowProfilePhoto, "userPrivacySettingShowProfilePhoto" },
+        { TDLibWrapper::SettingShowStatus, "userPrivacySettingShowStatus" }
+    };
+
+    QString userPrivacySettingType(TDLibWrapper::UserPrivacySetting setting)
+    {
+        for (const UserPrivacySettingType &settingType : USER_PRIVACY_SETTING_TYPES) {
+            if (settingType.setting == setting) {
+                return settingType.type;
+            }
+        }
+        return QString();
+    }
+
+    TDLibWrapper::UserPrivacySetting userPrivacySetting(const QString &type)
+    {
+        for (const UserPrivacySettingType &settingType : USER_PRIVACY_SETTING_TYPES) {
+            if (type == settingType.type) {
+                return settingType.setting;
+            }
+        }
+        return TDLibWrapper::SettingUnknown;
+    }
+
+    bool isGeneralUserPrivacySettingRule(const QString &type)
+    {
+        return type == TYPE_USER_PRIVACY_SETTING_RULE_ALLOW_ALL || type == TYPE_USER_PRIVACY_SETTING_RULE_ALLOW_CONTACTS
+                || type == TYPE_USER_PRIVACY_SETTING_RULE_RESTRICT_ALL || type == TYPE_USER_PRIVACY_SETTING_RULE_RESTRICT_CONTACTS;
+    }
+
+    // TDLib matches the rules in the given order, the first matching one applies and nothing is allowed if none matches.
+    // Only the rules for all contacts and all users are reflected here, the others are exceptions for single users,
+    // chats, bots or Premium users. "Everyone except contacts" can't be shown, it's closest to "allow all".
+    TDLibWrapper::UserPrivacySettingRule appliedUserPrivacySettingRule(const QVariantList &rules)
+    {
+        bool contactsMatched = false;
+        bool contactsAllowed = false;
+        for (const QVariant &rule : rules) {
+            const QString type = rule.toMap().value(_TYPE).toString();
+            if (type == TYPE_USER_PRIVACY_SETTING_RULE_ALLOW_ALL) {
+                return TDLibWrapper::RuleAllowAll;
+            }
+            if (type == TYPE_USER_PRIVACY_SETTING_RULE_RESTRICT_ALL) {
+                break;
+            }
+            if (!contactsMatched && (type == TYPE_USER_PRIVACY_SETTING_RULE_ALLOW_CONTACTS || type == TYPE_USER_PRIVACY_SETTING_RULE_RESTRICT_CONTACTS)) {
+                contactsMatched = true;
+                contactsAllowed = (type == TYPE_USER_PRIVACY_SETTING_RULE_ALLOW_CONTACTS);
+            }
+        }
+        return contactsAllowed ? TDLibWrapper::RuleAllowContacts : TDLibWrapper::RuleRestrictAll;
+    }
 }
 
 TDLibWrapper::TDLibWrapper(AppSettings *settings, MceInterface *mce, QObject *parent)
@@ -127,10 +217,15 @@ TDLibWrapper::TDLibWrapper(AppSettings *settings, MceInterface *mce, QObject *pa
     , appSettings(settings)
     , mceInterface(mce)
     , exitAfterClose(false)
+    , windowClosed(false)
     , authorizationState(AuthorizationState::Closed)
+    , mainChatListPosition(0)
     , versionNumber(0)
+    , lastTranslationRequestId(0)
     , joinChatRequested(false)
     , isLoggingOut(false)
+    , openedTopicChatId(0)
+    , openedTopicId(0)
 {
     LOG("Initializing TD Lib...");
 
@@ -193,13 +288,24 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(superGroupUpdated(qlonglong, QVariantMap)), this, SLOT(handleSuperGroupUpdated(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(chatOnlineMemberCountUpdated(QString, int)), this, SIGNAL(chatOnlineMemberCountUpdated(QString, int)));
     connect(this->tdLibReceiver, SIGNAL(messagesReceived(QVariantList, int)), this, SIGNAL(messagesReceived(QVariantList, int)));
+    connect(this->tdLibReceiver, &TDLibReceiver::lastIncomingMessageSearched, this, &TDLibWrapper::lastIncomingMessageSearched);
     connect(this->tdLibReceiver, SIGNAL(sponsoredMessageReceived(qlonglong, QVariantMap)), this, SLOT(handleSponsoredMessage(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(messageLinkInfoReceived(QString, QVariantMap, QString)), this, SIGNAL(messageLinkInfoReceived(QString, QVariantMap, QString)));
     connect(this->tdLibReceiver, SIGNAL(newMessageReceived(qlonglong, QVariantMap)), this, SIGNAL(newMessageReceived(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(messageInformation(qlonglong, qlonglong, QVariantMap)), this, SLOT(handleMessageInformation(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(messagePropertiesReceived(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messagePropertiesReceived(qlonglong, qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(messageTranslated(int, QVariantMap)), this, SIGNAL(messageTranslated(int, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(speechRecognitionTrialUpdated(QVariantMap)), this, SLOT(handleSpeechRecognitionTrialUpdated(QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(scheduledMessagesReceived(qlonglong, QVariantList)), this, SIGNAL(scheduledMessagesReceived(qlonglong, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(pinnedMessagesReceived(qlonglong, QVariantList)), this, SIGNAL(pinnedMessagesReceived(qlonglong, QVariantList)));
+    connect(this->tdLibReceiver, SIGNAL(sharedMessagesReceived(qlonglong, QString, QVariantList, int, qlonglong)), this, SIGNAL(sharedMessagesReceived(qlonglong, QString, QVariantList, int, qlonglong)));
+    connect(this->tdLibReceiver, SIGNAL(chatSearchResultsReceived(qlonglong, int, QVariantList, int)), this, SIGNAL(chatSearchResultsReceived(qlonglong, int, QVariantList, int)));
+    connect(this->tdLibReceiver, SIGNAL(chatMediaReceived(qlonglong, QString, QVariantList)), this, SIGNAL(chatMediaReceived(qlonglong, QString, QVariantList)));
+    connect(this->tdLibReceiver, SIGNAL(forumTopicsReceived(qlonglong, QVariantList, int, QVariantMap)), this, SIGNAL(forumTopicsReceived(qlonglong, QVariantList, int, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(forumTopicReceived(qlonglong, QVariantMap)), this, SIGNAL(forumTopicReceived(qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(forumTopicUpdated(qlonglong, int, QVariantMap)), this, SIGNAL(forumTopicUpdated(qlonglong, int, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(forumTopicInfoUpdated(qlonglong, QVariantMap)), this, SIGNAL(forumTopicInfoUpdated(qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(chatViewAsTopicsUpdated(qlonglong, bool)), this, SLOT(handleChatViewAsTopicsUpdated(qlonglong, bool)));
     connect(this->tdLibReceiver, SIGNAL(messageSendSucceeded(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageSendSucceeded(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(activeNotificationsUpdated(QVariantList)), this, SIGNAL(activeNotificationsUpdated(QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(notificationGroupUpdated(QVariantMap)), this, SIGNAL(notificationGroupUpdated(QVariantMap)));
@@ -215,6 +321,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(secretChatUpdated(qlonglong, QVariantMap)), this, SLOT(handleSecretChatUpdated(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(recentStickersUpdated(QVariantList)), this, SIGNAL(recentStickersUpdated(QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(stickers(QVariantList)), this, SIGNAL(stickersReceived(QVariantList)));
+    connect(this->tdLibReceiver, SIGNAL(customEmojiStickers(QVariantList, bool)), this, SIGNAL(customEmojiStickersReceived(QVariantList, bool)));
     connect(this->tdLibReceiver, SIGNAL(animations(QVariantList)), this, SIGNAL(savedAnimationsReceived(QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(installedStickerSetsUpdated(QVariantList)), this, SIGNAL(installedStickerSetsUpdated(QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(stickerSets(QVariantList)), this, SLOT(handleStickerSets(QVariantList)));
@@ -232,21 +339,28 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(chatPhotoUpdated(qlonglong, QVariantMap)), this, SIGNAL(chatPhotoUpdated(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(chatTitleUpdated(QString, QString)), this, SIGNAL(chatTitleUpdated(QString, QString)));
     connect(this->tdLibReceiver, SIGNAL(chatPinnedUpdated(qlonglong, bool)), this, SIGNAL(chatPinnedUpdated(qlonglong, bool)));
+    connect(this->tdLibReceiver, SIGNAL(chatPositionsUpdated(qlonglong, QVariantList)), this, SIGNAL(chatPositionsUpdated(qlonglong, QVariantList)));
+    connect(this->tdLibReceiver, SIGNAL(chatPositionUpdated(qlonglong, QVariantMap)), this, SIGNAL(chatPositionUpdated(qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(chatAddedToList(qlonglong, QVariantMap)), this, SIGNAL(chatAddedToList(qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(chatRemovedFromList(qlonglong, QVariantMap)), this, SIGNAL(chatRemovedFromList(qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(chatFoldersUpdated(QVariantList, int)), this, SLOT(handleChatFoldersUpdated(QVariantList, int)));
     connect(this->tdLibReceiver, SIGNAL(chatPinnedMessageUpdated(qlonglong, qlonglong)), this, SIGNAL(chatPinnedMessageUpdated(qlonglong, qlonglong)));
     connect(this->tdLibReceiver, SIGNAL(messageIsPinnedUpdated(qlonglong, qlonglong, bool)), this, SLOT(handleMessageIsPinnedUpdated(qlonglong, qlonglong, bool)));
     connect(this->tdLibReceiver, SIGNAL(usersReceived(QString, QVariantList, int)), this, SIGNAL(usersReceived(QString, QVariantList, int)));
     connect(this->tdLibReceiver, SIGNAL(messageSendersReceived(QString, QVariantList, int)), this, SIGNAL(messageSendersReceived(QString, QVariantList, int)));
+    connect(this->tdLibReceiver, SIGNAL(chatActionUpdated(qlonglong, int, QVariantMap, QString)), this, SLOT(handleChatActionUpdated(qlonglong, int, QVariantMap, QString)));
     connect(this->tdLibReceiver, SIGNAL(errorReceived(int, QString, QString)), this, SLOT(handleErrorReceived(int, QString, QString)));
     connect(this->tdLibReceiver, SIGNAL(contactsImported(QVariantList, QVariantList)), this, SIGNAL(contactsImported(QVariantList, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(chatIsMarkedAsUnreadUpdated(qlonglong, bool)), this, SIGNAL(chatIsMarkedAsUnreadUpdated(qlonglong, bool)));
-    connect(this->tdLibReceiver, SIGNAL(chatDraftMessageUpdated(qlonglong, QVariantMap, QString)), this, SIGNAL(chatDraftMessageUpdated(qlonglong, QVariantMap, QString)));
+    connect(this->tdLibReceiver, SIGNAL(chatDraftMessageUpdated(qlonglong, QVariantMap, QString)), this, SLOT(handleChatDraftMessageUpdated(qlonglong, QVariantMap, QString)));
+    connect(this->tdLibReceiver, SIGNAL(chatDefaultDisableNotificationUpdated(qlonglong, bool)), this, SLOT(handleChatDefaultDisableNotificationUpdated(qlonglong, bool)));
     connect(this->tdLibReceiver, SIGNAL(inlineQueryResults(QString, QString, QVariantList, QString, QString, QString)), this, SIGNAL(inlineQueryResults(QString, QString, QVariantList, QString, QString, QString)));
     connect(this->tdLibReceiver, SIGNAL(callbackQueryAnswer(QString, bool, QString)), this, SIGNAL(callbackQueryAnswer(QString, bool, QString)));
     connect(this->tdLibReceiver, SIGNAL(userPrivacySettingRules(QVariantMap)), this, SLOT(handleUserPrivacySettingRules(QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(userPrivacySettingRulesUpdated(QVariantMap)), this, SLOT(handleUpdatedUserPrivacySettingRules(QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(messageInteractionInfoUpdated(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageInteractionInfoUpdated(qlonglong, qlonglong, QVariantMap)));
-    connect(this->tdLibReceiver, SIGNAL(okReceived(QString)), this, SIGNAL(okReceived(QString)));
+    connect(this->tdLibReceiver, SIGNAL(okReceived(QString)), this, SLOT(handleOkReceived(QString)));
     connect(this->tdLibReceiver, SIGNAL(sessionsReceived(int, QVariantList)), this, SIGNAL(sessionsReceived(int, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(availableReactionsReceived(qlonglong, QStringList)), this, SIGNAL(availableReactionsReceived(qlonglong, QStringList)));
     connect(this->tdLibReceiver, SIGNAL(chatUnreadMentionCountUpdated(qlonglong, int)), this, SIGNAL(chatUnreadMentionCountUpdated(qlonglong, int)));
@@ -305,7 +419,7 @@ void TDLibWrapper::setAuthenticationPhoneNumber(const QString &phoneNumber)
 
 void TDLibWrapper::setAuthenticationCode(const QString &authenticationCode)
 {
-    LOG("Set authentication code " << authenticationCode);
+    LOG("Set authentication code");
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "checkAuthenticationCode");
     requestObject.insert("code", authenticationCode);
@@ -314,7 +428,7 @@ void TDLibWrapper::setAuthenticationCode(const QString &authenticationCode)
 
 void TDLibWrapper::setAuthenticationPassword(const QString &authenticationPassword)
 {
-    LOG("Set authentication password " << authenticationPassword);
+    LOG("Set authentication password");
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "checkAuthenticationPassword");
     requestObject.insert("password", authenticationPassword);
@@ -350,6 +464,35 @@ void TDLibWrapper::getChats()
     this->sendRequest(requestObject);
 }
 
+// Loads the given chat list to its end, page by page: every "ok" asks for the
+// next page (see handleOkReceived), until TDLib answers with a 404 error.
+void TDLibWrapper::loadChatList(int chatList)
+{
+    if (this->loadingChatLists.contains(chatList) || this->loadedChatLists.contains(chatList)) {
+        return;
+    }
+    LOG("Loading chat list" << chatList);
+    this->loadingChatLists.insert(chatList);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "loadChats");
+    requestObject.insert(CHAT_LIST, chatListToMap(chatList));
+    requestObject.insert("limit", 100);
+    requestObject.insert(_EXTRA, LOAD_CHAT_LIST + ":" + QString::number(chatList));
+    this->sendRequest(requestObject);
+}
+
+// A chat is either in the main list or in the archive, so adding it to one of
+// them takes it out of the other.
+void TDLibWrapper::addChatToList(qlonglong chatId, int chatList)
+{
+    LOG("Adding chat" << chatId << "to list" << chatList);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "addChatToList");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(CHAT_LIST, chatListToMap(chatList));
+    this->sendRequest(requestObject);
+}
+
 void TDLibWrapper::downloadFile(int fileId)
 {
     LOG("Downloading file " << fileId);
@@ -379,6 +522,25 @@ void TDLibWrapper::closeChat(const QString &chatId)
     requestObject.insert(_TYPE, "closeChat");
     requestObject.insert(CHAT_ID, chatId);
     this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::sendChatAction(const QString &chatId, const QString &actionType)
+{
+    LOG("Sending chat action" << chatId << actionType);
+    QVariantMap action;
+    action.insert(_TYPE, actionType);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "sendChatAction");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert("action", action);
+    insertOpenedTopic(requestObject, chatId.toLongLong());
+    requestObject.insert(_EXTRA, "sendChatAction:" + chatId); // see handleErrorReceived
+    this->sendRequest(requestObject);
+}
+
+QVariantList TDLibWrapper::getChatActions(const QString &chatId) const
+{
+    return this->chatActions.value(chatId.toLongLong());
 }
 
 void TDLibWrapper::joinChat(const QString &chatId)
@@ -422,8 +584,139 @@ void TDLibWrapper::getChatHistory(qlonglong chatId, qlonglong fromMessageId, int
     this->sendRequest(requestObject);
 }
 
+void TDLibWrapper::searchLastIncomingMessage(qlonglong chatId, qlonglong fromMessageId, bool onlyLocal)
+{
+    LOG("Looking for the last incoming message" << chatId << fromMessageId << onlyLocal);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "getChatHistory");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert("from_message_id", fromMessageId);
+    requestObject.insert("offset", 0);
+    requestObject.insert("limit", 100);
+    requestObject.insert("only_local", onlyLocal);
+    requestObject.insert(_EXTRA, QStringLiteral("lastIncomingMessage:%1:%2").arg(chatId).arg(onlyLocal ? 1 : 0));
+    this->sendRequest(requestObject);
+}
+
+bool TDLibWrapper::showsForumTopics(const QVariantMap &chatInformation) const
+{
+    const QVariantMap chatType(chatInformation.value(TYPE).toMap());
+    if (chatTypeFromString(chatType.value(_TYPE).toString()) != ChatTypeSupergroup) {
+        return false;
+    }
+    const QVariantMap superGroup(getSuperGroup(chatType.value("supergroup_id").toLongLong()));
+    if (!superGroup.value("is_forum").toBool()) {
+        return false;
+    }
+    // Groups with topic tabs always report view_as_topics = false. For the others it is
+    // the user's own "view as messages" choice, made in any Telegram app.
+    const QVariantMap knownChat(this->chats.value(chatInformation.value(ID).toString()).toMap());
+    return superGroup.value("has_forum_tabs").toBool()
+        || (knownChat.isEmpty() ? chatInformation : knownChat).value("view_as_topics").toBool();
+}
+
+void TDLibWrapper::getForumTopics(qlonglong chatId, const QVariantMap &offset)
+{
+    LOG("Retrieving forum topics" << chatId << offset);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "getForumTopics");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert("query", QString());
+    requestObject.insert("offset_date", offset.value("date").toInt());
+    requestObject.insert("offset_message_id", offset.value(MESSAGE_ID).toLongLong());
+    requestObject.insert("offset_forum_topic_id", offset.value(FORUM_TOPIC_ID).toInt());
+    requestObject.insert("limit", 100);
+    requestObject.insert(_EXTRA, QString("getForumTopics:%1").arg(chatId));
+    this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::getForumTopic(qlonglong chatId, int topicId)
+{
+    LOG("Retrieving forum topic" << chatId << topicId);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "getForumTopic");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(FORUM_TOPIC_ID, topicId);
+    requestObject.insert(_EXTRA, QString("getForumTopic:%1:%2").arg(chatId).arg(topicId));
+    this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::getForumTopicHistory(qlonglong chatId, int topicId, qlonglong fromMessageId, int offset, int limit)
+{
+    LOG("Retrieving forum topic history" << chatId << topicId << fromMessageId << offset << limit);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "getForumTopicHistory");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(FORUM_TOPIC_ID, topicId);
+    requestObject.insert("from_message_id", fromMessageId);
+    requestObject.insert("offset", offset);
+    requestObject.insert("limit", limit);
+    this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::viewForumTopicMessage(qlonglong chatId, qlonglong messageId)
+{
+    LOG("Mark topic as read up to message" << chatId << messageId);
+    QVariantMap source;
+    source.insert(_TYPE, "messageSourceForumTopicHistory");
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "viewMessages");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert("message_ids", QVariantList() << messageId);
+    requestObject.insert("source", source);
+    requestObject.insert("force_read", true);
+    this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::setForumTopicNotificationSettings(qlonglong chatId, int topicId, const QVariantMap &notificationSettings)
+{
+    LOG("Notification settings for forum topic" << chatId << topicId << notificationSettings);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "setForumTopicNotificationSettings");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(FORUM_TOPIC_ID, topicId);
+    requestObject.insert("notification_settings", notificationSettings);
+    this->sendRequest(requestObject);
+}
+
+// While a topic is open, everything sent to, searched in or marked as read in its chat is
+// meant for that topic. Keeping it here means that every way of sending a message (text,
+// stickers, polls, bot results...) ends up in the right topic without passing it along.
+void TDLibWrapper::setOpenedForumTopic(qlonglong chatId, int topicId)
+{
+    LOG("Opened forum topic" << chatId << topicId);
+    this->openedTopicChatId = topicId ? chatId : 0;
+    this->openedTopicId = topicId;
+}
+
+void TDLibWrapper::unsetOpenedForumTopic(qlonglong chatId, int topicId)
+{
+    // The page replacing the topic's page may already have opened another topic
+    if (this->openedTopicChatId == chatId && this->openedTopicId == topicId) {
+        setOpenedForumTopic(0, 0);
+    }
+}
+
+int TDLibWrapper::openedTopic(qlonglong chatId) const
+{
+    return (this->openedTopicId && this->openedTopicChatId == chatId) ? this->openedTopicId : 0;
+}
+
+void TDLibWrapper::insertOpenedTopic(QVariantMap &requestObject, qlonglong chatId) const
+{
+    const int topicId = openedTopic(chatId);
+    if (topicId) {
+        requestObject.insert(TOPIC_ID, forumMessageTopic(topicId));
+    }
+}
+
 void TDLibWrapper::viewMessage(qlonglong chatId, qlonglong messageId, bool force)
 {
+    if (openedTopic(chatId)) {
+        // Each topic keeps its own read position
+        viewForumTopicMessage(chatId, messageId);
+        return;
+    }
     LOG("Mark message as viewed" << chatId << messageId);
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "viewMessages");
@@ -474,6 +767,9 @@ QVariantMap TDLibWrapper::newSendMessageRequest(qlonglong chatId, qlonglong repl
     QVariantMap request;
     request.insert(_TYPE, "sendMessage");
     request.insert(CHAT_ID, chatId);
+    if (!sendOptions.value(SEND_OPTION_IGNORE_OPENED_TOPIC).toBool()) {
+        insertOpenedTopic(request, chatId);
+    }
     if (replyToMessageId) {
         QVariantMap replyTo;
         replyTo.insert(_TYPE, TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE);
@@ -569,6 +865,82 @@ void TDLibWrapper::sendPhotoMessage(qlonglong chatId, const QString &filePath, c
     inputMessageContent.insert("photo", photoWrapper);
 
     requestObject.insert("input_message_content", inputMessageContent);
+    this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::sendFiles(qlonglong chatId, const QVariantList &files, const QString &message, qlonglong replyToMessageId, const QVariantMap &sendOptions)
+{
+    LOG("Sending files" << chatId << files << message << replyToMessageId);
+    // Photos and videos can share an album, everything else goes out one by one.
+    QVariantList media;
+    QStringList documents;
+    for (const QVariant &file : files) {
+        const QVariantMap fileMap(file.toMap());
+        if (fileMap.value(TYPE).toString() == QStringLiteral("document")) {
+            documents.append(fileMap.value("filePath").toString());
+        } else {
+            media.append(fileMap);
+        }
+    }
+
+    // Telegram groups 2 to 10 items per album, so longer selections go out as
+    // several albums in a row. Only the very first message carries the caption
+    // and the reply, like in the official apps.
+    QString caption(message);
+    qlonglong replyTo = replyToMessageId;
+    const int maxAlbumSize = 10;
+    for (int start = 0; start < media.size(); start += maxAlbumSize) {
+        const QVariantList chunk(media.mid(start, maxAlbumSize));
+        if (chunk.size() == 1) {
+            const QVariantMap file(chunk.first().toMap());
+            const QString filePath(file.value("filePath").toString());
+            if (file.value(TYPE).toString() == QStringLiteral("video")) {
+                sendVideoMessage(chatId, filePath, caption, replyTo, sendOptions);
+            } else {
+                sendPhotoMessage(chatId, filePath, caption, replyTo, sendOptions);
+            }
+        } else {
+            sendMediaAlbum(chatId, chunk, caption, replyTo, sendOptions);
+        }
+        caption.clear();
+        replyTo = 0;
+    }
+    for (const QString &filePath : documents) {
+        sendDocumentMessage(chatId, filePath, caption, replyTo, sendOptions);
+        caption.clear();
+        replyTo = 0;
+    }
+}
+
+void TDLibWrapper::sendMediaAlbum(qlonglong chatId, const QVariantList &media, const QString &caption, qlonglong replyToMessageId, const QVariantMap &sendOptions)
+{
+    QVariantMap requestObject(newSendMessageRequest(chatId, replyToMessageId, sendOptions));
+    requestObject.insert(_TYPE, "sendMessageAlbum");
+    QVariantList inputMessageContents;
+    for (int i = 0; i < media.size(); i++) {
+        const QVariantMap file(media.at(i).toMap());
+        const bool isVideo = file.value(TYPE).toString() == QStringLiteral("video");
+        QVariantMap inputMessageContent;
+        inputMessageContent.insert(_TYPE, isVideo ? "inputMessageVideo" : "inputMessagePhoto");
+        QVariantMap formattedText;
+        formattedText.insert("text", i == 0 ? caption : QString());
+        formattedText.insert(_TYPE, "formattedText");
+        inputMessageContent.insert("caption", formattedText);
+        QVariantMap inputFile;
+        inputFile.insert(_TYPE, "inputFileLocal");
+        inputFile.insert("path", file.value("filePath").toString());
+        const QString mediaKey(isVideo ? "video" : "photo");
+        QVariantMap mediaWrapper;
+        mediaWrapper.insert(_TYPE, isVideo ? "inputVideo" : "inputPhoto");
+        mediaWrapper.insert(mediaKey, inputFile);
+        inputMessageContent.insert(mediaKey, mediaWrapper);
+        inputMessageContents.append(inputMessageContent);
+    }
+    requestObject.insert("input_message_contents", inputMessageContents);
+    // TDLib answers with a plain "messages" object, just like for chat history; the
+    // extra keeps the receiver from mistaking it for history (the new messages
+    // themselves arrive as updateNewMessage)
+    requestObject.insert(_EXTRA, QString("sendMessageAlbum:%1").arg(chatId));
     this->sendRequest(requestObject);
 }
 
@@ -727,12 +1099,15 @@ void TDLibWrapper::sendPollMessage(qlonglong chatId, const QString &question, co
     this->sendRequest(requestObject);
 }
 
-void TDLibWrapper::forwardMessages(const QString &chatId, const QString &fromChatId, const QVariantList &messageIds, bool sendCopy, bool removeCaption, bool disableNotification)
+void TDLibWrapper::forwardMessages(const QString &chatId, const QString &fromChatId, const QVariantList &messageIds, bool sendCopy, bool removeCaption, bool disableNotification, int topicId)
 {
     LOG("Forwarding messages" << chatId << fromChatId << messageIds << disableNotification);
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "forwardMessages");
     requestObject.insert(CHAT_ID, chatId);
+    if (topicId) {
+        requestObject.insert(TOPIC_ID, forumMessageTopic(topicId));
+    }
     requestObject.insert("from_chat_id", fromChatId);
     requestObject.insert("message_ids", messageIds);
     requestObject.insert("send_copy", sendCopy);
@@ -767,6 +1142,31 @@ void TDLibWrapper::getMessageProperties(qlonglong chatId, qlonglong messageId)
     this->sendRequest(requestObject);
 }
 
+void TDLibWrapper::recognizeSpeech(qlonglong chatId, qlonglong messageId)
+{
+    LOG("Recognizing speech" << chatId << messageId);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "recognizeSpeech");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(MESSAGE_ID, messageId);
+    requestObject.insert(_EXTRA, QString("recognizeSpeech:%1:%2").arg(chatId).arg(messageId));
+    this->sendRequest(requestObject);
+}
+
+int TDLibWrapper::translateMessageText(qlonglong chatId, qlonglong messageId, const QString &toLanguageCode)
+{
+    const int requestId = ++this->lastTranslationRequestId;
+    LOG("Translating message" << chatId << messageId << toLanguageCode << "request" << requestId);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "translateMessageText");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(MESSAGE_ID, messageId);
+    requestObject.insert("to_language_code", toLanguageCode);
+    requestObject.insert(_EXTRA, QString("translateMessageText:%1").arg(requestId));
+    this->sendRequest(requestObject);
+    return requestId;
+}
+
 void TDLibWrapper::getChatScheduledMessages(qlonglong chatId)
 {
     LOG("Retrieving scheduled messages" << chatId);
@@ -785,6 +1185,7 @@ void TDLibWrapper::getChatPinnedMessages(qlonglong chatId)
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "searchChatMessages");
     requestObject.insert(CHAT_ID, chatId);
+    insertOpenedTopic(requestObject, chatId);
     requestObject.insert("query", QString());
     requestObject.insert("filter", [](){
         QVariantMap filter;
@@ -799,6 +1200,64 @@ void TDLibWrapper::getChatPinnedMessages(qlonglong chatId)
     // TDLib answers with a plain "foundChatMessages" object, just like a live
     // in-chat text search; the extra is how the receiver tells them apart
     requestObject.insert(_EXTRA, QString("getChatPinnedMessages:%1").arg(chatId));
+    this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::searchChatSharedMessages(qlonglong chatId, const QString &filter, qlonglong fromMessageId, int limit)
+{
+    // One page of a chat's shared media/links/files for the chat information page.
+    // filter is a TDLib SearchMessagesFilter type, e.g. "searchMessagesFilterPhotoAndVideo"
+    LOG("Searching shared messages" << chatId << filter << fromMessageId << limit);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "searchChatMessages");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert("query", QString());
+    QVariantMap filterObject;
+    filterObject.insert(_TYPE, filter);
+    requestObject.insert("filter", filterObject);
+    requestObject.insert("from_message_id", fromMessageId);
+    requestObject.insert("offset", 0);
+    requestObject.insert("limit", limit);
+    // Same answer type as a live in-chat text search; the extra keeps them apart
+    requestObject.insert(_EXTRA, QString("searchChatSharedMessages:%1:%2").arg(chatId).arg(filter));
+    this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::searchChatMedia(qlonglong chatId, qlonglong fromMessageId, int offset, int limit, const QString &requestTag)
+{
+    // A page of a chat's photos and videos for swiping through them in the full screen viewer.
+    // offset 0 returns from_message_id and older ones, a negative offset adds that many newer ones.
+    LOG("Searching chat media" << chatId << fromMessageId << offset << limit << requestTag);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "searchChatMessages");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert("query", QString());
+    QVariantMap filterObject;
+    filterObject.insert(_TYPE, "searchMessagesFilterPhotoAndVideo");
+    requestObject.insert("filter", filterObject);
+    requestObject.insert("from_message_id", fromMessageId);
+    requestObject.insert("offset", offset);
+    requestObject.insert("limit", limit);
+    insertOpenedTopic(requestObject, chatId);
+    // Same answer type as a live in-chat text search; the extra keeps them apart
+    requestObject.insert(_EXTRA, QString("searchChatMedia:%1:%2").arg(chatId).arg(requestTag));
+    this->sendRequest(requestObject);
+}
+
+bool TDLibWrapper::isChatSilentByDefault(qlonglong chatId) const
+{
+    return this->chats.value(QString::number(chatId)).toMap().value(DEFAULT_DISABLE_NOTIFICATION).toBool();
+}
+
+void TDLibWrapper::setChatSilentByDefault(qlonglong chatId, bool silent)
+{
+    LOG("Setting silent sending default for chat" << chatId << silent);
+    // TDLib applies this default itself to everything sent to the chat (stickers, polls,
+    // forwards...) and syncs it with the user's other Telegram apps
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "toggleChatDefaultDisableNotification");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(DEFAULT_DISABLE_NOTIFICATION, silent);
     this->sendRequest(requestObject);
 }
 
@@ -834,7 +1293,7 @@ void TDLibWrapper::getExternalLinkInfo(const QString &url, const QString &extra)
     LOG("Retrieving external link info" << url << extra);
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "getExternalLinkInfo");
-    requestObject.insert("url", url);
+    requestObject.insert("link", url);
     if (extra == "") {
         requestObject.insert(_EXTRA, url);
     } else {
@@ -933,6 +1392,23 @@ void TDLibWrapper::editMessageText(const QString &chatId, const QString &message
     this->sendRequest(requestObject);
 }
 
+// Photos, videos, documents, audio and voice notes have a caption instead
+// of a text, which editMessageText can't change
+void TDLibWrapper::editMessageCaption(const QString &chatId, const QString &messageId, const QString &caption, bool showCaptionAboveMedia)
+{
+    LOG("Editing message caption" << chatId << messageId);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "editMessageCaption");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(MESSAGE_ID, messageId);
+    QVariantMap formattedText;
+    formattedText.insert(_TYPE, "formattedText");
+    formattedText.insert("text", caption);
+    requestObject.insert("caption", formattedText);
+    requestObject.insert("show_caption_above_media", showCaptionAboveMedia);
+    this->sendRequest(requestObject);
+}
+
 void TDLibWrapper::deleteMessages(const QString &chatId, const QVariantList messageIds)
 {
     LOG("Deleting some messages" << chatId << messageIds);
@@ -991,6 +1467,17 @@ void TDLibWrapper::getStickerSet(const QString &setId)
     requestObject.insert("set_id", setId);
     this->sendRequest(requestObject);
 }
+
+void TDLibWrapper::getCustomEmojiStickers(const QStringList &customEmojiIds)
+{
+    LOG("Retrieving custom emoji stickers" << customEmojiIds.count());
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "getCustomEmojiStickers");
+    requestObject.insert(_EXTRA, "getCustomEmojiStickers");
+    requestObject.insert("custom_emoji_ids", customEmojiIds);
+    this->sendRequest(requestObject);
+}
+
 void TDLibWrapper::getSupergroupMembers(const QString &groupId, int limit, int offset)
 {
     LOG("Retrieving SupergroupMembers");
@@ -1075,7 +1562,7 @@ void TDLibWrapper::getGroupsInCommon(const QString &userId, int limit, int offse
     requestObject.insert(_TYPE, "getGroupsInCommon");
     requestObject.insert(_EXTRA, userId);
     requestObject.insert("user_id", userId);
-    requestObject.insert("offset", offset);
+    requestObject.insert("offset_chat_id", offset);
     requestObject.insert("limit", limit);
     this->sendRequest(requestObject);
 }
@@ -1262,11 +1749,27 @@ void TDLibWrapper::searchChatMessages(qlonglong chatId, const QString &query, ql
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "searchChatMessages");
     requestObject.insert(CHAT_ID, chatId);
+    insertOpenedTopic(requestObject, chatId);
     requestObject.insert("query", query);
     requestObject.insert("from_message_id", fromMessageId);
     requestObject.insert("offset", 0);
     requestObject.insert("limit", 50);
     requestObject.insert(_EXTRA, "searchChatMessages");
+    this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::searchChatMessageIds(qlonglong chatId, const QString &query, int requestId, qlonglong fromMessageId)
+{
+    LOG("Searching for message ids" << chatId << query << requestId << fromMessageId);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "searchChatMessages");
+    requestObject.insert(CHAT_ID, chatId);
+    insertOpenedTopic(requestObject, chatId);
+    requestObject.insert("query", query);
+    requestObject.insert("from_message_id", fromMessageId);
+    requestObject.insert("offset", 0);
+    requestObject.insert("limit", 100);
+    requestObject.insert(_EXTRA, QString("searchInChat:%1:%2").arg(chatId).arg(requestId));
     this->sendRequest(requestObject);
 }
 
@@ -1295,8 +1798,12 @@ void TDLibWrapper::readAllChatMentions(qlonglong chatId)
 {
     LOG("Read all chat mentions" << chatId);
     QVariantMap requestObject;
-    requestObject.insert(_TYPE, "readAllChatMentions");
+    const int topicId = openedTopic(chatId);
+    requestObject.insert(_TYPE, topicId ? "readAllForumTopicMentions" : "readAllChatMentions");
     requestObject.insert(CHAT_ID, chatId);
+    if (topicId) {
+        requestObject.insert(FORUM_TOPIC_ID, topicId);
+    }
     this->sendRequest(requestObject);
 }
 
@@ -1304,8 +1811,12 @@ void TDLibWrapper::readAllChatReactions(qlonglong chatId)
 {
     LOG("Read all chat reactions" << chatId);
     QVariantMap requestObject;
-    requestObject.insert(_TYPE, "readAllChatReactions");
+    const int topicId = openedTopic(chatId);
+    requestObject.insert(_TYPE, topicId ? "readAllForumTopicReactions" : "readAllChatReactions");
     requestObject.insert(CHAT_ID, chatId);
+    if (topicId) {
+        requestObject.insert(FORUM_TOPIC_ID, topicId);
+    }
     this->sendRequest(requestObject);
 }
 
@@ -1319,14 +1830,12 @@ void TDLibWrapper::toggleChatIsMarkedAsUnread(qlonglong chatId, bool isMarkedAsU
     this->sendRequest(requestObject);
 }
 
-void TDLibWrapper::toggleChatIsPinned(qlonglong chatId, bool isPinned)
+void TDLibWrapper::toggleChatIsPinned(qlonglong chatId, bool isPinned, int chatList)
 {
-    LOG("Toggle chat is pinned" << chatId << isPinned);
+    LOG("Toggle chat is pinned" << chatId << isPinned << "in list" << chatList);
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "toggleChatIsPinned");
-    QVariantMap chatListMap;
-    chatListMap.insert(_TYPE, CHAT_LIST_MAIN);
-    requestObject.insert("chat_list", chatListMap);
+    requestObject.insert(CHAT_LIST, chatListToMap(chatList));
     requestObject.insert(CHAT_ID, chatId);
     requestObject.insert("is_pinned", isPinned);
     requestObject.insert("is_marked_as_unread", isPinned);
@@ -1339,30 +1848,30 @@ void TDLibWrapper::setChatDraftMessage(qlonglong chatId, qlonglong threadId, qlo
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "setChatDraftMessage");
     requestObject.insert(CHAT_ID, chatId);
-    requestObject.insert(THREAD_ID, threadId);
-    QVariantMap draftMessage;
-    QVariantMap inputMessageContent;
-    QVariantMap formattedText;
-
-    formattedText.insert("text", draft);
-    formattedText.insert("clear_draft", draft.isEmpty());
-    formattedText.insert(_TYPE, "formattedText");
-    inputMessageContent.insert(_TYPE, "inputMessageText");
-    inputMessageContent.insert("text", formattedText);
-    draftMessage.insert(_TYPE, "draftMessage");
-    draftMessage.insert("input_message_text", inputMessageContent);
-
-    if (versionNumber > VERSION_NUMBER(1,8,20)) {
-        QVariantMap replyTo;
-        replyTo.insert(_TYPE, TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE);
-        replyTo.insert(CHAT_ID, chatId);
-        replyTo.insert(MESSAGE_ID, replyToMessageId);
-        draftMessage.insert(REPLY_TO, replyTo);
-    } else {
-        draftMessage.insert(REPLY_TO_MESSAGE_ID, replyToMessageId);
+    if (threadId) {
+        requestObject.insert(TOPIC_ID, forumMessageTopic(int(threadId)));
     }
 
-    requestObject.insert("draft_message", draftMessage);
+    // No draft_message at all removes the draft
+    if (!draft.isEmpty() || replyToMessageId) {
+        QVariantMap draftMessage;
+        QVariantMap content;
+        QVariantMap formattedText;
+
+        formattedText.insert(_TYPE, "formattedText");
+        formattedText.insert("text", draft);
+        content.insert(_TYPE, "draftMessageContentText");
+        content.insert("text", formattedText);
+        draftMessage.insert(_TYPE, "draftMessage");
+        draftMessage.insert(CONTENT, content);
+        if (replyToMessageId) {
+            QVariantMap replyTo;
+            replyTo.insert(_TYPE, TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE);
+            replyTo.insert(MESSAGE_ID, replyToMessageId);
+            draftMessage.insert(REPLY_TO, replyTo);
+        }
+        requestObject.insert("draft_message", draftMessage);
+    }
     this->sendRequest(requestObject);
 }
 
@@ -1413,11 +1922,15 @@ void TDLibWrapper::sendAnimationMessage(qlonglong chatId, int animationFileId, q
 
 void TDLibWrapper::sendInlineQueryResultMessage(qlonglong chatId, qlonglong threadId, qlonglong replyToMessageId, const QString &queryId, const QString &resultId)
 {
-    Q_UNUSED(threadId) // forum topics are not supported (TDLib now wants a topic object here)
     LOG("Send Inline Query Result Message" << chatId);
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "sendInlineQueryResultMessage");
     requestObject.insert(CHAT_ID, chatId);
+    if (threadId) {
+        requestObject.insert(TOPIC_ID, forumMessageTopic(int(threadId)));
+    } else {
+        insertOpenedTopic(requestObject, chatId);
+    }
     if (replyToMessageId) {
         QVariantMap replyTo;
         replyTo.insert(_TYPE, TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE);
@@ -1499,53 +2012,41 @@ void TDLibWrapper::setUsername(const QString &userName)
 void TDLibWrapper::setUserPrivacySettingRule(TDLibWrapper::UserPrivacySetting setting, TDLibWrapper::UserPrivacySettingRule rule)
 {
     LOG("Set user privacy setting rule of current user" << setting << rule);
-    QVariantMap requestObject;
-    requestObject.insert(_TYPE, "setUserPrivacySettingRules");
-
-    QVariantMap settingMap;
-    switch (setting) {
-    case SettingShowStatus:
-        settingMap.insert(_TYPE, "userPrivacySettingShowStatus");
-        break;
-    case SettingShowPhoneNumber:
-        settingMap.insert(_TYPE, "userPrivacySettingShowPhoneNumber");
-        break;
-    case SettingAllowChatInvites:
-        settingMap.insert(_TYPE, "userPrivacySettingAllowChatInvites");
-        break;
-    case SettingShowProfilePhoto:
-        settingMap.insert(_TYPE, "userPrivacySettingShowProfilePhoto");
-        break;
-    case SettingAllowFindingByPhoneNumber:
-        settingMap.insert(_TYPE, "userPrivacySettingAllowFindingByPhoneNumber");
-        break;
-    case SettingShowLinkInForwardedMessages:
-        settingMap.insert(_TYPE, "userPrivacySettingShowLinkInForwardedMessages");
-        break;
-    case SettingUnknown:
+    const QString settingType = userPrivacySettingType(setting);
+    if (settingType.isEmpty()) {
         return;
     }
-    requestObject.insert("setting", settingMap);
 
-
+    // Only replace the rules for all contacts and all users, the exceptions (e.g. made in other apps) have to stay in front of them
+    QVariantList rules;
+    for (const QVariant &existingRule : this->userPrivacySettingRules.value(setting)) {
+        if (!isGeneralUserPrivacySettingRule(existingRule.toMap().value(_TYPE).toString())) {
+            rules.append(existingRule);
+        }
+    }
     QVariantMap ruleMap;
     switch (rule) {
     case RuleAllowAll:
-        ruleMap.insert(_TYPE, "userPrivacySettingRuleAllowAll");
+        ruleMap.insert(_TYPE, TYPE_USER_PRIVACY_SETTING_RULE_ALLOW_ALL);
         break;
     case RuleAllowContacts:
-        ruleMap.insert(_TYPE, "userPrivacySettingRuleAllowContacts");
+        ruleMap.insert(_TYPE, TYPE_USER_PRIVACY_SETTING_RULE_ALLOW_CONTACTS);
         break;
     case RuleRestrictAll:
-        ruleMap.insert(_TYPE, "userPrivacySettingRuleRestrictAll");
+        ruleMap.insert(_TYPE, TYPE_USER_PRIVACY_SETTING_RULE_RESTRICT_ALL);
         break;
     }
-    QVariantList ruleMaps;
-    ruleMaps.append(ruleMap);
+    rules.append(ruleMap);
+
+    QVariantMap settingMap;
+    settingMap.insert(_TYPE, settingType);
     QVariantMap encapsulatedRules;
-    encapsulatedRules.insert(_TYPE, "userPrivacySettingRules");
-    encapsulatedRules.insert("rules", ruleMaps);
-    requestObject.insert("rules", encapsulatedRules);
+    encapsulatedRules.insert(_TYPE, TYPE_USER_PRIVACY_SETTING_RULES);
+    encapsulatedRules.insert(RULES, rules);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "setUserPrivacySettingRules");
+    requestObject.insert("setting", settingMap);
+    requestObject.insert(RULES, encapsulatedRules);
 
     this->sendRequest(requestObject);
 }
@@ -1553,33 +2054,15 @@ void TDLibWrapper::setUserPrivacySettingRule(TDLibWrapper::UserPrivacySetting se
 void TDLibWrapper::getUserPrivacySettingRules(TDLibWrapper::UserPrivacySetting setting)
 {
     LOG("Getting user privacy setting rules of current user" << setting);
+    const QString settingType = userPrivacySettingType(setting);
+    if (settingType.isEmpty()) {
+        return;
+    }
+    QVariantMap settingMap;
+    settingMap.insert(_TYPE, settingType);
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "getUserPrivacySettingRules");
     requestObject.insert(_EXTRA, setting);
-
-    QVariantMap settingMap;
-    switch (setting) {
-    case SettingShowStatus:
-        settingMap.insert(_TYPE, "userPrivacySettingShowStatus");
-        break;
-    case SettingShowPhoneNumber:
-        settingMap.insert(_TYPE, "userPrivacySettingShowPhoneNumber");
-        break;
-    case SettingAllowChatInvites:
-        settingMap.insert(_TYPE, "userPrivacySettingAllowChatInvites");
-        break;
-    case SettingShowProfilePhoto:
-        settingMap.insert(_TYPE, "userPrivacySettingShowProfilePhoto");
-        break;
-    case SettingAllowFindingByPhoneNumber:
-        settingMap.insert(_TYPE, "userPrivacySettingAllowFindingByPhoneNumber");
-        break;
-    case SettingShowLinkInForwardedMessages:
-        settingMap.insert(_TYPE, "userPrivacySettingShowLinkInForwardedMessages");
-        break;
-    case SettingUnknown:
-        return;
-    }
     requestObject.insert("setting", settingMap);
 
     this->sendRequest(requestObject);
@@ -1672,6 +2155,22 @@ void TDLibWrapper::getPageSource(const QString &address)
     connect(reply, SIGNAL(finished()), this, SLOT(handleGetPageSourceFinished()));
 }
 
+// Custom emoji reactions are passed around as "customEmoji:<id>",
+// see getReactionKey() in functions.js
+static QVariantMap newReactionType(const QString &reaction)
+{
+    const QString customEmojiPrefix("customEmoji:");
+    QVariantMap reactionType;
+    if (reaction.startsWith(customEmojiPrefix)) {
+        reactionType.insert(_TYPE, "reactionTypeCustomEmoji");
+        reactionType.insert("custom_emoji_id", reaction.mid(customEmojiPrefix.length()));
+    } else {
+        reactionType.insert(_TYPE, REACTION_TYPE_EMOJI);
+        reactionType.insert(EMOJI, reaction);
+    }
+    return reactionType;
+}
+
 void TDLibWrapper::addMessageReaction(qlonglong chatId, qlonglong messageId, const QString &reaction)
 {
     QVariantMap requestObject;
@@ -1683,10 +2182,7 @@ void TDLibWrapper::addMessageReaction(qlonglong chatId, qlonglong messageId, con
         //     "@type": "reactionTypeEmoji",
         //     "emoji": "..."
         // }
-        QVariantMap reactionType;
-        reactionType.insert(_TYPE, REACTION_TYPE_EMOJI);
-        reactionType.insert(EMOJI, reaction);
-        requestObject.insert(REACTION_TYPE, reactionType);
+        requestObject.insert(REACTION_TYPE, newReactionType(reaction));
         requestObject.insert(_TYPE, "addMessageReaction");
         LOG("Add message reaction" << chatId << messageId << reaction);
     } else {
@@ -1707,10 +2203,7 @@ void TDLibWrapper::removeMessageReaction(qlonglong chatId, qlonglong messageId, 
         //     "@type": "reactionTypeEmoji",
         //     "emoji": "..."
         // }
-        QVariantMap reactionType;
-        reactionType.insert(_TYPE, REACTION_TYPE_EMOJI);
-        reactionType.insert(EMOJI, reaction);
-        requestObject.insert(REACTION_TYPE, reactionType);
+        requestObject.insert(REACTION_TYPE, newReactionType(reaction));
         requestObject.insert(_TYPE, "removeMessageReaction");
         LOG("Remove message reaction" << chatId << messageId << reaction);
     } else {
@@ -1855,6 +2348,11 @@ QVariantMap TDLibWrapper::getUserInformation(const QString &userId)
     return this->usersById.value(userId).toMap();
 }
 
+QVariantMap TDLibWrapper::getSpeechRecognitionTrial() const
+{
+    return this->speechRecognitionTrial;
+}
+
 bool TDLibWrapper::hasUserInformation(const QString &userId)
 {
     return this->usersById.contains(userId);
@@ -1867,7 +2365,10 @@ QVariantMap TDLibWrapper::getUserInformationByName(const QString &userName)
 
 TDLibWrapper::UserPrivacySettingRule TDLibWrapper::getUserPrivacySettingRule(TDLibWrapper::UserPrivacySetting userPrivacySetting)
 {
-    return this->userPrivacySettingRules.value(userPrivacySetting, UserPrivacySettingRule::RuleAllowAll);
+    if (!this->userPrivacySettingRules.contains(userPrivacySetting)) {
+        return UserPrivacySettingRule::RuleAllowAll;
+    }
+    return appliedUserPrivacySettingRule(this->userPrivacySettingRules.value(userPrivacySetting));
 }
 
 QVariantMap TDLibWrapper::getUnreadMessageInformation()
@@ -2097,10 +2598,20 @@ void TDLibWrapper::handleAuthorizationStateChanged(const QString &authorizationS
         }
         this->authorizationState = AuthorizationState::AuthorizationStateClosed;
         LOG("Reloading TD Lib...");
+        qDeleteAll(this->basicGroups);
+        qDeleteAll(this->superGroups);
+        this->chats.clear();
+        this->secretChats.clear();
         this->basicGroups.clear();
         this->superGroups.clear();
         this->usersById.clear();
         this->usersByName.clear();
+        this->chatActions.clear();
+        this->loadingChatLists.clear();
+        this->loadedChatLists.clear();
+        this->chatListUnreadCounts.clear();
+        emit chatListUnreadCountsUpdated();
+        this->handleChatFoldersUpdated(QVariantList(), 0);
         this->tdLibReceiver->setActive(false);
         while (this->tdLibReceiver->isRunning()) {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 1000);
@@ -2124,6 +2635,9 @@ void TDLibWrapper::closeAndExit()
         return;
     }
     this->exitAfterClose = true;
+    // From here on this process can't show a window anymore: a tap on the icon
+    // or on a notification has to start a new one instead of being lost here.
+    QDBusConnection::sessionBus().unregisterService(INTERFACE_NAME);
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "close");
     this->sendRequest(requestObject);
@@ -2202,6 +2716,16 @@ void TDLibWrapper::updateUserInformation(const QString &userId, const QVariantMa
     this->usersByName.insert(userInformation.value(USERNAMES).toMap().value(EDITABLE_USERNAME).toString(), userInformation);
 }
 
+void TDLibWrapper::handleChatDefaultDisableNotificationUpdated(qlonglong chatId, bool defaultDisableNotification)
+{
+    LOG("Updating silent sending default for chat" << chatId << defaultDisableNotification);
+    const QString chatIdString = QString::number(chatId);
+    QVariantMap chatInformation = this->getChat(chatIdString);
+    chatInformation.insert(DEFAULT_DISABLE_NOTIFICATION, defaultDisableNotification);
+    this->chats.insert(chatIdString, chatInformation);
+    emit chatSilentByDefaultUpdated(chatId, defaultDisableNotification);
+}
+
 void TDLibWrapper::handleFileUpdated(const QVariantMap &fileInformation)
 {
     emit fileUpdated(fileInformation.value(ID).toInt(), fileInformation);
@@ -2233,6 +2757,16 @@ void TDLibWrapper::handleChatReceived(const QVariantMap &chatInformation)
     }
 }
 
+void TDLibWrapper::handleChatViewAsTopicsUpdated(qlonglong chatId, bool viewAsTopics)
+{
+    const QString chatIdString(QString::number(chatId));
+    if (this->chats.contains(chatIdString)) {
+        QVariantMap chatInformation(this->chats.value(chatIdString).toMap());
+        chatInformation.insert("view_as_topics", viewAsTopics);
+        this->chats.insert(chatIdString, chatInformation);
+    }
+}
+
 void TDLibWrapper::handleUnreadMessageCountUpdated(const QVariantMap &messageCountInformation)
 {
     if (messageCountInformation.value(CHAT_LIST_TYPE).toString() == CHAT_LIST_MAIN) {
@@ -2243,10 +2777,101 @@ void TDLibWrapper::handleUnreadMessageCountUpdated(const QVariantMap &messageCou
 
 void TDLibWrapper::handleUnreadChatCountUpdated(const QVariantMap &chatCountInformation)
 {
+    const int chatList = chatListFromMap(chatCountInformation.value(CHAT_LIST).toMap());
+    if (chatList != ChatListUnknown) {
+        this->chatListUnreadCounts.insert(QString::number(chatList), chatCountInformation.value("unread_count"));
+        emit chatListUnreadCountsUpdated();
+    }
     if (chatCountInformation.value(CHAT_LIST_TYPE).toString() == CHAT_LIST_MAIN) {
         this->unreadChatInformation = chatCountInformation;
         emit unreadChatCountUpdated(chatCountInformation);
     }
+}
+
+void TDLibWrapper::handleChatDraftMessageUpdated(qlonglong chatId, const QVariantMap &draftMessage, const QString &order)
+{
+    // Keep our copy up to date, chats can be opened with it (e.g. from a notification)
+    const QString chatIdString = QString::number(chatId);
+    if (this->chats.contains(chatIdString)) {
+        QVariantMap chatInformation = this->getChat(chatIdString);
+        chatInformation.insert("draft_message", draftMessage);
+        this->chats.insert(chatIdString, chatInformation);
+    }
+    emit chatDraftMessageUpdated(chatId, draftMessage, order);
+}
+
+void TDLibWrapper::handleChatFoldersUpdated(const QVariantList &updatedChatFolders, int updatedMainChatListPosition)
+{
+    this->chatFolders = updatedChatFolders;
+    this->mainChatListPosition = updatedMainChatListPosition;
+    // A changed folder can have chats that were not loaded yet
+    const bool archiveLoaded = this->loadedChatLists.contains(ChatListArchive);
+    this->loadedChatLists.clear();
+    if (archiveLoaded) {
+        this->loadedChatLists.insert(ChatListArchive);
+    }
+    emit chatFoldersUpdated();
+}
+
+void TDLibWrapper::handleOkReceived(const QString &request)
+{
+    if (request.startsWith(LOAD_CHAT_LIST + ":")) {
+        const int chatList = request.mid(LOAD_CHAT_LIST.length() + 1).toInt();
+        // Not in the set anymore if TDLib was restarted in the meantime
+        if (this->loadingChatLists.remove(chatList)) {
+            this->loadChatList(chatList);
+        }
+        return;
+    }
+    emit okReceived(request);
+}
+
+QVariantList TDLibWrapper::getChatFolders() const
+{
+    return this->chatFolders;
+}
+
+int TDLibWrapper::getMainChatListPosition() const
+{
+    return this->mainChatListPosition;
+}
+
+QVariantMap TDLibWrapper::getChatListUnreadCounts() const
+{
+    return this->chatListUnreadCounts;
+}
+
+int TDLibWrapper::chatListFromMap(const QVariantMap &chatList)
+{
+    const QString type(chatList.value(_TYPE).toString());
+    if (type == CHAT_LIST_MAIN) {
+        return ChatListMain;
+    }
+    if (type == CHAT_LIST_ARCHIVE) {
+        return ChatListArchive;
+    }
+    if (type == CHAT_LIST_FOLDER) {
+        return chatList.value(CHAT_FOLDER_ID).toInt();
+    }
+    return ChatListUnknown;
+}
+
+QVariantMap TDLibWrapper::chatListToMap(int chatList)
+{
+    QVariantMap chatListMap;
+    switch (chatList) {
+    case ChatListMain:
+        chatListMap.insert(_TYPE, CHAT_LIST_MAIN);
+        break;
+    case ChatListArchive:
+        chatListMap.insert(_TYPE, CHAT_LIST_ARCHIVE);
+        break;
+    default:
+        chatListMap.insert(_TYPE, CHAT_LIST_FOLDER);
+        chatListMap.insert(CHAT_FOLDER_ID, chatList);
+        break;
+    }
+    return chatListMap;
 }
 
 void TDLibWrapper::handleAvailableReactionsUpdated(qlonglong chatId, const QVariantMap &availableReactions)
@@ -2322,6 +2947,51 @@ void TDLibWrapper::handleStorageOptimizerChanged()
     setOptionBoolean("use_storage_optimizer", appSettings->storageOptimizer());
 }
 
+void TDLibWrapper::handleChatActionUpdated(qlonglong chatId, int topicId, const QVariantMap &senderId, const QString &actionType)
+{
+    // TDLib also sends chatActionCancel when an action times out or the message has arrived,
+    // so there is no need for timers here. "Watching" is only about animated emojis.
+    const bool isActive = !actionType.isEmpty() && actionType != QStringLiteral("chatActionCancel")
+            && actionType != QStringLiteral("chatActionWatchingAnimations");
+
+    QVariantList actions(this->chatActions.value(chatId));
+    int index = -1;
+    for (int i = 0; i < actions.size(); i++) {
+        const QVariantMap action(actions.at(i).toMap());
+        if (action.value("sender_id").toMap() == senderId && action.value(FORUM_TOPIC_ID).toInt() == topicId) {
+            index = i;
+            break;
+        }
+    }
+    if (index >= 0) {
+        if (isActive && actions.at(index).toMap().value("action_type").toString() == actionType) {
+            return; // Repeated every few seconds as long as it goes on
+        }
+        actions.removeAt(index);
+    } else if (!isActive) {
+        return;
+    }
+    if (isActive) {
+        QVariantMap chatAction;
+        chatAction.insert("sender_id", senderId);
+        chatAction.insert(FORUM_TOPIC_ID, topicId);
+        chatAction.insert("action_type", actionType);
+        actions.append(chatAction);
+    }
+    if (actions.isEmpty()) {
+        this->chatActions.remove(chatId);
+    } else {
+        this->chatActions.insert(chatId, actions);
+    }
+    emit chatActionsUpdated(QString::number(chatId), actions);
+}
+
+void TDLibWrapper::handleSpeechRecognitionTrialUpdated(const QVariantMap &trial)
+{
+    this->speechRecognitionTrial = trial;
+    emit speechRecognitionTrialChanged();
+}
+
 void TDLibWrapper::handleErrorReceived(int code, const QString &message, const QString &extra)
 {
     if (!extra.isEmpty()) {
@@ -2334,9 +3004,53 @@ void TDLibWrapper::handleErrorReceived(int code, const QString &message, const Q
             LOG("Could not get scheduled messages" << parts.at(1) << code << message);
             emit scheduledMessagesReceived(parts.at(1).toLongLong(), QVariantList());
             return;
+        } else if (parts.size() == 3 && parts.at(0) == QStringLiteral("searchChatMedia")) {
+            // The viewer then just keeps what it already shows
+            LOG("Could not get chat media" << parts.at(1) << parts.at(2) << code << message);
+            emit chatMediaReceived(parts.at(1).toLongLong(), parts.at(2), QVariantList());
+            return;
         } else if (parts.size() == 2 && parts.at(0) == QStringLiteral("getChatPinnedMessages")) {
             LOG("Could not get pinned messages" << parts.at(1) << code << message);
             emit pinnedMessagesReceived(parts.at(1).toLongLong(), QVariantList());
+            return;
+        } else if (parts.size() == 3 && parts.at(0) == QStringLiteral("searchChatSharedMessages")) {
+            // Treat a failure as "nothing (more) shared", so the tab stops loading
+            LOG("Could not get shared messages" << parts.at(1) << parts.at(2) << code << message);
+            emit sharedMessagesReceived(parts.at(1).toLongLong(), parts.at(2), QVariantList(), 0, 0);
+            return;
+        } else if (parts.size() == 3 && parts.at(0) == QStringLiteral("searchInChat")) {
+            // Show "no matches" rather than TDLib's error text
+            LOG("In-chat search failed" << parts.at(1) << code << message);
+            emit chatSearchResultsReceived(parts.at(1).toLongLong(), parts.at(2).toInt(), QVariantList(), 0);
+            return;
+        } else if (parts.size() == 2 && parts.at(0) == QStringLiteral("sendChatAction")) {
+            // Sent in the background while typing, not worth bothering the user with
+            LOG("Could not send chat action" << parts.at(1) << code << message);
+            return;
+        } else if (parts.size() == 2 && parts.at(0) == QStringLiteral("translateMessageText")) {
+            // Shown by whoever asked for the translation
+            LOG("Could not translate message" << parts.at(1) << code << message);
+            emit messageTranslationFailed(parts.at(1).toInt(), code, message);
+            return;
+        } else if (parts.size() == 3 && parts.at(0) == QStringLiteral("recognizeSpeech")) {
+            LOG("Could not recognize speech" << parts.at(1) << parts.at(2) << code << message);
+            emit speechRecognitionFailed(parts.at(1).toLongLong(), parts.at(2).toLongLong(), message);
+            return;
+        } else if (parts.size() == 2 && parts.at(0) == LOAD_CHAT_LIST) {
+            // 404 is the regular end of the list, anything else is retried the
+            // next time the list is opened
+            const int chatList = parts.at(1).toInt();
+            LOG("Finished loading chat list" << chatList << code << message);
+            if (this->loadingChatLists.remove(chatList) && code == 404) {
+                this->loadedChatLists.insert(chatList);
+            }
+            return;
+        } else if (parts.size() == 2 && parts.at(0) == QStringLiteral("getForumTopics")) {
+            // The error is still shown, but the page must not keep waiting for the list
+            emit forumTopicsReceived(parts.at(1).toLongLong(), QVariantList(), -1, QVariantMap());
+        } else if (parts.size() == 3 && parts.at(0) == QStringLiteral("getForumTopic")) {
+            // Only refreshes what is shown already
+            LOG("Could not get forum topic" << parts.at(1) << parts.at(2) << code << message);
             return;
         }
     }
@@ -2364,48 +3078,17 @@ void TDLibWrapper::handleMessageIsPinnedUpdated(qlonglong chatId, qlonglong mess
 
 void TDLibWrapper::handleUserPrivacySettingRules(const QVariantMap &rules)
 {
-    QVariantList newGivenRules = rules.value("rules").toList();
-    // If nothing (or something unsupported is sent out) it is considered to be restricted completely
-    UserPrivacySettingRule newAppliedRule = UserPrivacySettingRule::RuleRestrictAll;
-    QListIterator<QVariant> givenRulesIterator(newGivenRules);
-    while (givenRulesIterator.hasNext()) {
-        QString givenRule = givenRulesIterator.next().toMap().value(_TYPE).toString();
-        if (givenRule == "userPrivacySettingRuleAllowContacts") {
-            newAppliedRule = UserPrivacySettingRule::RuleAllowContacts;
-        }
-        if (givenRule == "userPrivacySettingRuleAllowAll") {
-            newAppliedRule = UserPrivacySettingRule::RuleAllowAll;
-        }
-    }
-    UserPrivacySetting usedSetting = static_cast<UserPrivacySetting>(rules.value(_EXTRA).toInt());
-    this->userPrivacySettingRules.insert(usedSetting, newAppliedRule);
-    emit userPrivacySettingUpdated(usedSetting, newAppliedRule);
+    const UserPrivacySetting usedSetting = static_cast<UserPrivacySetting>(rules.value(_EXTRA).toInt());
+    const QVariantList givenRules = rules.value(RULES).toList();
+    this->userPrivacySettingRules.insert(usedSetting, givenRules);
+    emit userPrivacySettingUpdated(usedSetting, appliedUserPrivacySettingRule(givenRules));
 }
 
 void TDLibWrapper::handleUpdatedUserPrivacySettingRules(const QVariantMap &updatedRules)
 {
-    QString rawSetting = updatedRules.value("setting").toMap().value(_TYPE).toString();
-    UserPrivacySetting usedSetting = UserPrivacySetting::SettingUnknown;
-    if (rawSetting == "userPrivacySettingAllowChatInvites") {
-        usedSetting = UserPrivacySetting::SettingAllowChatInvites;
-    }
-    if (rawSetting == "userPrivacySettingAllowFindingByPhoneNumber") {
-        usedSetting = UserPrivacySetting::SettingAllowFindingByPhoneNumber;
-    }
-    if (rawSetting == "userPrivacySettingShowLinkInForwardedMessages") {
-        usedSetting = UserPrivacySetting::SettingShowLinkInForwardedMessages;
-    }
-    if (rawSetting == "userPrivacySettingShowPhoneNumber") {
-        usedSetting = UserPrivacySetting::SettingShowPhoneNumber;
-    }
-    if (rawSetting == "userPrivacySettingShowProfilePhoto") {
-        usedSetting = UserPrivacySetting::SettingShowProfilePhoto;
-    }
-    if (rawSetting == "userPrivacySettingShowStatus") {
-        usedSetting = UserPrivacySetting::SettingShowStatus;
-    }
+    const UserPrivacySetting usedSetting = userPrivacySetting(updatedRules.value("setting").toMap().value(_TYPE).toString());
     if (usedSetting != UserPrivacySetting::SettingUnknown) {
-        QVariantMap rawRules = updatedRules.value("rules").toMap();
+        QVariantMap rawRules = updatedRules.value(RULES).toMap();
         rawRules.insert(_EXTRA, usedSetting);
         this->handleUserPrivacySettingRules(rawRules);
     }
@@ -2525,7 +3208,13 @@ void TDLibWrapper::handleGetPageSourceFinished()
 }
 
 void TDLibWrapper::handleApplicationStateChanged(Qt::ApplicationState state) {
-    this->tdLibReceiver->setPowerSavingMode(state != Qt::ApplicationState::ApplicationActive);
+    this->tdLibReceiver->setPowerSavingMode(this->windowClosed || state != Qt::ApplicationState::ApplicationActive);
+}
+
+void TDLibWrapper::setWindowClosed(bool closed)
+{
+    this->windowClosed = closed;
+    this->handleApplicationStateChanged(qGuiApp->applicationState());
 }
 
 QVariantMap& TDLibWrapper::fillTdlibParameters(QVariantMap& parameters)

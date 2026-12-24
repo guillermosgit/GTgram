@@ -26,6 +26,7 @@ DBusInterface::DBusInterface(QObject *parent) : QObject(parent)
 {
     LOG("Initializing D-BUS connectivity");
     this->dbusAdaptor = new DBusAdaptor(this);
+    new ApplicationDBusAdaptor(this->dbusAdaptor, this);
     QDBusConnection sessionBusConnection = QDBusConnection::sessionBus();
 
     if (!sessionBusConnection.isConnected()) {

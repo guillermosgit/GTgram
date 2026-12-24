@@ -27,6 +27,7 @@
 #include <QDBusReply>
 #include <QDir>
 #include <QFile>
+#include <QGuiApplication>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QUrl>
@@ -406,6 +407,11 @@ void UnifiedPushManager::checkIdle()
     if (!wakeMode) {
         // Started normally and then closed or minimized: Silica ends the process
         // itself when the window closes, a minimized app simply stays.
+        return;
+    }
+    if (!QGuiApplication::quitOnLastWindowClosed()) {
+        // "Keep running in the background" is on (see BackgroundManager)
+        lastActivityMs = nowMs();
         return;
     }
     const qint64 now = nowMs();

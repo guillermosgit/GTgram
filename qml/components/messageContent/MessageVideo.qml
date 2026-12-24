@@ -76,6 +76,12 @@ MessageContentBase {
         tdLibWrapper.controlScreenSaver(true);
     }
 
+    onClicked: {
+        if (spoilerCover.covering) {
+            spoilerCover.reveal();
+        }
+    }
+
     Component.onCompleted: {
         updateVideoThumbnail();
     }
@@ -175,6 +181,7 @@ MessageContentBase {
     Column {
         width: parent.width
         height: downloadingProgressBar.height + videoControlRow.height
+        visible: !spoilerCover.covering
         anchors.centerIn: parent
 
         Row {
@@ -231,7 +238,8 @@ MessageContentBase {
 
                         pageStack.push(Qt.resolvedUrl("../../pages/MediaAlbumPage.qml"), {
                                            "messages" : [rawMessage],
-                                           "index": 0
+                                           "index": 0,
+                                           "browseChatId": Functions.mediaBrowseChatId(rawMessage)
                                        })
                     }
                 }
@@ -269,7 +277,7 @@ MessageContentBase {
         visible: false
         width: parent.width
         color: Theme.primaryColor
-        font.pixelSize: Theme.fontSizeExtraSmall
+        font.pixelSize: TextSize.extraSmall
         horizontalAlignment: Text.AlignHCenter
         anchors {
             verticalCenter: parent.verticalCenter
@@ -280,10 +288,17 @@ MessageContentBase {
 
     Loader {
         id: videoComponentLoader
+        visible: !spoilerCover.covering
         active: false
         width: parent.width
         height: videoMessageComponent.isVideoNote ? width : Functions.getVideoHeight(parent.width, videoData)
         sourceComponent: videoComponent
+    }
+
+    SpoilerCover {
+        id: spoilerCover
+        message: rawMessage
+        messageItem: messageListItem
     }
 
     Component {
@@ -480,7 +495,8 @@ MessageContentBase {
                             onClicked: {
                                 pageStack.push(Qt.resolvedUrl("../../pages/MediaAlbumPage.qml"), {
                                                    "messages" : [rawMessage],
-                                                   "index": 0
+                                                   "index": 0,
+                                                   "browseChatId": Functions.mediaBrowseChatId(rawMessage)
                                                })
                             }
                         }
@@ -512,7 +528,7 @@ MessageContentBase {
                     id: positionText
                     visible: messageVideo.visible && messageVideo.duration === 0
                     color: videoMessageComponent.highlighted ? Theme.secondaryColor : Theme.primaryColor
-                    font.pixelSize: videoMessageComponent.fullscreen ? Theme.fontSizeSmall : Theme.fontSizeTiny
+                    font.pixelSize: videoMessageComponent.fullscreen ? TextSize.small : TextSize.tiny
                     anchors {
                         bottom: parent.bottom
                         bottomMargin: Theme.paddingSmall

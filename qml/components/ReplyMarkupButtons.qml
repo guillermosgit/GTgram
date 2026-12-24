@@ -21,6 +21,7 @@ import Sailfish.Silica 1.0
 import "../js/twemoji.js" as Emoji
 import "../js/functions.js" as Functions
 import "../js/debug.js" as Debug
+import "."
 
 Column {
     id: replyMarkupButtons
@@ -56,7 +57,8 @@ Column {
                              tdLibWrapper.getCallbackQueryAnswer(myMessage.chat_id, myMessage.id, {game_short_name: myMessage.content.game.short_name, "@type": "callbackQueryPayloadGame"})
                          },
                         inlineKeyboardButtonTypeUrl: function() {
-                            Functions.handleLink(modelData.type.url);
+                            // The button only shows its label, not where it leads
+                            Functions.confirmOpenLink(modelData.type.url);
                         },
                         inlineKeyboardButtonTypeSwitchInline: function() {
                             if(modelData.type.in_current_chat) {
@@ -91,10 +93,10 @@ Column {
                         Label {
                             width: Math.min(parent.width - Theme.paddingSmall*2, contentWidth)
                             truncationMode: TruncationMode.Fade
-                            text: Emoji.emojify(modelData.text, Theme.fontSizeSmall)
+                            text: Emoji.emojify(modelData.text, TextSize.small)
                             color: parent.parent.pressed ? Theme.highlightColor : Theme.primaryColor
                             anchors.centerIn: parent
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: TextSize.small
                         }
                         Icon {
                             property var sources: ({

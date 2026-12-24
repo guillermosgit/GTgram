@@ -57,6 +57,15 @@ namespace {
 
     const QString TYPE_SPONSORED_MESSAGE("sponsoredMessage");
 
+    // "topic_id": {
+    //     "@type": "messageTopicForum",
+    //     "forum_topic_id": 123
+    // }
+    const QString TOPIC_ID("topic_id");
+    const QString FORUM_TOPIC_ID("forum_topic_id");
+    const QString NOTIFICATION_SETTINGS("notification_settings");
+    const int GENERAL_FORUM_TOPIC_ID = 1;
+
     // Older TDLib sent "reactions" as the list of messageReaction objects itself.
     // Newer versions, including the bundled 1.8.62, wrap that list in an object:
     //
@@ -94,9 +103,9 @@ public:
         RoleFlagMessageId = 0x02,
         RoleFlagMessageContentType = 0x04,
         RoleFlagMessageViewCount = 0x08,
-        RoleFlagMessageReactions = 0x16,
-        RoleFlagMessageAlbumEntryFilter = 0x32,
-        RoleFlagMessageAlbumMessageIds = 0x64
+        RoleFlagMessageReactions = 0x10,
+        RoleFlagMessageAlbumEntryFilter = 0x20,
+        RoleFlagMessageAlbumMessageIds = 0x40
     };
 
     MessageData(const QVariantMap &data, qlonglong msgid);
@@ -122,7 +131,7 @@ public:
     QVector<int> setAlbumEntryFilter(bool isAlbumChild);
     QVector<int> setAlbumEntryMessageIds(const QVariantList &newAlbumMessageIds);
 
-    int senderUserId() const;
+    qlonglong senderUserId() const;
     qlonglong senderChatId() const;
     bool senderIsChat() const;
 
@@ -176,9 +185,9 @@ QVector<int> ChatModel::MessageData::flagsToRoles(uint flags)
     return roles;
 }
 
-int ChatModel::MessageData::senderUserId() const
+qlonglong ChatModel::MessageData::senderUserId() const
 {
-    return messageData.value(SENDER_ID).toMap().value(USER_ID).toInt();
+    return messageData.value(SENDER_ID).toMap().value(USER_ID).toLongLong();
 }
 
 qlonglong ChatModel::MessageData::senderChatId() const
@@ -336,6 +345,7 @@ bool ChatModel::MessageData::lessThan(const MessageData *message1, const Message
 
 ChatModel::ChatModel(TDLibWrapper *tdLibWrapper) :
     chatId(0),
+    forumTopicId(0),
     inReload(false),
     inIncrementalUpdate(false),
     searchModeActive(false)
@@ -355,6 +365,13 @@ ChatModel::ChatModel(TDLibWrapper *tdLibWrapper) :
     connect(this->tdLibWrapper, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)), this, SLOT(handleMessageEditedUpdated(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibWrapper, SIGNAL(messageInteractionInfoUpdated(qlonglong, qlonglong, QVariantMap)), this, SLOT(handleMessageInteractionInfoUpdated(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibWrapper, SIGNAL(messagesDeleted(qlonglong, QList<qlonglong>)), this, SLOT(handleMessagesDeleted(qlonglong, QList<qlonglong>)));
+    connect(this->tdLibWrapper, SIGNAL(forumTopicUpdated(qlonglong, int, QVariantMap)), this, SLOT(handleForumTopicUpdated(qlonglong, int, QVariantMap)));
+    connect(this->tdLibWrapper, SIGNAL(forumTopicReceived(qlonglong, QVariantMap)), this, SLOT(handleForumTopicReceived(qlonglong, QVariantMap)));
+    connect(this->tdLibWrapper, SIGNAL(forumTopicInfoUpdated(qlonglong, QVariantMap)), this, SLOT(handleForumTopicInfoUpdated(qlonglong, QVariantMap)));
+
+    forumTopicRefreshTimer.setSingleShot(true);
+    forumTopicRefreshTimer.setInterval(1000);
+    connect(&forumTopicRefreshTimer, SIGNAL(timeout()), this, SLOT(refreshForumTopic()));
 }
 
 ChatModel::~ChatModel()
@@ -416,6 +433,8 @@ void ChatModel::clear(bool contentOnly)
     }
 
     if (!contentOnly) {
+        forumTopicId = 0;
+        forumTopicRefreshTimer.stop();
         if (!chatInformation.isEmpty()) {
             chatInformation.clear();
             emit smallPhotoChanged();
@@ -443,6 +462,10 @@ void ChatModel::initialize(const QVariantMap &chatInformation)
     qDeleteAll(messages);
     this->chatInformation = chatInformation;
     this->chatId = chatId;
+    // Set by ForumTopicsPage, which also puts the topic's unread count, read positions,
+    // draft and notification settings in place of the chat's own ones
+    this->forumTopicId = chatInformation.value(FORUM_TOPIC_ID).toInt();
+    forumTopicRefreshTimer.stop();
     this->messages.clear();
     this->messageIndexMap.clear();
     this->albumMessageMap.clear();
@@ -450,7 +473,31 @@ void ChatModel::initialize(const QVariantMap &chatInformation)
     endResetModel();
     emit chatIdChanged();
     emit smallPhotoChanged();
-    tdLibWrapper->getChatHistory(chatId, this->chatInformation.value(LAST_READ_INBOX_MESSAGE_ID).toLongLong());
+    requestHistory(this->chatInformation.value(LAST_READ_INBOX_MESSAGE_ID).toLongLong());
+}
+
+void ChatModel::requestHistory(qlonglong fromMessageId, int offset)
+{
+    if (forumTopicId) {
+        tdLibWrapper->getForumTopicHistory(chatId, forumTopicId, fromMessageId, offset);
+    } else {
+        tdLibWrapper->getChatHistory(chatId, fromMessageId, offset);
+    }
+}
+
+bool ChatModel::isInOpenedTopic(const QVariantMap &message) const
+{
+    if (!forumTopicId) {
+        return true;
+    }
+    const QVariantMap topic(message.value(TOPIC_ID).toMap());
+    // Whatever isn't in a topic is part of "General"
+    return (topic.contains(FORUM_TOPIC_ID) ? topic.value(FORUM_TOPIC_ID).toInt() : GENERAL_FORUM_TOPIC_ID) == forumTopicId;
+}
+
+bool ChatModel::isShowingChat(qlonglong chatId, const QVariantMap &message) const
+{
+    return this->chatId == chatId && (message.isEmpty() || isInOpenedTopic(message));
 }
 
 void ChatModel::triggerLoadHistoryForMessage(qlonglong messageId)
@@ -458,7 +505,7 @@ void ChatModel::triggerLoadHistoryForMessage(qlonglong messageId)
     if (!this->inIncrementalUpdate && !messages.isEmpty()) {
         LOG("Trigger loading message with id..." << messageId);
         this->inIncrementalUpdate = true;
-        this->tdLibWrapper->getChatHistory(chatId, messageId);
+        this->requestHistory(messageId);
     }
 }
 
@@ -472,7 +519,7 @@ void ChatModel::triggerLoadMoreHistory()
         } else {
             LOG("Trigger loading older history...");
             this->inIncrementalUpdate = true;
-            this->tdLibWrapper->getChatHistory(chatId, messages.first()->messageId);
+            this->requestHistory(messages.first()->messageId);
         }
     }
 }
@@ -482,7 +529,7 @@ void ChatModel::triggerLoadMoreFuture()
     if (!this->inIncrementalUpdate && !messages.isEmpty() && !searchModeActive) {
         LOG("Trigger loading newer future...");
         this->inIncrementalUpdate = true;
-        this->tdLibWrapper->getChatHistory(chatId, messages.last()->messageId, -49);
+        this->requestHistory(messages.last()->messageId, -49);
     }
 }
 
@@ -555,7 +602,7 @@ void ChatModel::setSearchQuery(const QString newSearchQuery)
         if (this->searchModeActive) {
             this->tdLibWrapper->searchChatMessages(this->chatId, this->searchQuery);
         } else {
-            this->tdLibWrapper->getChatHistory(chatId, this->chatInformation.value(LAST_READ_INBOX_MESSAGE_ID).toLongLong());
+            this->requestHistory(this->chatInformation.value(LAST_READ_INBOX_MESSAGE_ID).toLongLong());
         }
     }
 }
@@ -595,7 +642,7 @@ void ChatModel::handleMessagesReceived(const QVariantList &messages, int totalCo
             while (messagesIterator.hasNext()) {
                 const QVariantMap messageData = messagesIterator.next().toMap();
                 const qlonglong messageId = messageData.value(ID).toLongLong();
-                if (messageId && messageData.value(CHAT_ID).toLongLong() == chatId && !messageIndexMap.contains(messageId)) {
+                if (messageId && messageData.value(CHAT_ID).toLongLong() == chatId && isInOpenedTopic(messageData) && !messageIndexMap.contains(messageId)) {
                     LOG("New message will be added:" << messageId);
                     MessageData* message = new MessageData(messageData, messageId);
                     messagesToBeAdded.append(message);
@@ -616,7 +663,7 @@ void ChatModel::handleMessagesReceived(const QVariantList &messages, int totalCo
                 if (this->searchModeActive) {
                     this->tdLibWrapper->searchChatMessages(chatId, searchQuery, messagesToBeAdded.first()->messageId);
                 } else {
-                    this->tdLibWrapper->getChatHistory(chatId, messagesToBeAdded.first()->messageId, 0);
+                    this->requestHistory(messagesToBeAdded.first()->messageId, 0);
                 }
             } else {
                 LOG("Messages loaded, notifying chat UI...");
@@ -644,24 +691,34 @@ void ChatModel::handleMessagesReceived(const QVariantList &messages, int totalCo
 void ChatModel::handleSponsoredMessageReceived(qlonglong chatId, const QVariantMap &sponsoredMessage)
 {
     LOG("Handling sponsored message" << chatId);
-    QList<MessageData*> messagesToBeAdded;
+    if (chatId != this->chatId) {
+        // The user has moved on to another chat in the meantime
+        return;
+    }
     const qlonglong messageId = sponsoredMessage.value(MESSAGE_ID).toLongLong();
     if (messageId && !messageIndexMap.contains(messageId)) {
         LOG("New sponsored message will be added:" << messageId);
+        QList<MessageData*> messagesToBeAdded;
         messagesToBeAdded.append(new MessageData(sponsoredMessage, messageId));
+        appendMessages(messagesToBeAdded);
     }
-    appendMessages(messagesToBeAdded);
 }
 
 void ChatModel::handleNewMessageReceived(qlonglong chatId, const QVariantMap &message)
 {
     const qlonglong messageId = message.value(ID).toLongLong();
-    if (chatId == this->chatId && !messageIndexMap.contains(messageId)) {
+    if (chatId == this->chatId && isInOpenedTopic(message) && !messageIndexMap.contains(messageId)) {
         if (!message.value(SCHEDULING_STATE).toMap().isEmpty()) {
             // A scheduled message is announced like a new one, but only joins the chat once it
             // is actually sent - TDLib then deletes this copy and adds the real message
             LOG("Ignoring scheduled message" << messageId);
             return;
+        }
+        if (forumTopicId && !message.value("is_outgoing").toBool()) {
+            // For topics, TDLib doesn't announce a new unread count
+            const int unreadCount = chatInformation.value(UNREAD_COUNT).toInt() + 1;
+            chatInformation.insert(UNREAD_COUNT, unreadCount);
+            emit unreadCountUpdated(unreadCount, chatInformation.value(LAST_READ_INBOX_MESSAGE_ID).toString());
         }
         if (this->isMostRecentMessageLoaded() && !this->searchModeActive) {
             LOG("New message received for this chat");
@@ -690,7 +747,7 @@ void ChatModel::handleMessageReceived(qlonglong chatId, qlonglong messageId, con
 
 void ChatModel::handleChatReadInboxUpdated(const QString &id, const QString &lastReadInboxMessageId, int unreadCount)
 {
-    if (id.toLongLong() == chatId) {
+    if (id.toLongLong() == chatId && !forumTopicId) {
         LOG("Updating chat unread count, unread messages" << unreadCount << ", last read message ID:" << lastReadInboxMessageId);
         this->chatInformation.insert("unread_count", unreadCount);
         this->chatInformation.insert(LAST_READ_INBOX_MESSAGE_ID, lastReadInboxMessageId);
@@ -700,7 +757,7 @@ void ChatModel::handleChatReadInboxUpdated(const QString &id, const QString &las
 
 void ChatModel::handleChatReadOutboxUpdated(const QString &id, const QString &lastReadOutboxMessageId)
 {
-    if (id.toLongLong() == chatId) {
+    if (id.toLongLong() == chatId && !forumTopicId) {
         this->chatInformation.insert(LAST_READ_OUTBOX_MESSAGE_ID, lastReadOutboxMessageId);
         int sentIndex = calculateLastReadSentMessageId();
         LOG("Updating sent message ID, new index" << sentIndex);
@@ -717,15 +774,25 @@ void ChatModel::handleMessageSendSucceeded(qlonglong messageId, qlonglong oldMes
         const int pos = messageIndexMap.take(oldMessageId);
         MessageData* oldMessage = messages.at(pos);
         MessageData* newMessage = new MessageData(message, messageId);
+        // Keep the album state of the pending message until the album is rebuilt below,
+        // otherwise every photo of a just-sent album pops up as a separate (empty) bubble
+        newMessage->albumEntryFilter = oldMessage->albumEntryFilter;
+        newMessage->albumMessageIds = oldMessage->albumMessageIds;
+        const qlonglong oldAlbumId = oldMessage->messageData.value(MEDIA_ALBUM_ID).toLongLong();
         messages.replace(pos, newMessage);
         messageIndexMap.remove(oldMessageId);
         messageIndexMap.insert(messageId, pos);
-        // TODO when we support sending album messages, handle ID change in albumMessageMap
         const QVector<int> changedRoles(newMessage->diff(oldMessage));
         delete oldMessage;
         LOG("Message was replaced at index" << pos);
         const QModelIndex messageIndex(index(pos));
         emit dataChanged(messageIndex, messageIndex, changedRoles);
+        // The album now knows the message by its new ID (and TDLib may also have
+        // given it the server's album ID), so drop the old ID and regroup
+        setMessagesAlbum(newMessage);
+        if (oldAlbumId != 0) {
+            updateAlbumMessages(oldAlbumId, true);
+        }
         emit lastReadSentMessageUpdated(calculateLastReadSentMessageId());
         tdLibWrapper->viewMessage(this->chatId, messageId, false);
     }
@@ -733,8 +800,8 @@ void ChatModel::handleMessageSendSucceeded(qlonglong messageId, qlonglong oldMes
 
 void ChatModel::handleChatNotificationSettingsUpdated(const QString &id, const QVariantMap &chatNotificationSettings)
 {
-    if (id.toLongLong() == chatId) {
-        this->chatInformation.insert("notification_settings", chatNotificationSettings);
+    if (id.toLongLong() == chatId && !forumTopicId) {
+        this->chatInformation.insert(NOTIFICATION_SETTINGS, chatNotificationSettings);
         LOG("Notification settings updated");
         emit notificationSettingsUpdated();
     }
@@ -753,6 +820,11 @@ void ChatModel::handleChatPinnedMessageUpdated(qlonglong id, qlonglong pinnedMes
 {
     if (id == chatId) {
         LOG("Pinned message updated" << chatId);
+        if (forumTopicId) {
+            // It may have been pinned in another topic, so look up this topic's own ones
+            tdLibWrapper->getChatPinnedMessages(chatId);
+            return;
+        }
         chatInformation.insert(PINNED_MESSAGE_ID, pinnedMessageId);
         emit pinnedMessageChanged();
     }
@@ -809,38 +881,88 @@ void ChatModel::handleMessagesDeleted(qlonglong chatId, const QList<qlonglong> &
 {
     LOG("Messages were deleted in a chat" << chatId);
     if (chatId == this->chatId) {
-        const int count = messageIds.size();
-        LOG(count << "messages in this chat were deleted...");
+        LOG(messageIds.size() << "messages in this chat were deleted...");
 
-        int firstPosition = count, lastPosition = count;
-        for (int i = (count - 1); i > -1; i--) {
+        // The message ids don't have to be sorted, and we may not know all of them
+        QList<int> positions;
+        for (int i = 0; i < messageIds.size(); i++) {
             const int position = messageIndexMap.value(messageIds.at(i), -1);
             if (position >= 0) {
-                // We found at least one message in our list that needs to be deleted
-                if (lastPosition == count) {
-                    lastPosition = position;
-                }
-                if (firstPosition == count) {
-                    firstPosition = position;
-                }
-                if (position < (firstPosition - 1)) {
-                    // Some gap in between, can remove previous range and reset positions
-                    removeRange(firstPosition, lastPosition);
-                    firstPosition = lastPosition = position;
-                } else {
-                    // No gap in between, extend the range and continue loop
-                    firstPosition = position;
-                }
+                positions.append(position);
             }
         }
-        // After all elements have been processed, there may be one last range to remove
-        // But only if we found at least one item to remove
-        if (firstPosition != count && lastPosition != count) {
-            removeRange(firstPosition, lastPosition);
+        std::sort(positions.begin(), positions.end());
+        positions.erase(std::unique(positions.begin(), positions.end()), positions.end());
+
+        // Remove contiguous ranges from the end, so that the remaining positions stay valid
+        int last = positions.size() - 1;
+        while (last >= 0) {
+            int first = last;
+            while (first > 0 && positions.at(first - 1) == positions.at(first) - 1) {
+                first--;
+            }
+            removeRange(positions.at(first), positions.at(last));
+            last = first - 1;
         }
     }
 }
 
+
+void ChatModel::handleForumTopicUpdated(qlonglong chatId, int topicId, const QVariantMap &update)
+{
+    if (!forumTopicId || chatId != this->chatId || topicId != forumTopicId) {
+        return;
+    }
+    const qlonglong lastReadInboxMessageId = update.value(LAST_READ_INBOX_MESSAGE_ID).toLongLong();
+    if (lastReadInboxMessageId > chatInformation.value(LAST_READ_INBOX_MESSAGE_ID).toLongLong()) {
+        chatInformation.insert(LAST_READ_INBOX_MESSAGE_ID, lastReadInboxMessageId);
+        emit unreadCountUpdated(chatInformation.value(UNREAD_COUNT).toInt(), QString::number(lastReadInboxMessageId));
+        // The update doesn't contain the unread count, it has to be asked for. Not each
+        // time though, as this happens all the time while scrolling through messages.
+        forumTopicRefreshTimer.start();
+    }
+    const qlonglong lastReadOutboxMessageId = update.value(LAST_READ_OUTBOX_MESSAGE_ID).toLongLong();
+    if (lastReadOutboxMessageId > chatInformation.value(LAST_READ_OUTBOX_MESSAGE_ID).toLongLong()) {
+        chatInformation.insert(LAST_READ_OUTBOX_MESSAGE_ID, lastReadOutboxMessageId);
+        emit lastReadSentMessageUpdated(calculateLastReadSentMessageId());
+    }
+    const QVariantMap notificationSettings(update.value(NOTIFICATION_SETTINGS).toMap());
+    if (!notificationSettings.isEmpty() && notificationSettings != chatInformation.value(NOTIFICATION_SETTINGS).toMap()) {
+        chatInformation.insert(NOTIFICATION_SETTINGS, notificationSettings);
+        emit notificationSettingsUpdated();
+    }
+}
+
+void ChatModel::handleForumTopicReceived(qlonglong chatId, const QVariantMap &topic)
+{
+    if (!forumTopicId || chatId != this->chatId || topic.value("info").toMap().value(FORUM_TOPIC_ID).toInt() != forumTopicId) {
+        return;
+    }
+    const qlonglong lastReadInboxMessageId = qMax(topic.value(LAST_READ_INBOX_MESSAGE_ID).toLongLong(),
+        chatInformation.value(LAST_READ_INBOX_MESSAGE_ID).toLongLong());
+    const qlonglong lastMessageId = topic.value("last_message").toMap().value(ID).toLongLong();
+    // The server may have answered before it noticed that we have read everything
+    const int unreadCount = (lastMessageId && lastMessageId <= lastReadInboxMessageId) ? 0 : topic.value(UNREAD_COUNT).toInt();
+    LOG("Updating topic unread count" << forumTopicId << unreadCount << lastReadInboxMessageId);
+    chatInformation.insert(LAST_READ_INBOX_MESSAGE_ID, lastReadInboxMessageId);
+    chatInformation.insert(UNREAD_COUNT, unreadCount);
+    emit unreadCountUpdated(unreadCount, QString::number(lastReadInboxMessageId));
+}
+
+void ChatModel::handleForumTopicInfoUpdated(qlonglong chatId, const QVariantMap &topicInfo)
+{
+    if (forumTopicId && chatId == this->chatId && topicInfo.value(FORUM_TOPIC_ID).toInt() == forumTopicId) {
+        chatInformation.insert("forum_topic_info", topicInfo);
+        emit forumTopicInfoChanged(topicInfo);
+    }
+}
+
+void ChatModel::refreshForumTopic()
+{
+    if (forumTopicId) {
+        tdLibWrapper->getForumTopic(chatId, forumTopicId);
+    }
+}
 
 void ChatModel::removeRange(int firstDeleted, int lastDeleted)
 {
@@ -954,6 +1076,7 @@ void ChatModel::updateAlbumMessages(qlonglong albumId, bool checkDeleted)
         count = messageIds.size();
         if(count == 0) {
             albumMessageMap.remove(albumId);
+            return;
         } else {
             for (int i = 0; i < count; i++) {
                 const int position = messageIndexMap.value(messageIds.at(i).toLongLong(), -1);
@@ -1050,7 +1173,7 @@ int ChatModel::calculateLastKnownMessageId()
     LOG("calculateLastKnownMessageId");
     const qlonglong lastKnownMessageId = this->chatInformation.value(LAST_READ_INBOX_MESSAGE_ID).toLongLong();
     LOG("lastKnownMessageId" << lastKnownMessageId);
-    const int myUserId = tdLibWrapper->getUserInformation().value(ID).toInt();
+    const qlonglong myUserId = tdLibWrapper->getUserInformation().value(ID).toLongLong();
     qlonglong lastOwnMessageId = 0;
     for (int i = (messages.size() - 1); i >= 0; i--) {
         MessageData *currentMessage = messages.at(i);

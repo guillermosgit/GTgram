@@ -22,6 +22,7 @@ import "./messageContent"
 import "../js/functions.js" as Functions
 import "../js/twemoji.js" as Emoji
 import "../js/debug.js" as Debug
+import "."
 
 Flickable {
     id: stickerSetOverlayFlickable
@@ -93,7 +94,7 @@ Flickable {
 
                 width: parent.width - installSetButton.width - closeSetButton.width
                 text: stickerSet.title
-                font.pixelSize: Theme.fontSizeExtraLarge
+                font.pixelSize: TextSize.extraLarge
                 font.weight: Font.ExtraBold
                 maximumLineCount: 1
                 truncationMode: TruncationMode.Fade
@@ -157,7 +158,7 @@ Flickable {
                 }
 
                 Label {
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: TextSize.small
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     text: Emoji.emojify(modelData.emoji, font.pixelSize)

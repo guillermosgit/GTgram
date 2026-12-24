@@ -21,6 +21,7 @@ import Sailfish.Silica 1.0
 import "./messageContent"
 import "../js/twemoji.js" as Emoji
 import "../js/functions.js" as Functions
+import "../js/translation.js" as Translation
 import "../js/debug.js" as Debug
 import "."
 
@@ -40,10 +41,18 @@ ListItem {
     readonly property var userInformation: tdLibWrapper.getUserInformation(myMessage.sender_id.user_id)
     property QtObject precalculatedValues: ListView.view.precalculatedValues
     readonly property bool iris: IrisTheme.active
-    readonly property string textFontFamily: iris ? IrisTheme.fontFamily : Theme.fontFamily
-    readonly property color textColor: iris ? IrisTheme.ink : (isOwnMessage ? Theme.highlightColor : Theme.primaryColor)
-    readonly property color metaColor: iris ? IrisTheme.inkSecondary : (isOwnMessage ? Theme.secondaryHighlightColor : Theme.secondaryColor)
-    readonly property int textAlign: isOwnMessage ? Text.AlignRight : Text.AlignLeft
+    readonly property bool android: AndroidTheme.active
+    // In the Android look bubbles are only as wide as their text, unless there is more in them
+    readonly property bool androidCompact: android && !hasContentComponent && myMessage['@type'] !== "sponsoredMessage"
+        && !messageInReplyToLoader.active && !forwardedInformationLoader.active && !replyMarkupLoader.active && !translationInfoLoader.active
+        && !myMessage.via_bot_user_id && !Functions.getLinkPreview(myMessage.content)
+    // The time of a short message goes right behind its text
+    readonly property bool androidInlineTime: androidCompact && !interactionLoader.active && !/<br|\n/i.test(messageText.text)
+        && messageText.implicitWidth + Theme.paddingLarge + messageDateText.implicitWidth <= precalculatedValues.textColumnWidth
+    readonly property string textFontFamily: android ? AndroidTheme.fontFamily : iris ? IrisTheme.fontFamily : Theme.fontFamily
+    readonly property color textColor: android ? AndroidTheme.ink : iris ? IrisTheme.ink : (isOwnMessage ? Theme.highlightColor : Theme.primaryColor)
+    readonly property color metaColor: android ? (!messageBackground.visible ? AndroidTheme.ink : isOwnMessage ? AndroidTheme.bubbleOwnMeta : AndroidTheme.bubbleOtherMeta) : iris ? IrisTheme.inkSecondary : (isOwnMessage ? Theme.secondaryHighlightColor : Theme.secondaryColor)
+    readonly property int textAlign: isOwnMessage && !android ? Text.AlignRight : Text.AlignLeft
     readonly property Page page: precalculatedValues.page
     readonly property bool isSelected: messageListItem.precalculatedValues.pageIsSelecting && page.selectedMessages.some(function(existingMessage) {
         return existingMessage.id === messageId
@@ -60,12 +69,20 @@ ListItem {
     property bool additionalOptionsOpened
     property bool wasNavigatedTo: false
 
+    readonly property QtObject translator: page.messageTranslator
+    // The translation shown instead of the message's own text, as TDLib formattedText
+    property var translatedText: null
+    property bool isTranslating: false
+    readonly property bool canTranslateMessage: translator.canTranslate(myMessage)
+    readonly property string translateActionText: translatedText ? qsTr("Show Original") : qsTr("Translate")
+
     readonly property var additionalItemsModel: (extraContentLoader.item && ("extraContextMenuItems" in extraContentLoader.item)) ?
         extraContentLoader.item.extraContextMenuItems : 0
     readonly property int numberOfExtraOptionsOtherThanDeleteMessage:
         (showCopyMessageToClipboardMenuItem ? 0 : 1) +
         (showForwardMessageMenuItem ? 0 : 1) +
         (showForwardMessageSilentlyMenuItem ? 0 : 1) +
+        (canTranslateMessage && !showTranslateMessageMenuItem ? 1 : 0) +
         (page.canPinMessages() ? 1 : 0) +
         (additionalItemsModel ? additionalItemsModel.length : 0)
     readonly property bool deleteMessageIsOnlyExtraOption: canDeleteMessage && !numberOfExtraOptionsOtherThanDeleteMessage
@@ -76,6 +93,8 @@ ListItem {
     readonly property bool showCopyMessageToClipboardMenuItem: (baseContextMenuItemCount + 1) <= maxContextMenuItemCount
     readonly property bool showForwardMessageMenuItem: (baseContextMenuItemCount + 2) <= maxContextMenuItemCount
     readonly property bool showForwardMessageSilentlyMenuItem: (baseContextMenuItemCount + 3) <= maxContextMenuItemCount
+    // On top of the others, so that it doesn't push "Forward Message" out of the menu
+    readonly property bool showTranslateMessageMenuItem: page.isPortrait
     // And don't count "More Options..." for "Delete Message" if "Delete Message" is the only extra option
     readonly property bool haveSpaceForDeleteMessageMenuItem: (baseContextMenuItemCount + 4 - (deleteMessageIsOnlyExtraOption ? 1 : 0)) <= maxContextMenuItemCount
     property var chatReactions
@@ -98,7 +117,28 @@ ListItem {
     }
 
     function copyMessageToClipboard() {
-        Clipboard.text = Functions.getMessageText(myMessage, true, userInformation.id, true)
+        var transcript = Translation.getTranscript(myMessage)
+        Clipboard.text = transcript ? transcript
+                                    : Functions.getMessageText(getDisplayedMessage(), true, userInformation.id, true)
+    }
+
+    // The message as it is shown: with its translation, if there is one
+    function getDisplayedMessage() {
+        return translatedText ? Translation.withTranslatedText(myMessage, translatedText) : myMessage
+    }
+
+    function toggleTranslation() {
+        translator.toggleTranslation(myMessage)
+    }
+
+    function refreshTranslation() {
+        translator.translateIfNeeded(myMessage)
+        isTranslating = translator.isTranslating(myMessage)
+        var newTranslatedText = translator.getShownTranslation(myMessage)
+        if (translatedText !== newTranslatedText) {
+            translatedText = newTranslatedText
+            refreshMessageText()
+        }
     }
 
     function openContextMenu() {
@@ -118,7 +158,11 @@ ListItem {
         }
         for (var i = 0; i < reactions.length; i++) {
             var reaction = reactions[i]
-            var reactionText = reaction.reaction ? reaction.reaction : (reaction.type && reaction.type.emoji) ? reaction.type.emoji : ""
+            var reactionText = Functions.getReactionKey(reaction)
+            var customEmojiId = Functions.getCustomEmojiId(reactionText);
+            if (customEmojiId) {
+                reactionText = Functions.getCustomEmojiImage(customEmojiId);
+            }
             if (reactionText) {
                 interactionText += ( "&nbsp;" + Emoji.emojify(reactionText, size) );
                 if (!chatPage.isPrivateChat) {
@@ -131,10 +175,17 @@ ListItem {
         return interactionText;
     }
 
+    // Bindings that depend on this get evaluated again when spoilers
+    // are revealed or custom emoji were loaded
+    property int textRevision: 0
+    function refreshMessageText() {
+        textRevision++;
+    }
+
     function openReactions() {
         if (messageListItem.chatReactions) {
             Debug.log("Using chat reactions")
-            messageListItem.messageReactions = chatReactions
+            messageListItem.messageReactions = Functions.addCustomReactions(chatReactions, reactions)
             showItemCompletelyTimer.requestedIndex = index;
             showItemCompletelyTimer.start();
         } else {
@@ -231,6 +282,16 @@ ListItem {
         }
     }
 
+    Connections {
+        target: messageListItem.translator
+        onTranslationChanged: {
+            // No id: the translations of all messages may have changed
+            if (!changedMessageId || changedMessageId === String(messageListItem.messageId)) {
+                messageListItem.refreshTranslation()
+            }
+        }
+    }
+
     MessagePropertiesLoader {
         id: messagePropertiesLoader
         chatId: messageListItem.chatId
@@ -269,6 +330,11 @@ ListItem {
                     text: qsTr("Copy")
                 }
                 MenuItem {
+                    visible: canTranslateMessage && showTranslateMessageMenuItem
+                    onClicked: toggleTranslation()
+                    text: translateActionText
+                }
+                MenuItem {
                     visible: showForwardMessageMenuItem && canForwardMessage
                     onClicked: forwardMessage()
                     text: qsTr("Forward Message")
@@ -293,6 +359,7 @@ ListItem {
                         messageOptionsDrawer.additionalItemsModel = additionalItemsModel
                         messageOptionsDrawer.messageProperties = messageListItem.messageProperties
                         messageOptionsDrawer.showCopyMessageToClipboardMenuItem = !showCopyMessageToClipboardMenuItem
+                        messageOptionsDrawer.showTranslateMessageMenuItem = canTranslateMessage && !showTranslateMessageMenuItem
                         messageOptionsDrawer.showForwardMessageMenuItem = !showForwardMessageMenuItem
                         messageOptionsDrawer.showForwardMessageSilentlyMenuItem = !showForwardMessageSilentlyMenuItem
                         messageOptionsDrawer.showDeleteMessageMenuItem = canDeleteMessage && !haveSpaceForDeleteMessageMenuItem
@@ -341,7 +408,7 @@ ListItem {
             if (messageListItem.messageId === messageId &&
                     pageStack.currentPage === chatPage) {
                 Debug.log("Available reactions for this message: " + reactions);
-                messageListItem.messageReactions = reactions;
+                messageListItem.messageReactions = Functions.addCustomReactions(reactions, messageListItem.reactions);
                 showItemCompletelyTimer.requestedIndex = messageIndex;
                 showItemCompletelyTimer.start();
             } else {
@@ -350,6 +417,16 @@ ListItem {
         }
         onReactionsUpdated: {
             chatReactions = tdLibWrapper.getChatReactions(page.chatInformation.id);
+        }
+    }
+
+    Connections {
+        target: customEmojiManager
+        onEmojiLoaded: {
+            if (Functions.hasCustomEmoji(myMessage.content.text) || Functions.hasCustomEmoji(myMessage.content.caption)
+                    || reactions.some(function(reaction) { return !!Functions.getCustomEmojiId(Functions.getReactionKey(reaction)); })) {
+                refreshMessageText();
+            }
         }
     }
 
@@ -400,6 +477,7 @@ ListItem {
 
     Component.onCompleted: {
         delegateComponentLoadingTimer.start();
+        refreshTranslation();
         if (myMessage.reply_to_message_id) {
             tdLibWrapper.getMessage(myMessage.reply_in_chat_id ? myMessage.reply_in_chat_id : page.chatInformation.id,
                 myMessage.reply_to_message_id)
@@ -409,7 +487,9 @@ ListItem {
     onMyMessageChanged: {
         Debug.log("[ChatModel] This message was updated, index", messageIndex, ", updating content...");
         messageDateText.text = getMessageStatusText(myMessage, messageIndex, chatView.lastReadSentIndex, messageDateText.useElapsed);
-        messageText.text = Emoji.emojify(Functions.getMessageText(myMessage, false, page.myUserId, false), Theme.fontSizeSmall);
+        // An edited message no longer matches its translation
+        refreshTranslation();
+        refreshMessageText();
         if (webPagePreviewLoader.item) {
             webPagePreviewLoader.item.webPageData = Functions.getLinkPreview(myMessage.content);
         }
@@ -430,9 +510,7 @@ ListItem {
                                 messageListItem: messageListItem
                             })
             } else {
-                if (Functions.getLinkPreview(myMessage.content)) { // only in messageText
-                    webPagePreviewLoader.active = true;
-                }
+                webPagePreviewLoader.requested = true;
             }
         }
     }
@@ -448,7 +526,7 @@ ListItem {
 
         Loader {
             id: profileThumbnailLoader
-            active: precalculatedValues.showUserInfo
+            active: precalculatedValues.showUserInfo && !(messageListItem.android && messageListItem.isOwnMessage)
             asynchronous: true
             width: precalculatedValues.profileThumbnailDimensions
             height: width
@@ -484,21 +562,36 @@ ListItem {
 
                 anchors {
                     left: parent.left
-                    leftMargin: messageListItem.isOwnMessage ? precalculatedValues.pageMarginDouble : 0
+                    leftMargin: messageListItem.isOwnMessage ? (messageListItem.android ? parent.width - messageBackground.width : precalculatedValues.pageMarginDouble) : 0
                     verticalCenter: parent.verticalCenter
                 }
                 height: messageTextColumn.height + precalculatedValues.paddingMediumDouble
-                width: precalculatedValues.backgroundWidth
+                width: messageListItem.androidCompact ? messageTextColumn.width + Theme.horizontalPageMargin : precalculatedValues.backgroundWidth
                 property bool isUnread: messageIndex > chatModel.getLastReadMessageIndex() && myMessage['@type'] !== "sponsoredMessage"
-                color: messageListItem.iris ? (messageListItem.isOwnMessage ? IrisTheme.bubbleOwn : IrisTheme.bubbleOther)
+                color: messageListItem.android ? (messageListItem.isOwnMessage ? AndroidTheme.bubbleOwn : AndroidTheme.bubbleOther)
+                       : messageListItem.iris ? (messageListItem.isOwnMessage ? IrisTheme.bubbleOwn : IrisTheme.bubbleOther)
                        : (Theme.colorScheme === Theme.LightOnDark ? (isUnread ? Theme.secondaryHighlightColor : Theme.secondaryColor) : (isUnread ? Theme.backgroundGlowColor : Theme.overlayBackgroundColor))
-                radius: messageListItem.iris ? IrisTheme.radiusBubble : parent.width / 50
-                opacity: messageListItem.iris ? 1.0 : (isUnread ? 0.5 : 0.2)
+                radius: messageListItem.android ? AndroidTheme.radiusBubble : messageListItem.iris ? IrisTheme.radiusBubble : parent.width / 50
+                opacity: messageListItem.android || messageListItem.iris ? 1.0 : (isUnread ? 0.5 : 0.2)
                 border.width: messageListItem.iris ? IrisTheme.borderWidth : 0
                 border.color: messageListItem.iris ? (isUnread ? IrisTheme.attention : (messageListItem.isOwnMessage ? IrisTheme.accentBorder : IrisTheme.glassBorder)) : "transparent"
                 visible: appSettings.showStickersAsImages || (myMessage.content['@type'] !== "messageSticker" && myMessage.content['@type'] !== "messageAnimatedEmoji")
                 Behavior on color { ColorAnimation { duration: 200 } }
                 Behavior on opacity { FadeAnimation {} }
+
+                Rectangle {
+                    // The corner next to the sender isn't rounded
+                    visible: messageListItem.android
+                    anchors {
+                        bottom: parent.bottom
+                        left: messageListItem.isOwnMessage ? undefined : parent.left
+                        right: messageListItem.isOwnMessage ? parent.right : undefined
+                    }
+                    width: parent.radius
+                    height: width
+                    radius: Math.round(width / 5)
+                    color: parent.color
+                }
             }
 
             Column {
@@ -506,7 +599,11 @@ ListItem {
 
                 spacing: Theme.paddingSmall
 
-                width: precalculatedValues.textColumnWidth
+                width: messageListItem.androidCompact ? Math.min(precalculatedValues.textColumnWidth, Math.ceil(Math.max(
+                           messageText.implicitWidth + (messageListItem.androidInlineTime ? Theme.paddingLarge + messageDateText.implicitWidth : 0),
+                           messageDateText.implicitWidth,
+                           userText.visible ? userText.implicitWidth : 0,
+                           interactionLoader.item ? interactionLoader.item.implicitWidth : 0))) : precalculatedValues.textColumnWidth
                 anchors.centerIn: messageBackground
 
 
@@ -521,15 +618,15 @@ ListItem {
                                           : ( messageListItem.isAnonymous
                                                 ? page.chatInformation.title
                                                 : Functions.getUserName(messageListItem.userInformation) ), font.pixelSize)
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     font.weight: Font.ExtraBold
                     font.family: messageListItem.textFontFamily
-                    color: messageListItem.iris ? IrisTheme.accent : messageListItem.textColor
+                    color: messageListItem.android ? AndroidTheme.nameColor(text) : messageListItem.iris ? IrisTheme.accent : messageListItem.textColor
                     maximumLineCount: 1
                     truncationMode: TruncationMode.Fade
                     textFormat: Text.StyledText
                     horizontalAlignment: messageListItem.textAlign
-                    visible: precalculatedValues.showUserInfo || myMessage['@type'] === "sponsoredMessage"
+                    visible: (precalculatedValues.showUserInfo && !(messageListItem.android && messageListItem.isOwnMessage)) || myMessage['@type'] === "sponsoredMessage"
                     MouseArea {
                         anchors.fill: parent
                         enabled: !(messageListItem.precalculatedValues.pageIsSelecting || messageListItem.isAnonymous)
@@ -560,6 +657,7 @@ ListItem {
                                 myUserId: page.myUserId
                                 layer.enabled: messageInReplyToMouseArea.pressed && !messageListItem.highlighted && !messageListItem.menuOpen
                                 layer.effect: PressEffect { source: messageInReplyToRow }
+                                quote: myMessage.reply_to ? myMessage.reply_to.quote : null
                                 inReplyToMessage: messageInReplyToLoader.inReplyToMessage
                                 inReplyToMessageDeleted: messageInReplyToLoader.inReplyToMessageDeleted
                             }
@@ -606,13 +704,17 @@ ListItem {
                                 if (originType === "messageOriginChannel" || originType === "messageForwardOriginChannel") {
                                     var otherChatInformation = tdLibWrapper.getChat(myMessage.forward_info.origin.chat_id);
                                     forwardedThumbnail.photoData = (typeof otherChatInformation.photo !== "undefined") ? otherChatInformation.photo.small : {};
-                                    forwardedChannelText.text = Emoji.emojify(otherChatInformation.title, Theme.fontSizeExtraSmall);
+                                    forwardedChannelText.text = Emoji.emojify(otherChatInformation.title, TextSize.extraSmall);
                                 } else if (originType === "messageOriginUser" || originType === "messageForwardOriginUser") {
                                     var otherUserInformation = tdLibWrapper.getUserInformation(myMessage.forward_info.origin.sender_user_id);
                                     forwardedThumbnail.photoData = (typeof otherUserInformation.profile_photo !== "undefined") ? otherUserInformation.profile_photo.small : {};
-                                    forwardedChannelText.text = Emoji.emojify(Functions.getUserName(otherUserInformation), Theme.fontSizeExtraSmall);
+                                    forwardedChannelText.text = Emoji.emojify(Functions.getUserName(otherUserInformation), TextSize.extraSmall);
+                                } else if (originType === "messageOriginChat" || originType === "messageForwardOriginChat") {
+                                    var senderChatInformation = tdLibWrapper.getChat(myMessage.forward_info.origin.sender_chat_id);
+                                    forwardedThumbnail.photoData = (typeof senderChatInformation.photo !== "undefined") ? senderChatInformation.photo.small : {};
+                                    forwardedChannelText.text = Emoji.emojify(senderChatInformation.title || "", TextSize.extraSmall);
                                 } else {
-                                    forwardedChannelText.text = Emoji.emojify(myMessage.forward_info.origin.sender_name, Theme.fontSizeExtraSmall);
+                                    forwardedChannelText.text = Emoji.emojify(myMessage.forward_info.origin.sender_name, TextSize.extraSmall);
                                     forwardedThumbnail.photoData = {};
                                 }
                             }
@@ -628,17 +730,19 @@ ListItem {
                                 spacing: Theme.paddingSmall
                                 width: parent.width - forwardedThumbnail.width - Theme.paddingSmall
                                 Label {
-                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                    font.pixelSize: TextSize.extraSmall
                                     width: parent.width
-                                    font.italic: true
+                                    font.italic: !messageListItem.android
+                                    font.family: messageListItem.textFontFamily
                                     truncationMode: TruncationMode.Fade
                                     textFormat: Text.StyledText
                                     text: qsTr("Forwarded Message")
                                 }
                                 Label {
                                     id: forwardedChannelText
-                                    font.pixelSize: Theme.fontSizeExtraSmall
-                                    color: Theme.primaryColor
+                                    font.pixelSize: TextSize.extraSmall
+                                    font.family: messageListItem.textFontFamily
+                                    color: messageListItem.android ? AndroidTheme.accent : Theme.primaryColor
                                     width: parent.width
                                     font.bold: true
                                     truncationMode: TruncationMode.Fade
@@ -653,21 +757,50 @@ ListItem {
                 Text {
                     id: messageText
                     width: parent.width
-                    text: Emoji.emojify(Functions.getMessageText(myMessage, false, page.myUserId, false), Theme.fontSizeMedium)
-                    font.pixelSize: Theme.fontSizeSmall
+                    text: (messageListItem.textRevision, Emoji.emojify(Functions.getMessageText(getDisplayedMessage(), false, page.myUserId, false), TextSize.medium))
+                    font.pixelSize: TextSize.small
                     font.family: messageListItem.textFontFamily
                     color: messageListItem.textColor
                     wrapMode: Text.Wrap
                     textFormat: Text.StyledText
                     onLinkActivated: {
+                        if (link === Functions.SPOILER_LINK) {
+                            Functions.revealSpoilers(myMessage);
+                            refreshMessageText();
+                            return;
+                        }
                         var chatCommand = Functions.handleLink(link);
                         if(chatCommand) {
                             tdLibWrapper.sendTextMessage(chatInformation.id, chatCommand);
                         }
                     }
                     horizontalAlignment: messageListItem.textAlign
-                    linkColor: messageListItem.iris ? IrisTheme.accent : Theme.highlightColor
+                    linkColor: messageListItem.android ? (messageListItem.isOwnMessage && AndroidTheme.dark ? AndroidTheme.bubbleOwnMeta : AndroidTheme.accent) : messageListItem.iris ? IrisTheme.accent : Theme.highlightColor
                     visible: (text !== "")
+                }
+
+                Loader {
+                    id: translationInfoLoader
+                    // With the whole chat being translated this would be below every message
+                    active: messageListItem.isTranslating || (!!messageListItem.translatedText && !messageListItem.translator.translateAll)
+                    visible: active
+                    width: parent.width
+                    sourceComponent: Component {
+                        Label {
+                            width: parent.width
+                            font.pixelSize: TextSize.tiny
+                            font.family: messageListItem.textFontFamily
+                            color: messageListItem.metaColor
+                            horizontalAlignment: messageListItem.textAlign
+                            truncationMode: TruncationMode.Fade
+                            text: messageListItem.isTranslating ? qsTr("Translating...") : qsTr("Translated - tap to show the original")
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: !messageListItem.isTranslating && !messageListItem.precalculatedValues.pageIsSelecting
+                                onClicked: messageListItem.toggleTranslation()
+                            }
+                        }
+                    }
                 }
 
                 Loader {
@@ -687,7 +820,10 @@ ListItem {
 
                 Loader {
                     id: webPagePreviewLoader
-                    active: false
+                    // The link preview may only arrive with an update of the message,
+                    // e.g. once a message sent with a link got through
+                    property bool requested: false
+                    active: requested && !!Functions.getLinkPreview(myMessage.content) // only in messageText
                     asynchronous: true
                     width: parent.width * getContentWidthMultiplier()
                     height: (status === Loader.Ready) ? item.implicitHeight : Functions.getLinkPreview(myMessage.content) ? precalculatedValues.webPagePreviewHeight : 0
@@ -717,6 +853,24 @@ ListItem {
                 }
 
                 Loader {
+                    id: speechTranscriptLoader
+                    active: !!Translation.getSpeechNote(myMessage) && !page.isSecretChat
+                    visible: active && !!item && item.available
+                    width: parent.width
+                    sourceComponent: Component {
+                        SpeechTranscript {
+                            message: messageListItem.myMessage
+                            tapEnabled: !messageListItem.precalculatedValues.pageIsSelecting
+                            textColor: messageListItem.textColor
+                            metaColor: messageListItem.metaColor
+                            actionColor: messageListItem.android ? AndroidTheme.accent : messageListItem.iris ? IrisTheme.accent : Theme.highlightColor
+                            fontFamily: messageListItem.textFontFamily
+                            textAlign: messageListItem.textAlign
+                        }
+                    }
+                }
+
+                Loader {
                     id: replyMarkupLoader
                     width: parent.width
                     height: active ? (myMessage.reply_markup.rows.length * (Theme.itemSizeSmall + Theme.paddingSmall) - Theme.paddingSmall) : 0
@@ -741,13 +895,18 @@ ListItem {
                     property bool useElapsed: true
 
                     id: messageDateText
-                    font.pixelSize: Theme.fontSizeTiny
+                    // Almost without a height, the time overlaps the end of the line above.
+                    // A column doesn't position items that have no height at all.
+                    height: messageListItem.androidInlineTime ? 1 : implicitHeight
+                    verticalAlignment: messageListItem.androidInlineTime ? Text.AlignBottom : Text.AlignTop
+                    font.pixelSize: TextSize.tiny
                     font.family: messageListItem.textFontFamily
                     color: messageListItem.metaColor
-                    horizontalAlignment: messageListItem.textAlign
+                    horizontalAlignment: messageListItem.android ? Text.AlignRight : messageListItem.textAlign
                     text: getMessageStatusText(myMessage, messageIndex, chatView.lastReadSentIndex, messageDateText.useElapsed)
                     MouseArea {
                         anchors.fill: parent
+                        anchors.topMargin: messageListItem.androidInlineTime ? -parent.implicitHeight : 0
                         enabled: !messageListItem.precalculatedValues.pageIsSelecting
                         onClicked: {
                             messageDateText.useElapsed = !messageDateText.useElapsed;
@@ -761,12 +920,12 @@ ListItem {
                     width: parent.width
                     asynchronous: true
                     active: ( chatPage.isChannel && messageViewCount > 0 ) || reactions.length > 0
-                    height: ( ( chatPage.isChannel && messageViewCount > 0 ) || reactions.length > 0 ) ? ( Theme.fontSizeExtraSmall + Theme.paddingSmall ) : 0
+                    height: ( ( chatPage.isChannel && messageViewCount > 0 ) || reactions.length > 0 ) ? ( TextSize.extraSmall + Theme.paddingSmall ) : 0
                     sourceComponent: Component {
                         Label {
-                            text: getInteractionText(messageViewCount, reactions, font.pixelSize, Theme.highlightColor)
+                            text: (messageListItem.textRevision, getInteractionText(messageViewCount, reactions, font.pixelSize, Theme.highlightColor))
                             width: parent.width
-                            font.pixelSize: Theme.fontSizeTiny
+                            font.pixelSize: TextSize.tiny
                             font.family: messageListItem.textFontFamily
                             color: messageListItem.metaColor
                             horizontalAlignment: messageListItem.textAlign
@@ -842,9 +1001,11 @@ ListItem {
 
                             Image {
                                 id: emojiPicture
-                                source: Emoji.getEmojiPath(modelData)
-                                width: status === Image.Ready ? Theme.fontSizeExtraLarge : 0
-                                height: Theme.fontSizeExtraLarge
+                                readonly property string customEmojiId: Functions.getCustomEmojiId(modelData)
+                                source: customEmojiId ? (messageListItem.textRevision, customEmojiManager.getSource(customEmojiId, Theme.primaryColor)) : Emoji.getEmojiPath(modelData)
+                                fillMode: Image.PreserveAspectFit
+                                width: status === Image.Ready ? TextSize.extraLarge : 0
+                                height: TextSize.extraLarge
                             }
 
                         }
@@ -854,7 +1015,7 @@ ListItem {
                             onClicked: {
                                 for (var i = 0; i < reactions.length; i++) {
                                     var reaction = reactions[i]
-                                    var reactionText = reaction.reaction ? reaction.reaction : (reaction.type && reaction.type.emoji) ? reaction.type.emoji : ""
+                                    var reactionText = Functions.getReactionKey(reaction)
                                     if (reactionText === modelData) {
                                         if (reaction.is_chosen) {
                                             // Reaction is already selected

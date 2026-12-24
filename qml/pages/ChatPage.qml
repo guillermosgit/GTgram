@@ -26,11 +26,12 @@ import "../components"
 import "../js/debug.js" as Debug
 import "../js/twemoji.js" as Emoji
 import "../js/functions.js" as Functions
+import "../js/translation.js" as Translation
 
 Page {
     id: chatPage
     allowedOrientations: Orientation.All
-    backNavigation: !stickerPickerLoader.active && !gifPickerLoader.active
+    backNavigation: !stickerPickerLoader.active && !gifPickerLoader.active && !emojiPickerLoader.active
 
     property bool loading: true;
     property bool isInitialized: false;
@@ -39,7 +40,7 @@ Page {
     // via "Next unread chat") must not be taken for ours: they would mark this page
     // as initialized, so chatModel.initialize() was skipped and it stayed loading.
     property bool modelInitialized: false;
-    readonly property int myUserId: tdLibWrapper.getUserInformation().id;
+    readonly property double myUserId: tdLibWrapper.getUserInformation().id;
     property var chatInformation;
     property var secretChatDetails;
     property alias chatPicture: chatPictureThumbnail.photoData
@@ -59,11 +60,36 @@ Page {
     property bool iterativeInitialization: false;
     property var messageToShow;
     property string messageIdToShow;
+    property string loadedDraftText;
+    property string loadedDraftReplyToMessageId: "0";
     property string messageIdToScrollTo;
+    // Search in chat: the matching message ids, newest first, and which one is shown
+    property var inChatSearchMatches: []
+    property int inChatSearchIndex: -1
+    property int inChatSearchTotal: 0
+    property int inChatSearchRequestId: 0
+    property bool inChatSearchLoading: false
+    property bool inChatSearchWantsOlder: false
+    property string inChatSearchQuery: ""
     // Set by ChatSelectionPage when this page was pushed for the
     // "shareResources" flow (see harbour-gtgram.qml's Sailfish.Share
     // integration) - consumed once on the first PageStatus.Active below.
     property var pendingSharedResources: [];
+    // Only set if this page shows a single topic of a group, see ForumTopicsPage
+    readonly property int forumTopicId: chatInformation.forum_topic_id || 0
+    property var forumTopicInfo: chatInformation.forum_topic_info
+    // Topics can follow the notification setting of their group
+    property int groupMuteFor: 0
+    readonly property bool isMuted: (forumTopicId > 0 && chatInformation.notification_settings.use_default_mute_for
+                                     ? groupMuteFor : chatInformation.notification_settings.mute_for) > 0
+    readonly property bool canWriteInTopic: {
+        if (!forumTopicInfo || !forumTopicInfo.is_closed) {
+            return true;
+        }
+        var status = chatGroupInformation ? chatGroupInformation.status : null;
+        return !!forumTopicInfo.is_outgoing || (!!status && (status["@type"] === "chatMemberStatusCreator"
+                || (status["@type"] === "chatMemberStatusAdministrator" && !!status.rights && status.rights.can_manage_topics)));
+    }
     readonly property bool userIsMember: ((isPrivateChat || isSecretChat) && chatInformation["@type"]) || // should be optimized
                                 (isBasicGroup || isSuperGroup) && (
                                     (chatGroupInformation.status["@type"] === "chatMemberStatusMember")
@@ -76,7 +102,7 @@ Page {
     // so the selection toolbar collects them per selected message, keyed by message id.
     property var selectedMessageProperties: ({})
     readonly property bool isSelecting: selectedMessages.length > 0
-    readonly property bool canSendMessages: hasSendPrivilege("can_send_basic_messages")
+    readonly property bool canSendMessages: canWriteInTopic && hasSendPrivilege("can_send_basic_messages")
     property bool doSendBotStartMessage
     property string sendBotStartMessageParameter
     property var availableReactions
@@ -88,10 +114,17 @@ Page {
             && partner.type["@type"] === "userTypeRegular"
             && (partner.status["@type"] === "userStatusOnline" || partner.status["@type"] === "userStatusOffline");
     }
+    // Everything sent to this chat arrives without a notification sound
+    property bool silentByDefault: false
     readonly property bool showScheduledMessagesMenuItem: scheduledMessagesCount > 0
     // With "send by Enter" the send button, and so its long-press, isn't there
     readonly property bool showSendOptionsMenuItems: appSettings.sendByEnter && newMessageColumn.isNeeded
                                                      && newMessageColumn.editMessageId === "0" && newMessageTextField.text.length > 0
+    // Reading a whole chat translated is part of Telegram Premium, except in channels that have it turned on for everybody
+    readonly property bool canTranslateChat: !isSecretChat && (!!tdLibWrapper.userInformation.is_premium
+                                                               || (isChannel && !!chatGroupInformation && !!chatGroupInformation.has_automatic_translation))
+    property bool translateChat: false
+    property alias messageTranslator: chatMessageTranslator
     signal resetElements()
     signal elementSelected(int elementIndex)
     signal navigatedTo(int targetIndex)
@@ -165,7 +198,10 @@ Page {
         if (chatPage.isSelecting) {
             return
         }
-        if (chatOnlineMemberCount > 0) {
+        if (forumTopicId > 0) {
+            chatStatusText.text = Emoji.emojify(Functions.enhanceHtmlEntities(chatInformation.title), chatStatusText.font.pixelSize)
+                    + (forumTopicInfo && forumTopicInfo.is_closed ? " - " + qsTr("topic closed") : "");
+        } else if (chatOnlineMemberCount > 0) {
             chatStatusText.text = qsTr("%1, %2", "combination of '[x members], [y online]', which are separate translations")
                 .arg(qsTr("%1 members", "", chatGroupInformation.member_count)
                     .arg(Functions.getShortenedCount(chatGroupInformation.member_count)))
@@ -183,8 +219,10 @@ Page {
 
     function initializePage() {
         Debug.log("[ChatPage] Initializing chat page...");
+        tdLibWrapper.setOpenedForumTopic(chatInformation.id, forumTopicId);
         chatView.currentIndex = -1;
         chatView.lastReadSentIndex = -1;
+        silentByDefault = tdLibWrapper.isChatSilentByDefault(chatInformation.id);
         var chatType = chatInformation.type['@type'];
         isPrivateChat = chatType === "chatTypePrivate";
         isSecretChat = chatType === "chatTypeSecret";
@@ -214,11 +252,25 @@ Page {
             tdLibWrapper.getRecentStickers();
             stickerManager.setNeedsReload(false);
         }
-        tdLibWrapper.getChatPinnedMessage(chatInformation.id);
+        if (forumTopicId > 0) {
+            // The chat's pinned message can be one of another topic
+            tdLibWrapper.getChatPinnedMessages(chatInformation.id);
+        } else {
+            tdLibWrapper.getChatPinnedMessage(chatInformation.id);
+        }
         tdLibWrapper.toggleChatIsMarkedAsUnread(chatInformation.id, false);
         availableReactions = tdLibWrapper.getChatReactions(chatInformation.id);
+        translateChat = appSettings.isChatTranslated(chatInformation.id);
         if (!isSecretChat && canSendMessages) {
             tdLibWrapper.getChatScheduledMessages(chatInformation.id);
+        }
+    }
+
+    function toggleTranslateChat() {
+        translateChat = !translateChat;
+        appSettings.setChatTranslated(chatInformation.id, translateChat);
+        if (translateChat) {
+            appNotification.show(qsTr("Translating messages to %1").arg(Translation.getLanguageName(chatMessageTranslator.targetLanguage)));
         }
     }
 
@@ -233,6 +285,19 @@ Page {
             return qsTr("Sponsored Message");
         }
 
+        if (AndroidTheme.active) {
+            var messageDate = useElapsed ? AndroidTheme.formatMessageDate(message.date) : Functions.getDateTimeTranslated(message.date);
+            if (message.edit_date > 0) {
+                messageDate = qsTr("edited") + " " + messageDate;
+            }
+            if (chatPage.myUserId !== message.sender_id.user_id) {
+                return messageDate;
+            }
+            return messageDate + "&nbsp;" + AndroidTheme.statusImage(listItemIndex <= lastReadSentIndex ? "✅"
+                : !message.sending_state ? "☑️"
+                : message.sending_state['@type'] === "messageSendingStatePending" ? "🕙" : "❌", TextSize.tiny);
+        }
+
         if (message.edit_date > 0) {
             messageStatusSuffix += " - " + qsTr("edited");
         }
@@ -241,18 +306,18 @@ Page {
             messageStatusSuffix += "&nbsp;&nbsp;"
             if (listItemIndex <= lastReadSentIndex) {
                 // Read by other party
-                messageStatusSuffix += Emoji.emojify("✅", Theme.fontSizeTiny);
+                messageStatusSuffix += Emoji.emojify("✅", TextSize.tiny);
             } else {
                 // Not yet read by other party
                 if (message.sending_state) {
                     if (message.sending_state['@type'] === "messageSendingStatePending") {
-                        messageStatusSuffix += Emoji.emojify("🕙", Theme.fontSizeTiny);
+                        messageStatusSuffix += Emoji.emojify("🕙", TextSize.tiny);
                     } else {
                         // Sending failed...
-                        messageStatusSuffix += Emoji.emojify("❌", Theme.fontSizeTiny);
+                        messageStatusSuffix += Emoji.emojify("❌", TextSize.tiny);
                     }
                 } else {
-                    messageStatusSuffix += Emoji.emojify("☑️", Theme.fontSizeTiny);
+                    messageStatusSuffix += Emoji.emojify("☑️", TextSize.tiny);
                 }
             }
         }
@@ -267,6 +332,7 @@ Page {
         attachmentPreviewRow.voiceNoteDurationSeconds = 0;
         attachmentPreviewRow.isLocation = false;
         attachmentPreviewRow.fileProperties = null;
+        attachmentPreviewRow.files = [];
         attachmentPreviewRow.locationData = null;
         attachmentPreviewRow.attachmentDescription = "";
         gtgramUtils.stopGeoLocationUpdates();
@@ -307,41 +373,53 @@ Page {
         return /\.(mp4|m4v|mov|mkv|webm|avi|3gp|mpeg|mpg)$/i.test(filePath);
     }
 
+    function getSharedFileType(filePath) {
+        return isSharedPicture(filePath) ? "photo" : isSharedVideo(filePath) ? "video" : "document";
+    }
+
     // Pre-fills the attachment preview (the same one the photo/video/document
     // pickers use) rather than sending immediately, so the user can add a
     // caption or back out - matches how attaching a file already works.
-    function prepareSharedAttachment(filePath) {
-        var normalizedPath = normalizeSharedFilePath(filePath);
-        if (normalizedPath === "") {
-            return false;
+    function prepareSharedAttachments(filePaths) {
+        var files = [];
+        for (var i = 0; i < filePaths.length; i += 1) {
+            var normalizedPath = normalizeSharedFilePath(filePaths[i]);
+            if (normalizedPath !== "") {
+                files.push({ type: getSharedFileType(normalizedPath), filePath: normalizedPath });
+            }
+        }
+        if (files.length === 0) {
+            return;
+        }
+        // The preview shows a thumbnail, so prefer a photo or video for it
+        var previewFile = files[0];
+        for (var j = 0; j < files.length; j += 1) {
+            if (files[j].type !== "document") {
+                previewFile = files[j];
+                break;
+            }
         }
         clearAttachmentPreviewRow();
         attachmentPreviewRow.fileProperties = {
-            filePath: normalizedPath,
-            fileName: getSharedFileName(normalizedPath),
+            filePath: previewFile.filePath,
+            fileName: getSharedFileName(previewFile.filePath),
             mimeType: "",
-            url: "file://" + encodeURI(normalizedPath)
+            url: "file://" + encodeURI(previewFile.filePath)
         };
-        if (isSharedPicture(normalizedPath)) {
-            attachmentPreviewRow.isPicture = true;
-        } else if (isSharedVideo(normalizedPath)) {
-            attachmentPreviewRow.isVideo = true;
-        } else {
-            attachmentPreviewRow.isDocument = true;
-        }
-        return true;
+        attachmentPreviewRow.files = files;
+        attachmentPreviewRow.isPicture = previewFile.type === "photo";
+        attachmentPreviewRow.isVideo = previewFile.type === "video";
+        attachmentPreviewRow.isDocument = previewFile.type === "document";
     }
 
-    // Only the first shared file is prepared as an attachment (GTgram's
-    // composer, like Telegram's own, sends one attachment at a time); any
-    // shared text is dropped straight into the message field.
+    // Shared files are prepared as attachments, shared text is dropped
+    // straight into the message field.
     function handleSharedResources(resources) {
         if (!resources || resources.length === 0) {
             return;
         }
         var sharedTextParts = [];
-        var sharedFilePath = "";
-        var extraFilesCount = 0;
+        var sharedFilePaths = [];
         for (var i = 0; i < resources.length; i += 1) {
             var resource = resources[i];
             if (!resource || !resource.type) {
@@ -352,25 +430,14 @@ Page {
                 if (textData !== "") {
                     sharedTextParts.push(textData);
                 }
-            } else if (resource.type === "file") {
-                var currentPath = resource.filePath ? resource.filePath.toString() : "";
-                if (currentPath !== "") {
-                    if (sharedFilePath === "") {
-                        sharedFilePath = currentPath;
-                    } else {
-                        extraFilesCount += 1;
-                    }
-                }
+            } else if (resource.type === "file" && resource.filePath) {
+                sharedFilePaths.push(resource.filePath);
             }
         }
         if (sharedTextParts.length > 0) {
             setMessageText(sharedTextParts.join("\n"), false);
         }
-        if (sharedFilePath !== "") {
-            if (prepareSharedAttachment(sharedFilePath) && extraFilesCount > 0) {
-                appNotification.show(qsTr("Only the first shared file has been prepared."));
-            }
-        }
+        prepareSharedAttachments(sharedFilePaths);
         controlSendButton();
     }
 
@@ -390,16 +457,21 @@ Page {
     function sendMessage(sendOptions) {
         var options = sendOptions || ({});
         if (newMessageColumn.editMessageId !== "0") {
-            tdLibWrapper.editMessageText(chatInformation.id, newMessageColumn.editMessageId, newMessageTextField.text);
+            if (newMessageColumn.editMessageIsCaption) {
+                tdLibWrapper.editMessageCaption(chatInformation.id, newMessageColumn.editMessageId, newMessageTextField.text,
+                                                newMessageColumn.editMessageCaptionAboveMedia);
+            } else {
+                tdLibWrapper.editMessageText(chatInformation.id, newMessageColumn.editMessageId, newMessageTextField.text);
+            }
         } else {
             if (attachmentPreviewRow.visible) {
-                if (attachmentPreviewRow.isPicture) {
+                if (attachmentPreviewRow.hasSeveralFiles) {
+                    tdLibWrapper.sendFiles(chatInformation.id, attachmentPreviewRow.files, newMessageTextField.text, newMessageColumn.replyToMessageId, options);
+                } else if (attachmentPreviewRow.isPicture) {
                     tdLibWrapper.sendPhotoMessage(chatInformation.id, attachmentPreviewRow.fileProperties.filePath, newMessageTextField.text, newMessageColumn.replyToMessageId, options);
-                }
-                if (attachmentPreviewRow.isVideo) {
+                } else if (attachmentPreviewRow.isVideo) {
                     tdLibWrapper.sendVideoMessage(chatInformation.id, attachmentPreviewRow.fileProperties.filePath, newMessageTextField.text, newMessageColumn.replyToMessageId, options);
-                }
-                if (attachmentPreviewRow.isDocument) {
+                } else if (attachmentPreviewRow.isDocument) {
                     tdLibWrapper.sendDocumentMessage(chatInformation.id, attachmentPreviewRow.fileProperties.filePath, newMessageTextField.text, newMessageColumn.replyToMessageId, options);
                 }
                 if (attachmentPreviewRow.isVoiceNote) {
@@ -422,6 +494,15 @@ Page {
         newMessageColumn.editMessageId = "0";
         gtgramUtils.stopGeoLocationUpdates();
         sendOptionsColumn.open = false;
+        emojiPickerLoader.active = false;
+    }
+
+    // Puts an emoji from the emoji picker at the cursor of the message field
+    function insertEmoji(emoji) {
+        var text = newMessageTextField.text;
+        var position = Math.max(0, Math.min(newMessageTextField.cursorPosition, text.length));
+        newMessageTextField.text = text.substring(0, position) + emoji + text.substring(position);
+        newMessageTextField.cursorPosition = position + emoji.length;
     }
 
     function sendMessageWithOptions(sendOptions) {
@@ -445,7 +526,7 @@ Page {
 
     function sendMessageWhenOnline() {
         sendMessageWithOptions({ "whenOnline": true });
-        appNotification.show(qsTr("Message will be sent when %1 is online").arg(Emoji.emojify(Functions.getUserName(chatPartnerInformation), Theme.fontSizeSmall)));
+        appNotification.show(qsTr("Message will be sent when %1 is online").arg(Emoji.emojify(Functions.getUserName(chatPartnerInformation), TextSize.small)));
         scheduledMessagesCountTimer.restart();
     }
 
@@ -573,6 +654,50 @@ Page {
         chatPage.focus = true;
     }
 
+    function readAllChatMentionsAndReactions() {
+        tdLibWrapper.readAllChatMentions(chatInformation.id);
+        tdLibWrapper.readAllChatReactions(chatInformation.id);
+    }
+
+    function startInChatSearch(query) {
+        chatPage.inChatSearchRequestId++;
+        chatPage.inChatSearchMatches = [];
+        chatPage.inChatSearchIndex = -1;
+        chatPage.inChatSearchTotal = 0;
+        chatPage.inChatSearchWantsOlder = false;
+        chatPage.inChatSearchQuery = query;
+        if (query === "") {
+            chatPage.inChatSearchLoading = false;
+            return;
+        }
+        chatPage.inChatSearchLoading = true;
+        tdLibWrapper.searchChatMessageIds(chatInformation.id, query, chatPage.inChatSearchRequestId, 0);
+    }
+
+    function goToInChatSearchMatch(matchIndex) {
+        chatPage.inChatSearchIndex = matchIndex;
+        showMessage(chatPage.inChatSearchMatches[matchIndex], true);
+    }
+
+    // "Previous" is the older match (further up in the chat)
+    function goToOlderInChatSearchMatch() {
+        if (chatPage.inChatSearchIndex + 1 < chatPage.inChatSearchMatches.length) {
+            goToInChatSearchMatch(chatPage.inChatSearchIndex + 1);
+        } else if (chatPage.inChatSearchMatches.length < chatPage.inChatSearchTotal && !chatPage.inChatSearchLoading) {
+            // Matches come in pages; fetch the next older page and jump once it is here
+            chatPage.inChatSearchLoading = true;
+            chatPage.inChatSearchWantsOlder = true;
+            tdLibWrapper.searchChatMessageIds(chatInformation.id, chatPage.inChatSearchQuery, chatPage.inChatSearchRequestId,
+                                              chatPage.inChatSearchMatches[chatPage.inChatSearchMatches.length - 1]);
+        }
+    }
+
+    function goToNewerInChatSearchMatch() {
+        if (chatPage.inChatSearchIndex > 0) {
+            goToInChatSearchMatch(chatPage.inChatSearchIndex - 1);
+        }
+    }
+
     function showMessage(messageId, initialRun) {
         // Means we tapped a quoted message and had to load it.
         if(initialRun) {
@@ -608,10 +733,11 @@ Page {
         }
         // Walk the chat list onwards from the current chat and wrap around. This is
         // the full list, not the overview's filtered view, so it also finds unread
-        // chats outside the category currently selected there.
+        // chats outside the category currently selected there. Archived chats don't
+        // count, like in the overview.
         for (i = 1; i <= chatCount; i++) {
             var chat = chatListModel.get((currentIndex + i) % chatCount);
-            if (String(chat.chat_id) !== currentChatId
+            if (String(chat.chat_id) !== currentChatId && !chat.is_archived
                     && (chat.unread_count > 0 || chat.is_marked_as_unread)) {
                 return chat;
             }
@@ -627,9 +753,14 @@ Page {
         }
         // Replace rather than push, so going back still leads to the overview page
         // instead of walking back through every chat visited this way.
-        pageStack.replace(Qt.resolvedUrl("../pages/ChatPage.qml"), {
-            "chatInformation": nextChat.display
-        });
+        var nextPage = Qt.resolvedUrl("../pages/" + Functions.getChatPage(nextChat.display));
+        var nextPageProperties = { "chatInformation": nextChat.display };
+        if (forumTopicId > 0) {
+            // The list of topics below has to go as well
+            pageStack.replaceAbove(pageStack.find( function(page){ return(page._depth === 0)} ), nextPage, nextPageProperties);
+        } else {
+            pageStack.replace(nextPage, nextPageProperties);
+        }
     }
 
     // The chat the "next unread chat" banner at the bottom points to, or null
@@ -637,18 +768,48 @@ Page {
     // end of a fully read chat: scanning the chat list is not cheap.
     property var nextUnreadChatForBanner: null
     // The banner goes away on its own after a few seconds; it is offered again
-    // once the user has scrolled away from the end and back.
+    // the next time the user scrolls to (or pulls at) the end.
     property bool nextUnreadBannerDismissed: false
     function refreshNextUnreadBanner() {
-        if (!chatView.atYEnd) {
+        var nextChat = null;
+        if (chatPage.status === PageStatus.Active && !chatPage.loading && chatView.nearEnd) {
+            if (chatInformation.unread_count > 0) {
+                chatPage.readUpToEnd();
+            } else {
+                nextChat = chatPage.findNextUnreadChat();
+            }
+        }
+        if (!nextChat) {
             chatPage.nextUnreadBannerDismissed = false;
         }
-        if (chatPage.status === PageStatus.Active && !chatPage.loading && chatInformation.unread_count === 0
-                && chatView.atYEnd) {
-            chatPage.nextUnreadChatForBanner = chatPage.findNextUnreadChat();
-        } else {
-            chatPage.nextUnreadChatForBanner = null;
+        chatPage.nextUnreadChatForBanner = nextChat;
+    }
+
+    // Number of messages in the view when newer ones were last requested from here,
+    // so that a chat which has no newer ones isn't asked again and again
+    property int newerRequestedAtCount: -1
+    // The user sits at the end, yet the chat still counts as unread: the last message
+    // wasn't reported as read, or newer messages aren't loaded yet. Catch up on both
+    // instead of waiting for the user to scroll away and back.
+    function readUpToEnd() {
+        if (!chatPage.isInitialized || Qt.application.state !== Qt.ApplicationActive) {
+            return;
         }
+        chatView.handleScrollPositionChanged();
+        if (!chatView.inCooldown && chatPage.newerRequestedAtCount !== chatView.count) {
+            chatPage.newerRequestedAtCount = chatView.count;
+            chatView.inCooldown = true;
+            chatModel.triggerLoadMoreFuture();
+        }
+    }
+
+    onLoadingChanged: nextUnreadRefreshTimer.start()
+
+    Timer {
+        // Collects the changes while the view is still moving or being laid out
+        id: nextUnreadRefreshTimer
+        interval: 200
+        onTriggered: chatPage.refreshNextUnreadBanner()
     }
 
     Timer {
@@ -657,6 +818,14 @@ Page {
         repeat: true
         running: chatPage.status === PageStatus.Active
         onTriggered: chatPage.refreshNextUnreadBanner()
+    }
+
+    MessageTranslator {
+        id: chatMessageTranslator
+        chatId: chatPage.chatInformation.id
+        enabled: !chatPage.isSecretChat
+        translateAll: chatPage.canTranslateChat && chatPage.translateChat
+        targetLanguage: Translation.getTargetLanguage(appSettings.translationLanguage, Qt.locale().name)
     }
 
     Timer {
@@ -679,7 +848,7 @@ Page {
                 forwardMessagesTimer.start()
             } else {
                 var forwardedToSecretChat = chatInformation.type["@type"] === "chatTypeSecret";
-                tdLibWrapper.forwardMessages(chatInformation.id, fromChatId, messageIds, forwardedToSecretChat, false, silently);
+                tdLibWrapper.forwardMessages(chatInformation.id, fromChatId, messageIds, forwardedToSecretChat, false, silently, chatPage.forumTopicId);
             }
         }
     }
@@ -691,8 +860,24 @@ Page {
         repeat: false
         onTriggered: {
             Debug.log("Searching for '" + searchInChatField.text + "'");
-            chatModel.setSearchQuery(searchInChatField.text);
+            startInChatSearch(searchInChatField.text);
         }
+    }
+
+    ChatActivity {
+        id: chatActivity
+        chatId: chatInformation.id
+        forumTopicId: chatPage.forumTopicId
+        showSender: !chatPage.isPrivateChat && !chatPage.isSecretChat
+        pixelSize: chatPage.isPortrait ? TextSize.extraSmall : TextSize.tiny
+    }
+
+    TypingNotifier {
+        chatId: chatInformation.id
+        textField: newMessageTextField
+        active: chatPage.status === PageStatus.Active && Qt.application.state === Qt.ApplicationActive
+                && chatPage.canSendMessages && !chatPage.isChannel && !chatPage.isDeletedUser
+                && newMessageColumn.editMessageId === "0" && !inlineQuery.userNameIsValid
     }
 
     Component.onCompleted: {
@@ -700,25 +885,32 @@ Page {
     }
 
     Component.onDestruction: {
-        if (chatPage.canSendMessages && !chatPage.isDeletedUser) {
-            tdLibWrapper.setChatDraftMessage(chatInformation.id, 0, newMessageColumn.replyToMessageId, newMessageTextField.text,
-                newMessageInReplyToRow.inReplyToMessage ? newMessageInReplyToRow.inReplyToMessage.id : 0);
+        // Leave an unchanged draft alone, it may contain things that we can't show (e.g. a voice note)
+        if (chatPage.canSendMessages && !chatPage.isDeletedUser && newMessageColumn.editMessageId === "0" &&
+                (newMessageTextField.text !== chatPage.loadedDraftText || newMessageColumn.replyToMessageId !== chatPage.loadedDraftReplyToMessageId)) {
+            tdLibWrapper.setChatDraftMessage(chatInformation.id, forumTopicId, newMessageColumn.replyToMessageId, newMessageTextField.text);
         }
         gtgramUtils.stopGeoLocationUpdates();
+        tdLibWrapper.unsetOpenedForumTopic(chatInformation.id, forumTopicId);
         tdLibWrapper.closeChat(chatInformation.id);
     }
 
     onStatusChanged: {
         switch(status) {
         case PageStatus.Activating:
+            tdLibWrapper.setOpenedForumTopic(chatInformation.id, forumTopicId);
             tdLibWrapper.openChat(chatInformation.id);
             if(!chatPage.isInitialized) {
-                if(chatInformation.draft_message) {
-                    if(chatInformation.draft_message && chatInformation.draft_message.input_message_text) {
-                        newMessageTextField.text = chatInformation.draft_message.input_message_text.text.text;
-                        if(chatInformation.draft_message.reply_to_message_id) {
-                            tdLibWrapper.getMessage(chatInformation.id, chatInformation.draft_message.reply_to_message_id);
-                        }
+                var draftMessage = chatInformation.draft_message;
+                // TDLib renamed "input_message_text" to "content"
+                var draftContent = draftMessage ? (draftMessage.content || draftMessage.input_message_text) : null;
+                if(draftContent && draftContent.text) {
+                    chatPage.loadedDraftText = draftContent.text.text;
+                    newMessageTextField.text = draftContent.text.text;
+                    var draftReplyToMessageId = draftMessage.reply_to_message_id || (draftMessage.reply_to ? draftMessage.reply_to.message_id : 0);
+                    if(draftReplyToMessageId) {
+                        chatPage.loadedDraftReplyToMessageId = draftReplyToMessageId.toString();
+                        tdLibWrapper.getMessage(chatInformation.id, draftReplyToMessageId);
                     }
                 }
             }
@@ -731,7 +923,7 @@ Page {
                 chatModel.initialize(chatInformation);
                 chatPage.modelInitialized = true;
 
-                pageStack.pushAttached(Qt.resolvedUrl("ChatInformationPage.qml"), { "chatInformation" : chatInformation, "privateChatUserInformation": chatPartnerInformation, "groupInformation": chatGroupInformation, "chatOnlineMemberCount": chatOnlineMemberCount});
+                pageStack.pushAttached(Qt.resolvedUrl("ChatInformationPage.qml"), { "chatInformation" : forumTopicId > 0 ? tdLibWrapper.getChat(chatInformation.id) : chatInformation, "privateChatUserInformation": chatPartnerInformation, "groupInformation": chatGroupInformation, "chatOnlineMemberCount": chatOnlineMemberCount});
 
                 if(doSendBotStartMessage) {
                     tdLibWrapper.sendBotStartMessage(chatInformation.id, chatInformation.id, sendBotStartMessageParameter, "")
@@ -762,10 +954,42 @@ Page {
                 chatPage.scheduledMessagesCount = messages.length;
             }
         }
+        onChatSearchResultsReceived: {
+            if (String(chatId) !== String(chatPage.chatInformation.id) || requestId !== chatPage.inChatSearchRequestId) {
+                // An answer for an older query, or another chat
+                return;
+            }
+            chatPage.inChatSearchLoading = false;
+            var wantsOlder = chatPage.inChatSearchWantsOlder;
+            chatPage.inChatSearchWantsOlder = false;
+            var newMatches = [];
+            for (var i = 0; i < messageIds.length; i++) {
+                if (chatPage.inChatSearchMatches.indexOf(messageIds[i]) === -1) {
+                    newMatches.push(messageIds[i]);
+                }
+            }
+            chatPage.inChatSearchMatches = chatPage.inChatSearchMatches.concat(newMatches);
+            // TDLib's total can be an estimate: stop asking for more once a page comes back empty
+            chatPage.inChatSearchTotal = newMatches.length === 0 ? chatPage.inChatSearchMatches.length
+                                                                 : Math.max(totalCount, chatPage.inChatSearchMatches.length);
+            if (chatPage.inChatSearchIndex === -1 && chatPage.inChatSearchMatches.length > 0) {
+                goToInChatSearchMatch(0);
+            } else if (wantsOlder && newMatches.length > 0) {
+                goToInChatSearchMatch(chatPage.inChatSearchIndex + 1);
+            }
+        }
         onPinnedMessagesReceived: {
             if (String(chatId) === String(chatPage.chatInformation.id)) {
                 Debug.log("[ChatPage] Received", messages.length, "pinned message(s)");
                 pinnedMessageItem.pinnedMessagesList = messages;
+                if (chatPage.forumTopicId > 0) {
+                    pinnedMessageItem.pinnedMessage = messages.length > 0 ? messages[0] : undefined;
+                }
+            }
+        }
+        onChatSilentByDefaultUpdated: {
+            if (String(chatId) === String(chatPage.chatInformation.id)) {
+                chatPage.silentByDefault = silent;
             }
         }
         onChatHasScheduledMessagesUpdated: {
@@ -823,11 +1047,11 @@ Page {
             Functions.handleErrorMessage(code, message);
         }
         onReceivedMessage: {
-            if (message.is_pinned) {
+            if (message.is_pinned && chatPage.forumTopicId === 0) {
                 Debug.log("[ChatPage] Received pinned message");
                 pinnedMessageItem.pinnedMessage = message;
             }
-            if (chatInformation.draft_message && messageId === chatInformation.draft_message.reply_to_message_id) {
+            if (!newMessageInReplyToRow.inReplyToMessage && chatPage.loadedDraftReplyToMessageId === String(messageId)) {
                 newMessageInReplyToRow.inReplyToMessage = message;
             }
             Debug.log("Received message ID: " + messageId + ", message ID to show: " + chatPage.messageIdToShow)
@@ -854,7 +1078,7 @@ Page {
         }
         onCallbackQueryAnswer: {
             if(text.length > 0) { // ignore bool "alert", just show as notification:
-                appNotification.show(Emoji.emojify(text, Theme.fontSizeSmall));
+                appNotification.show(Emoji.emojify(text, TextSize.small));
             }
             if(url.length > 0) {
                 Functions.handleLink(url);
@@ -875,6 +1099,13 @@ Page {
         }
         onReactionsUpdated: {
             availableReactions = tdLibWrapper.getChatReactions(chatInformation.id);
+        }
+        onChatUnreadReactionCountUpdated: {
+            if (chatId.toString() === chatInformation.id.toString() && unreadReactionCount > 0
+                    && chatPage.isInitialized && chatPage.status === PageStatus.Active) {
+                Debug.log("[ChatPage] Reactions received while the chat is open, reading them...");
+                tdLibWrapper.readAllChatReactions(chatInformation.id);
+            }
         }
     }
 
@@ -901,7 +1132,7 @@ Page {
             chatView.lastReadSentIndex = lastReadSentIndex;
             chatView.scrollToIndex(proxyIndex);
             chatPage.loading = false;
-            if (chatOverviewItem.visible && proxyIndex >= (chatView.count - 10)) {
+            if (proxyIndex >= (chatView.count - 10)) {
                 chatView.inCooldown = true;
                 chatModel.triggerLoadMoreFuture();
             }
@@ -939,7 +1170,16 @@ Page {
             chatInformation.unread_count = unreadCount;
             chatUnreadMessagesItem.visible = ( !chatPage.loading && unreadCount > 0 && chatOverviewItem.visible );
             chatUnreadMessagesCount.text = Functions.formatUnreadCount(unreadCount)
-            chatPage.refreshNextUnreadBanner();
+            chatPage.newerRequestedAtCount = -1;
+            if (unreadCount === 0) {
+                chatPage.refreshNextUnreadBanner();
+                // Mentions and reactions are only read once the chat has no unread messages left.
+                // While we were viewing the messages, the unread count was still greater than zero,
+                // so the attempts above were skipped - now is the time to catch up on them.
+                readAllChatMentionsAndReactions();
+            } else {
+                nextUnreadRefreshTimer.start();
+            }
         }
         onLastReadSentMessageUpdated: {
             Debug.log("[ChatPage] Updating last read sent index, new index: ", lastReadSentIndex);
@@ -968,7 +1208,10 @@ Page {
         }
         onNotificationSettingsUpdated: {
             chatInformation = chatModel.getChatInformation();
-            muteChatMenuItem.text = chatInformation.notification_settings.mute_for > 0 ? qsTr("Unmute Chat") : qsTr("Mute Chat");
+        }
+        onForumTopicInfoChanged: {
+            chatPage.forumTopicInfo = topicInfo;
+            updateGroupStatusText();
         }
         onPinnedMessageChanged: {
             chatInformation = chatModel.getChatInformation();
@@ -1034,36 +1277,53 @@ Page {
             Debug.log("scroll position changed, message index: ", lastQueuedIndex);
             Debug.log("unread count: ", chatInformation.unread_count);
             var modelIndex = chatProxyModel.mapRowToSource(lastQueuedIndex);
+            // Always start over: an index left behind here would block all later requests
+            // for the same or an earlier message, and the chat would stay unread
+            lastQueuedIndex = -1;
             var messageToRead = chatModel.getMessage(modelIndex);
-            if (messageToRead['@type'] === "sponsoredMessage") {
+            while (messageToRead['@type'] === "sponsoredMessage") {
                 Debug.log("sponsored message to read: ", messageToRead.id);
                 tdLibWrapper.viewMessage(chatInformation.id, messageToRead.message_id, false);
-            } else if (chatInformation.unread_count > 0 && lastQueuedIndex > -1) {
-                if (messageToRead) {
-                    Debug.log("message to read: ", messageToRead.id);
-                    var messageId = messageToRead.id;
-                    var type = messageToRead.content["@type"];
-                    if (messageToRead.media_album_id !== '0') {
-                        var albumIds = chatModel.getMessageIdsForAlbum(messageToRead.media_album_id);
-                        if (albumIds.length > 0) {
-                            messageId = albumIds[albumIds.length - 1];
-                            Debug.log("message to read last album message id: ", messageId);
-                        }
-                    }
-                    if (messageId) {
-                        tdLibWrapper.viewMessage(chatInformation.id, messageId, false);
+                // The chat's own last message is the one before
+                modelIndex--;
+                messageToRead = chatModel.getMessage(modelIndex);
+            }
+            if (chatInformation.unread_count > 0 && messageToRead.id) {
+                Debug.log("message to read: ", messageToRead.id);
+                var messageId = messageToRead.id;
+                if (messageToRead.media_album_id !== '0') {
+                    var albumIds = chatModel.getMessageIdsForAlbum(messageToRead.media_album_id);
+                    if (albumIds.length > 0) {
+                        messageId = albumIds[albumIds.length - 1];
+                        Debug.log("message to read last album message id: ", messageId);
                     }
                 }
-                lastQueuedIndex = -1
+                tdLibWrapper.viewMessage(chatInformation.id, messageId, false);
             }
             if (chatInformation.unread_count === 0) {
-                tdLibWrapper.readAllChatMentions(chatInformation.id);
-                tdLibWrapper.readAllChatReactions(chatInformation.id);
+                readAllChatMentionsAndReactions();
+            }
+        }
+    }
+
+    StateGroup {
+        states: State {
+            when: AndroidTheme.active
+            PropertyChanges {
+                target: searchInChatField
+                color: AndroidTheme.headerInk
+                placeholderColor: AndroidTheme.headerInkDimmed
             }
         }
     }
 
     IrisBackground {}
+    AndroidBackground {
+        wallpaper: true
+    }
+
+    // The Android look has a back button
+    showNavigationIndicator: !AndroidTheme.active
 
     Drawer {
         id: messageOptionsDrawer
@@ -1074,6 +1334,7 @@ Page {
         property var additionalItemsModel: 0
         property var sourceItem
         property bool showCopyMessageToClipboardMenuItem
+        property bool showTranslateMessageMenuItem
         property bool showForwardMessageMenuItem
         property bool showForwardMessageSilentlyMenuItem
         property bool showDeleteMessageMenuItem
@@ -1085,6 +1346,15 @@ Page {
                 action: function () {
                     if(messageOptionsDrawer.sourceItem) {
                         messageOptionsDrawer.sourceItem.copyMessageToClipboard()
+                    }
+                }
+            },
+            NamedAction {
+                visible: messageOptionsDrawer.showTranslateMessageMenuItem
+                name: messageOptionsDrawer.sourceItem ? messageOptionsDrawer.sourceItem.translateActionText : ""
+                action: function () {
+                    if(messageOptionsDrawer.sourceItem) {
+                        messageOptionsDrawer.sourceItem.toggleTranslation()
                     }
                 }
             },
@@ -1162,7 +1432,7 @@ Page {
                     id: messageOptionsLabel
                     text: qsTr("Additional Options")
                     color: Theme.highlightColor
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: TextSize.large
                     width: parent.width - closeMessageOptionsButton.width - Theme.paddingMedium
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
@@ -1180,6 +1450,7 @@ Page {
 
             delegate: ListItem {
                 Label {
+                    font.pixelSize: TextSize.medium
                     width: parent.width - ( 2 * Theme.horizontalPageMargin )
                     text: modelData.name
                     anchors.verticalCenter: parent.verticalCenter
@@ -1212,7 +1483,7 @@ Page {
             contentWidth: width
 
             PullDownMenu {
-                visible: (chatInformation.id !== chatPage.myUserId || chatPage.showScheduledMessagesMenuItem || chatPage.showSendOptionsMenuItems) && !stickerPickerLoader.active && !gifPickerLoader.active && !voiceNoteOverlayLoader.active && !messageOverlayLoader.active && !stickerSetOverlayLoader.active
+                visible: (chatInformation.id !== chatPage.myUserId || chatPage.showScheduledMessagesMenuItem || chatPage.showSendOptionsMenuItems) && !stickerPickerLoader.active && !gifPickerLoader.active && !emojiPickerLoader.active && !voiceNoteOverlayLoader.active && !messageOverlayLoader.active && !stickerSetOverlayLoader.active
 
                 MenuItem {
                     id: deleteChatMenuItem
@@ -1263,15 +1534,34 @@ Page {
                     visible: chatPage.userIsMember && chatInformation.id !== chatPage.myUserId
                     onClicked: {
                         var newNotificationSettings = chatInformation.notification_settings;
-                        if (newNotificationSettings.mute_for > 0) {
-                            newNotificationSettings.mute_for = 0;
-                        } else {
-                            newNotificationSettings.mute_for = 6666666;
-                        }
+                        newNotificationSettings.mute_for = chatPage.isMuted ? 0 : 6666666;
                         newNotificationSettings.use_default_mute_for = false;
-                        tdLibWrapper.setChatNotificationSettings(chatInformation.id, newNotificationSettings);
+                        if (chatPage.forumTopicId > 0) {
+                            tdLibWrapper.setForumTopicNotificationSettings(chatInformation.id, chatPage.forumTopicId, newNotificationSettings);
+                        } else {
+                            tdLibWrapper.setChatNotificationSettings(chatInformation.id, newNotificationSettings);
+                        }
                     }
-                    text: chatInformation.notification_settings.mute_for > 0 ? qsTr("Unmute Chat") : qsTr("Mute Chat")
+                    text: chatPage.forumTopicId > 0 ? (chatPage.isMuted ? qsTr("Unmute Topic") : qsTr("Mute Topic"))
+                                                    : (chatPage.isMuted ? qsTr("Unmute Chat") : qsTr("Mute Chat"))
+                }
+
+                MenuItem {
+                    visible: chatPage.forumTopicId === 0 && !!chatPage.chatGroupInformation && !!chatPage.chatGroupInformation.is_forum
+                    text: qsTr("Show topics")
+                    onClicked: pageStack.replace(Qt.resolvedUrl("ForumTopicsPage.qml"), { "chatInformation": tdLibWrapper.getChat(chatInformation.id) })
+                }
+
+                MenuItem {
+                    visible: chatPage.canSendMessages && !chatPage.isDeletedUser && chatInformation.id !== chatPage.myUserId
+                    onClicked: tdLibWrapper.setChatSilentByDefault(chatInformation.id, !chatPage.silentByDefault)
+                    text: chatPage.silentByDefault ? qsTr("Send with sound") : qsTr("Always send silently")
+                }
+
+                MenuItem {
+                    visible: chatPage.canTranslateChat && chatInformation.id !== chatPage.myUserId
+                    onClicked: chatPage.toggleTranslateChat()
+                    text: chatPage.translateChat ? qsTr("Stop translating chat") : qsTr("Translate chat")
                 }
 
                 MenuItem {
@@ -1304,7 +1594,7 @@ Page {
                 }
 
                 MenuItem {
-                    visible: chatPage.showSendOptionsMenuItems
+                    visible: chatPage.showSendOptionsMenuItems && !chatPage.silentByDefault
                     text: qsTr("Send silently")
                     onClicked: chatPage.sendMessageWithOptions({ "silent": true })
                 }
@@ -1315,6 +1605,23 @@ Page {
                     text: qsTr("Next unread chat")
                     onClicked: chatPage.openNextUnreadChat()
                 }
+            }
+
+            Rectangle {
+                // Title bar of the Android look
+                width: parent.width
+                height: headerRow.height
+                visible: AndroidTheme.active
+                color: AndroidTheme.header
+            }
+
+            Rectangle {
+                // Input bar of the Android look
+                y: newMessageColumn.y
+                width: parent.width
+                height: parent.height - y
+                visible: AndroidTheme.active && newMessageColumn.visible
+                color: AndroidTheme.surface
             }
 
             BackgroundItem {
@@ -1337,7 +1644,7 @@ Page {
 
                 Row {
                     id: headerRow
-                    width: parent.width - (3 * Theme.horizontalPageMargin)
+                    width: parent.width - (AndroidTheme.active ? 2 * Theme.paddingMedium : 3 * Theme.horizontalPageMargin)
                     height: chatOverviewItem.height +
                             ( chatPage.isPortrait ?
                                  ( Theme.paddingMedium + (!Screen.hasCutouts ? Theme.paddingMedium : Screen.topCutout.height) )
@@ -1345,6 +1652,18 @@ Page {
                              )
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: Theme.paddingMedium
+                    readonly property real androidBackWidth: AndroidTheme.active ? androidBackButton.width + spacing : 0
+
+                    IconButton {
+                        id: androidBackButton
+                        visible: AndroidTheme.active
+                        width: Theme.itemSizeExtraSmall
+                        height: chatOverviewItem.height
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: chatPage.isPortrait ? Theme.paddingMedium : Theme.paddingSmall
+                        icon.source: "image://theme/icon-m-back?" + AndroidTheme.headerInk
+                        onClicked: pageStack.pop()
+                    }
 
                     Item {
                         width: chatOverviewItem.height
@@ -1372,7 +1691,7 @@ Page {
                         Rectangle {
                             id: chatSecretBackground
                             color: Theme.rgba(Theme.overlayBackgroundColor, Theme.opacityFaint)
-                            width: chatPage.isPortrait ? Theme.fontSizeLarge : Theme.fontSizeMedium
+                            width: chatPage.isPortrait ? TextSize.large : TextSize.medium
                             height: width
                             anchors.left: parent.left
                             anchors.bottom: parent.bottom
@@ -1382,7 +1701,7 @@ Page {
 
                         Image {
                             source: "image://theme/icon-s-secure"
-                            width: chatPage.isPortrait ? Theme.fontSizeSmall : Theme.fontSizeExtraSmall
+                            width: chatPage.isPortrait ? TextSize.small : TextSize.extraSmall
                             height: width
                             anchors.centerIn: chatSecretBackground
                             visible: chatPage.isSecretChat
@@ -1394,34 +1713,54 @@ Page {
                         id: chatOverviewItem
                         opacity: visible ? 1 : 0
                         Behavior on opacity { FadeAnimation {} }
-                        width: parent.width - chatPictureThumbnail.width - Theme.paddingMedium
+                        width: parent.width - headerRow.androidBackWidth - chatPictureThumbnail.width - Theme.paddingMedium
                         height: chatNameText.height + chatStatusText.height
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: chatPage.isPortrait ? Theme.paddingMedium : Theme.paddingSmall
                         Label {
                             id: chatNameText
                             width: Math.min(implicitWidth, parent.width)
-                            anchors.right: parent.right
-                            text: chatInformation.title !== "" ? Emoji.emojify(chatInformation.title, font.pixelSize) : qsTr("Unknown")
+                            anchors.right: AndroidTheme.active ? undefined : parent.right
+                            text: chatPage.forumTopicId > 0 && chatPage.forumTopicInfo ? Emoji.emojify(Functions.enhanceHtmlEntities(chatPage.forumTopicInfo.name), font.pixelSize)
+                                  : chatInformation.title !== "" ? Emoji.emojify(chatInformation.title, font.pixelSize) : qsTr("Unknown")
                             textFormat: Text.StyledText
-                            font.pixelSize: chatPage.isPortrait ? Theme.fontSizeLarge : Theme.fontSizeMedium
-                            font.family: IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
-                            color: IrisTheme.active ? IrisTheme.accent : Theme.highlightColor
+                            font.pixelSize: chatPage.isPortrait ? TextSize.large : TextSize.medium
+                            font.family: AndroidTheme.active ? AndroidTheme.fontFamily : IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
+                            font.bold: AndroidTheme.active
+                            color: AndroidTheme.active ? AndroidTheme.headerInk : IrisTheme.active ? IrisTheme.accent : Theme.highlightColor
                             truncationMode: TruncationMode.Fade
                             maximumLineCount: 1
                         }
                         Label {
                             id: chatStatusText
+                            visible: !chatActivityText.visible
                             width: Math.min(implicitWidth, parent.width)
                             anchors {
-                                right: parent.right
+                                right: AndroidTheme.active ? undefined : parent.right
                                 bottom: parent.bottom
                             }
                             text: ""
                             textFormat: Text.StyledText
-                            font.pixelSize: chatPage.isPortrait ? Theme.fontSizeExtraSmall : Theme.fontSizeTiny
-                            font.family: IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
-                            color: IrisTheme.active ? IrisTheme.inkSecondary : (headerMouseArea.pressed ? Theme.secondaryHighlightColor : Theme.secondaryColor)
+                            font.pixelSize: chatPage.isPortrait ? TextSize.extraSmall : TextSize.tiny
+                            font.family: AndroidTheme.active ? AndroidTheme.fontFamily : IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
+                            color: AndroidTheme.active ? AndroidTheme.headerInkDimmed : IrisTheme.active ? IrisTheme.inkSecondary : (headerMouseArea.pressed ? Theme.secondaryHighlightColor : Theme.secondaryColor)
+                            truncationMode: TruncationMode.Fade
+                            maximumLineCount: 1
+                        }
+                        Label {
+                            // Takes the place of the status while someone is typing
+                            id: chatActivityText
+                            width: Math.min(implicitWidth, parent.width)
+                            anchors {
+                                right: AndroidTheme.active ? undefined : parent.right
+                                bottom: parent.bottom
+                            }
+                            visible: text !== "" && !chatPage.isSelecting
+                            text: chatActivity.text
+                            textFormat: Text.StyledText
+                            font.pixelSize: chatActivity.pixelSize
+                            font.family: chatStatusText.font.family
+                            color: AndroidTheme.active ? AndroidTheme.headerInk : IrisTheme.active ? IrisTheme.accent : Theme.highlightColor
                             truncationMode: TruncationMode.Fade
                             maximumLineCount: 1
                         }
@@ -1432,7 +1771,7 @@ Page {
                         visible: !chatOverviewItem.visible
                         opacity: visible ? 1 : 0
                         Behavior on opacity { FadeAnimation {} }
-                        width: parent.width - chatPictureThumbnail.width - Theme.paddingMedium
+                        width: parent.width - headerRow.androidBackWidth - chatPictureThumbnail.width - Theme.paddingMedium
                         height: searchInChatField.height
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: chatPage.isPortrait ? Theme.paddingSmall : 0
@@ -1440,7 +1779,7 @@ Page {
                         SearchField {
                             id: searchInChatField
                             visible: false
-                            width: visible ? parent.width : 0
+                            width: visible ? parent.width - inChatSearchNavigation.width : 0
                             placeholderText: qsTr("Search in chat...")
                             active: searchInChatItem.visible
                             canHide: text === ""
@@ -1456,6 +1795,40 @@ Page {
                             EnterKey.iconSource: "image://theme/icon-m-enter-close"
                             EnterKey.onClicked: {
                                 resetFocus();
+                            }
+                        }
+
+                        Row {
+                            id: inChatSearchNavigation
+                            visible: chatPage.inChatSearchQuery !== ""
+                            width: visible ? implicitWidth : 0
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                font.pixelSize: TextSize.extraSmall
+                                color: AndroidTheme.active ? AndroidTheme.headerInkDimmed : Theme.secondaryColor
+                                text: chatPage.inChatSearchMatches.length > 0
+                                      ? qsTr("%1 of %2").arg(chatPage.inChatSearchIndex + 1).arg(chatPage.inChatSearchTotal)
+                                      : (chatPage.inChatSearchLoading ? "…" : qsTr("No matches"))
+                            }
+
+                            IconButton {
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon.source: "image://theme/icon-m-up" + (AndroidTheme.active ? "?" + AndroidTheme.headerInk : "")
+                                icon.sourceSize: Qt.size(Theme.iconSizeMedium, Theme.iconSizeMedium)
+                                enabled: chatPage.inChatSearchIndex + 1 < chatPage.inChatSearchMatches.length
+                                         || (chatPage.inChatSearchMatches.length < chatPage.inChatSearchTotal && !chatPage.inChatSearchLoading)
+                                onClicked: goToOlderInChatSearchMatch()
+                            }
+
+                            IconButton {
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon.source: "image://theme/icon-m-down" + (AndroidTheme.active ? "?" + AndroidTheme.headerInk : "")
+                                icon.sourceSize: Qt.size(Theme.iconSizeMedium, Theme.iconSizeMedium)
+                                enabled: chatPage.inChatSearchIndex > 0
+                                onClicked: goToNewerInChatSearchMatch()
                             }
                         }
                     }
@@ -1509,6 +1882,7 @@ Page {
                                 chatPage.isInitialized = true;
                                 chatView.handleScrollPositionChanged();
                             }
+                            nextUnreadRefreshTimer.start();
                         }
                     }
 
@@ -1552,7 +1926,7 @@ Page {
                         id: chatView
 
                         visible: !blurred
-                        property bool blurred: messageOverlayLoader.item || stickerPickerLoader.item || gifPickerLoader.item || voiceNoteOverlayLoader.item || inlineQuery.hasOverlay || stickerSetOverlayLoader.item
+                        property bool blurred: messageOverlayLoader.item || stickerPickerLoader.item || gifPickerLoader.item || emojiPickerLoader.item || voiceNoteOverlayLoader.item || inlineQuery.hasOverlay || stickerSetOverlayLoader.item
 
                         anchors.fill: parent
                         opacity: chatPage.loading ? 0 : 1
@@ -1563,6 +1937,9 @@ Page {
                         property int lastReadSentIndex: -1
                         property bool inCooldown: false
                         property bool manuallyScrolledToBottom
+                        // atYEnd needs the very last pixel, which a message that is still being
+                        // laid out (picture, link preview) or a short flick easily misses
+                        readonly property bool nearEnd: contentY + height >= originY + contentHeight - Theme.itemSizeSmall / 2
                         property QtObject precalculatedValues: QtObject {
                             readonly property alias page: chatPage
                             readonly property bool showUserInfo: page.isBasicGroup || ( page.isSuperGroup && !page.isChannel)
@@ -1574,8 +1951,8 @@ Page {
                             readonly property int backgroundWidth: page.isChannel ? textItemWidth : textItemWidth - pageMarginDouble
                             readonly property int backgroundRadius: textItemWidth/50
                             readonly property int textColumnWidth: backgroundWidth - Theme.horizontalPageMargin
-                            readonly property int messageInReplyToHeight: Theme.fontSizeExtraSmall * 2.571428571 + Theme.paddingSmall;
-                            readonly property int webPagePreviewHeight: ( (textColumnWidth * 2 / 3) + (6 * Theme.fontSizeExtraSmall) + ( 7 * Theme.paddingSmall) )
+                            readonly property int messageInReplyToHeight: TextSize.extraSmall * 2.571428571 + Theme.paddingSmall;
+                            readonly property int webPagePreviewHeight: ( (textColumnWidth * 2 / 3) + (6 * TextSize.extraSmall) + ( 7 * Theme.paddingSmall) )
                             readonly property bool pageIsSelecting: chatPage.isSelecting
                         }
 
@@ -1583,13 +1960,13 @@ Page {
                             Debug.log("Current position: ", chatView.contentY);
                             Debug.log("Contains sponsored messages?", chatPage.containsSponsoredMessages);
                             if (chatOverviewItem.visible && ( chatInformation.unread_count > 0 || chatPage.containsSponsoredMessages ) ) {
-                                var bottomIndex = chatView.indexAt(chatView.contentX, ( chatView.contentY + chatView.height - Theme.horizontalPageMargin ));
+                                var bottomIndex = chatView.nearEnd ? chatView.count - 1
+                                                                   : chatView.indexAt(chatView.contentX, ( chatView.contentY + chatView.height - Theme.horizontalPageMargin ));
                                 if (bottomIndex > -1) {
                                     viewMessageTimer.queueViewMessage(bottomIndex)
                                 }
                             } else {
-                                tdLibWrapper.readAllChatMentions(chatInformation.id);
-                                tdLibWrapper.readAllChatReactions(chatInformation.id);
+                                readAllChatMentionsAndReactions();
                             }
                             manuallyScrolledToBottom = chatView.atYEnd
                         }
@@ -1612,7 +1989,7 @@ Page {
                                     Debug.log("[ChatPage] Trying to get older history items...");
                                     chatView.inCooldown = true;
                                     chatModel.triggerLoadMoreHistory();
-                                } else if (chatOverviewItem.visible && chatView.indexAt(chatView.contentX, chatView.contentY) > ( count - 10)) {
+                                } else if (chatView.nearEnd || chatView.indexAt(chatView.contentX, chatView.contentY) > ( count - 10)) {
                                     Debug.log("[ChatPage] Trying to get newer history items...");
                                     chatView.inCooldown = true;
                                     chatModel.triggerLoadMoreFuture();
@@ -1622,9 +1999,20 @@ Page {
 
                         onMovementEnded: {
                             handleScrollPositionChanged();
+                            if (nearEnd) {
+                                // Offer the banner again, also after it went away on its own
+                                chatPage.nextUnreadBannerDismissed = false;
+                                nextUnreadRefreshTimer.start();
+                            }
                         }
 
-                        onAtYEndChanged: chatPage.refreshNextUnreadBanner()
+                        onNearEndChanged: {
+                            if (nearEnd) {
+                                nextUnreadRefreshTimer.start();
+                            } else {
+                                chatPage.refreshNextUnreadBanner();
+                            }
+                        }
 
                         onQuickScrollAnimatingChanged: {
                             if (!quickScrollAnimating) {
@@ -1664,7 +2052,7 @@ Page {
                                         leftPadding: Theme.horizontalPageMargin
                                         rightPadding: Theme.horizontalPageMargin
                                         text: Emoji.emojify(chatPage.botInformation.bot_info.description, font.pixelSize)
-                                        font.pixelSize: Theme.fontSizeSmall
+                                        font.pixelSize: TextSize.small
                                         color: Theme.highlightColor
                                         wrapMode: Text.Wrap
                                         textFormat: Text.StyledText
@@ -1753,6 +2141,7 @@ Page {
                                                                        "messageChatDeletePhoto",
                                                                        "messageChatJoinByLink",
                                                                        "messageChatSetTtl",
+                                                                       "messageChatSetMessageAutoDeleteTime",
                                                                        "messageChatUpgradeFrom",
                                                                        "messageContactRegistered",
                                                                        // "messageExpiredPhoto", "messageExpiredVideo","messageWebsiteConnected"
@@ -1762,6 +2151,10 @@ Page {
                                                                        "messagePinMessage",
                                                                        "messageScreenshotTaken",
                                                                        "messageSupergroupChatCreate",
+                                                                       "messageForumTopicCreated",
+                                                                       "messageForumTopicEdited",
+                                                                       "messageForumTopicIsClosedToggled",
+                                                                       "messageForumTopicIsHiddenToggled",
                                                                        "messageUnsupported"]
                         delegate: Loader {
                             width: chatView.width
@@ -1785,7 +2178,11 @@ Page {
                                     }
                                     onEditMessage: {
                                         newMessageColumn.editMessageId = messageId
-                                        newMessageTextField.text = Functions.getMessageText(myMessage, false, chatPage.myUserId, true)
+                                        // Media messages have a caption (possibly empty) instead of a text
+                                        var caption = myMessage.content ? myMessage.content.caption : undefined
+                                        newMessageColumn.editMessageIsCaption = !!caption
+                                        newMessageColumn.editMessageCaptionAboveMedia = !!(myMessage.content && myMessage.content.show_caption_above_media)
+                                        newMessageTextField.text = caption ? caption.text : Functions.getMessageText(myMessage, false, chatPage.myUserId, true)
                                         newMessageTextField.focus = true
                                     }
                                     onForwardMessage: {
@@ -1848,8 +2245,8 @@ Page {
 
                     Item {
                         id: chatUnreadMessagesItem
-                        width: Theme.fontSizeHuge
-                        height: Theme.fontSizeHuge
+                        width: TextSize.huge
+                        height: TextSize.huge
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.paddingMedium
                         anchors.bottom: parent.bottom
@@ -1865,7 +2262,7 @@ Page {
 
                         Text {
                             id: chatUnreadMessagesCount
-                            font.pixelSize: Theme.fontSizeMedium
+                            font.pixelSize: TextSize.medium
                             font.bold: true
                             color: Theme.primaryColor
                             anchors.centerIn: chatUnreadMessagesCountBackground
@@ -1886,7 +2283,7 @@ Page {
                     BackgroundItem {
                         id: nextUnreadBanner
                         readonly property bool wanted: !!chatPage.nextUnreadChatForBanner && !chatPage.loading && chatOverviewItem.visible
-                                 && !stickerPickerLoader.active && !gifPickerLoader.active && !voiceNoteOverlayLoader.active
+                                 && !stickerPickerLoader.active && !gifPickerLoader.active && !emojiPickerLoader.active && !voiceNoteOverlayLoader.active
                                  && !chatPage.nextUnreadBannerDismissed
                         opacity: wanted ? 1.0 : 0.0
                         visible: opacity > 0
@@ -1924,6 +2321,7 @@ Page {
                             color: Theme.rgba(Theme.highlightBackgroundColor, nextUnreadBanner.down ? 0.95 : 0.85)
                         }
                         Label {
+                            font.pixelSize: TextSize.medium
                             anchors {
                                 left: parent.left
                                 leftMargin: Theme.horizontalPageMargin
@@ -1968,6 +2366,20 @@ Page {
                             newMessageInReplyToRow.inReplyToMessage = null;
                             newMessageColumn.editMessageId = "0";
                         }
+                    }
+
+                    Loader {
+                        id: emojiPickerLoader
+                        active: false
+                        asynchronous: true
+                        width: parent.width
+                        height: active ? parent.height : 0
+                        source: "../components/EmojiPicker.qml"
+                    }
+
+                    Connections {
+                        target: emojiPickerLoader.item
+                        onEmojiPicked: chatPage.insertEmoji(emoji)
                     }
 
                     Loader {
@@ -2074,6 +2486,8 @@ Page {
                     readonly property bool isNeeded: !chatPage.isSelecting && chatPage.canSendMessages
                     property string replyToMessageId: "0";
                     property string editMessageId: "0";
+                    property bool editMessageIsCaption: false
+                    property bool editMessageCaptionAboveMedia: false
 
                     InReplyToRow {
                         onInReplyToMessageChanged: {
@@ -2135,13 +2549,36 @@ Page {
                                 visible: chatPage.hasSendPrivilege("can_send_photos")
                                 icon.source: "image://theme/icon-m-image"
                                 onClicked: {
-                                    var picker = pageStack.push("Sailfish.Pickers.ImagePickerPage", {
+                                    // Multi-select picker: tap several photos, then accept.
+                                    // Two or more are sent together as an album.
+                                    var picker = pageStack.push("Sailfish.Pickers.MultiImagePickerDialog", {
                                         allowedOrientations: chatPage.allowedOrientations
                                     })
-                                    picker.selectedContentPropertiesChanged.connect(function(){
+                                    picker.accepted.connect(function(){
+                                        var selectedPictures = [];
+                                        var selectedPaths = [];
+                                        for (var i = 0; i < picker.selectedContent.count; i += 1) {
+                                            var item = picker.selectedContent.get(i);
+                                            var itemPath = item.filePath ? item.filePath.toString() : chatPage.normalizeSharedFilePath(item.url);
+                                            if (itemPath !== "") {
+                                                selectedPictures.push(item);
+                                                selectedPaths.push(itemPath);
+                                            }
+                                        }
+                                        if (selectedPaths.length === 0) {
+                                            return;
+                                        }
+                                        Debug.log("Selected pictures: ", selectedPaths.join(", "));
+                                        clearAttachmentPreviewRow();
                                         attachmentOptionsFlickable.isNeeded = false;
-                                        Debug.log("Selected document: ", picker.selectedContentProperties.filePath );
-                                        attachmentPreviewRow.fileProperties = picker.selectedContentProperties;
+                                        var first = selectedPictures[0];
+                                        attachmentPreviewRow.fileProperties = {
+                                            filePath: selectedPaths[0],
+                                            fileName: first.fileName || chatPage.getSharedFileName(selectedPaths[0]),
+                                            mimeType: first.mimeType || "",
+                                            url: first.url ? first.url.toString() : "file://" + encodeURI(selectedPaths[0])
+                                        };
+                                        attachmentPreviewRow.files = selectedPaths.map(function(path) { return { type: "photo", filePath: path }; });
                                         attachmentPreviewRow.isPicture = true;
                                         controlSendButton();
                                     })
@@ -2156,6 +2593,7 @@ Page {
                                     })
                                     picker.selectedContentPropertiesChanged.connect(function(){
                                         attachmentOptionsFlickable.isNeeded = false;
+                                        clearAttachmentPreviewRow();
                                         Debug.log("Selected video: ", picker.selectedContentProperties.filePath );
                                         attachmentPreviewRow.fileProperties = picker.selectedContentProperties;
                                         attachmentPreviewRow.isVideo = true;
@@ -2175,6 +2613,7 @@ Page {
                                     voiceNoteOverlayLoader.active = !voiceNoteOverlayLoader.active;
                                     stickerPickerLoader.active = false;
                                     gifPickerLoader.active = false;
+                                    emojiPickerLoader.active = false;
                                 }
                             }
                             IconButton {
@@ -2186,6 +2625,7 @@ Page {
                                     })
                                     picker.selectedContentPropertiesChanged.connect(function(){
                                         attachmentOptionsFlickable.isNeeded = false;
+                                        clearAttachmentPreviewRow();
                                         Debug.log("Selected document: ", picker.selectedContentProperties.filePath );
                                         attachmentPreviewRow.fileProperties = picker.selectedContentProperties;
                                         attachmentPreviewRow.isDocument = true;
@@ -2205,6 +2645,7 @@ Page {
                                     stickerPickerLoader.active = !stickerPickerLoader.active;
                                     gifPickerLoader.active = false;
                                     voiceNoteOverlayLoader.active = false;
+                                    emojiPickerLoader.active = false;
                                 }
                             }
                             BackgroundItem {
@@ -2217,11 +2658,12 @@ Page {
                                     gifPickerLoader.active = !gifPickerLoader.active;
                                     stickerPickerLoader.active = false;
                                     voiceNoteOverlayLoader.active = false;
+                                    emojiPickerLoader.active = false;
                                 }
                                 Label {
                                     anchors.centerIn: parent
                                     text: "GIF"
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.pixelSize: TextSize.small
                                     font.bold: true
                                     color: gifButton.highlighted ? Theme.highlightColor : Theme.primaryColor
                                 }
@@ -2271,6 +2713,10 @@ Page {
                         property var locationData: null;
                         property var geocodedAddress: qsTr("Unknown address")
                         property var fileProperties: null;
+                        // Every chosen file as { type, filePath }, see TDLibWrapper::sendFiles
+                        property var files: [];
+                        readonly property bool hasSeveralFiles: files.length > 1
+                        readonly property bool onlyPhotos: files.every(function(file) { return file.type === "photo"; })
                         property string attachmentDescription: "";
 
                         function getLocationDescription() {
@@ -2318,16 +2764,21 @@ Page {
 
                         Label {
                             id: attachmentPreviewText
-                            font.pixelSize: Theme.fontSizeSmall
-                            text: ( attachmentPreviewRow.isVoiceNote || attachmentPreviewRow.isLocation ) ? attachmentPreviewRow.attachmentDescription : ( !!attachmentPreviewRow.fileProperties ? attachmentPreviewRow.fileProperties.fileName || "" : "" );
+                            font.pixelSize: TextSize.small
+                            text: ( attachmentPreviewRow.isVoiceNote || attachmentPreviewRow.isLocation ) ? attachmentPreviewRow.attachmentDescription
+                                  : attachmentPreviewRow.hasSeveralFiles ? ( attachmentPreviewRow.onlyPhotos
+                                        ? qsTr("%Ln photos", "", attachmentPreviewRow.files.length)
+                                        : qsTr("%Ln files", "", attachmentPreviewRow.files.length) )
+                                  : ( !!attachmentPreviewRow.fileProperties ? attachmentPreviewRow.fileProperties.fileName || "" : "" );
                             anchors.verticalCenter: parent.verticalCenter
 
-                            width: parent.width - removeAttachmentsIconButton.width - Theme.paddingMedium
+                            width: parent.width - removeAttachmentsIconButton.width - Theme.paddingMedium - (attachmentPreviewImage.visible ? attachmentPreviewImage.width + Theme.paddingMedium : 0)
                             maximumLineCount: 2
                             wrapMode: Text.Wrap
                             truncationMode: TruncationMode.Fade
                             color: Theme.secondaryColor
                             visible: attachmentPreviewRow.isDocument || attachmentPreviewRow.isVoiceNote || attachmentPreviewRow.isLocation
+                                     || attachmentPreviewRow.hasSeveralFiles
                         }
                     }
 
@@ -2340,7 +2791,7 @@ Page {
 
                         Text {
                             id: uploadingText
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: TextSize.small
                             text: qsTr("Uploading...")
                             anchors.verticalCenter: parent.verticalCenter
                             color: Theme.secondaryColor
@@ -2390,8 +2841,8 @@ Page {
                                             Image {
                                                 id: emojiPicture
                                                 source: "../js/emoji/" + modelData.file_name +".svg"
-                                                width: Theme.fontSizeLarge
-                                                height: Theme.fontSizeLarge
+                                                width: TextSize.large
+                                                height: TextSize.large
                                             }
 
                                         }
@@ -2445,8 +2896,8 @@ Page {
                                             spacing: Theme.paddingSmall
 
                                             Item {
-                                                width: Theme.fontSizeHuge
-                                                height: Theme.fontSizeHuge
+                                                width: TextSize.huge
+                                                height: TextSize.huge
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 ProfileThumbnail {
                                                     id: atMentionThumbnail
@@ -2459,10 +2910,10 @@ Page {
 
                                             Column {
                                                 Text {
-                                                    text: Emoji.emojify(title, Theme.fontSizeExtraSmall)
+                                                    text: Emoji.emojify(title, TextSize.extraSmall)
                                                     textFormat: Text.StyledText
                                                     color: Theme.primaryColor
-                                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                                    font.pixelSize: TextSize.extraSmall
                                                     font.bold: true
                                                 }
                                                 Text {
@@ -2470,7 +2921,7 @@ Page {
                                                     text: user_handle
                                                     textFormat: Text.StyledText
                                                     color: Theme.primaryColor
-                                                    font.pixelSize: Theme.fontSizeExtraSmall
+                                                    font.pixelSize: TextSize.extraSmall
                                                 }
                                             }
                                         }
@@ -2500,7 +2951,7 @@ Page {
                             anchors.verticalCenter: parent.verticalCenter
 
                             id: editMessageText
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: TextSize.small
                             font.bold: true
                             text: qsTr("Edit Message")
                             color: Theme.secondaryColor
@@ -2523,12 +2974,12 @@ Page {
 
                         TextArea {
                             id: newMessageTextField
-                            width: parent.width - (attachmentIconButton.visible ? attachmentIconButton.width : 0) - (newMessageSendButton.visible ? newMessageSendButton.width : 0) - (cancelInlineQueryButton.visible ? cancelInlineQueryButton.width : 0)
+                            width: parent.width - (emojiIconButton.visible ? emojiIconButton.width : 0) - (attachmentIconButton.visible ? attachmentIconButton.width : 0) - (newMessageSendButton.visible ? newMessageSendButton.width : 0) - (cancelInlineQueryButton.visible ? cancelInlineQueryButton.width : 0)
                             height: Math.min(chatContainer.height / 3, implicitHeight)
                             anchors.verticalCenter: parent.verticalCenter
-                            font.pixelSize: Theme.fontSizeSmall
-                            font.family: IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamily
-                            placeholderText: qsTr("Your message")
+                            font.pixelSize: TextSize.small
+                            font.family: AndroidTheme.active ? AndroidTheme.fontFamily : IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamily
+                            placeholderText: chatPage.silentByDefault ? qsTr("Your message (silent)") : qsTr("Your message")
                             labelVisible: false
                             textLeftMargin: 0
                             textTopMargin: 0
@@ -2561,8 +3012,33 @@ Page {
                         }
 
                         IconButton {
+                            id: emojiIconButton
+                            icon.source: "../../images/icon-m-emoji.svg"
+                            icon.sourceSize {
+                                width: Theme.iconSizeMedium
+                                height: Theme.iconSizeMedium
+                            }
+                            highlighted: down || emojiPickerLoader.active
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: Theme.paddingSmall
+                            enabled: !stickerSetOverlayLoader.item && !attachmentPreviewRow.isLocation
+                            visible: !inlineQuery.userNameIsValid
+                            onClicked: {
+                                emojiPickerLoader.active = !emojiPickerLoader.active;
+                                if (emojiPickerLoader.active) {
+                                    stickerPickerLoader.active = false;
+                                    gifPickerLoader.active = false;
+                                    voiceNoteOverlayLoader.active = false;
+                                    // Let the emoji grid use the space of the keyboard
+                                    newMessageTextField.focus = false;
+                                }
+                            }
+                        }
+
+                        IconButton {
                             id: attachmentIconButton
-                            icon.source: "image://theme/icon-m-attach?" +  (attachmentOptionsFlickable.isNeeded ? Theme.highlightColor : Theme.primaryColor)
+                            icon.source: "image://theme/icon-m-attach?" +  (AndroidTheme.active ? (attachmentOptionsFlickable.isNeeded ? AndroidTheme.accent : AndroidTheme.inkSecondary)
+                                                                                    : (attachmentOptionsFlickable.isNeeded ? Theme.highlightColor : Theme.primaryColor))
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: Theme.paddingSmall
                             enabled: !attachmentPreviewRow.visible && !stickerSetOverlayLoader.item
@@ -2581,7 +3057,11 @@ Page {
 
                         IconButton {
                             id: newMessageSendButton
-                            icon.source: "image://theme/icon-m-chat"
+                            icon.source: AndroidTheme.active ? "../../images/android-send-" + (AndroidTheme.dark ? "dark" : "light") + ".svg" : "image://theme/icon-m-chat"
+                            icon.sourceSize {
+                                width: Theme.iconSizeMedium
+                                height: Theme.iconSizeMedium
+                            }
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: Theme.paddingSmall
                             visible: !inlineQuery.userNameIsValid && (!appSettings.sendByEnter || attachmentPreviewRow.visible)
@@ -2652,8 +3132,10 @@ Page {
                         BackgroundItem {
                             width: parent.width
                             height: Theme.itemSizeExtraSmall
+                            visible: !chatPage.silentByDefault
                             onClicked: chatPage.sendMessageWithOptions({ "silent": true })
                             Label {
+                                font.pixelSize: TextSize.medium
                                 anchors.centerIn: parent
                                 text: qsTr("Send silently")
                                 color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
@@ -2666,6 +3148,7 @@ Page {
                             visible: !chatPage.isSecretChat
                             onClicked: chatPage.scheduleMessage()
                             Label {
+                                font.pixelSize: TextSize.medium
                                 anchors.centerIn: parent
                                 text: qsTr("Schedule message...")
                                 color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
@@ -2678,6 +3161,7 @@ Page {
                             visible: chatPage.canSendWhenOnline
                             onClicked: chatPage.sendMessageWhenOnline()
                             Label {
+                                font.pixelSize: TextSize.medium
                                 anchors.centerIn: parent
                                 text: qsTr("Send when online")
                                 color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
@@ -2810,6 +3294,7 @@ Page {
                 acceptText: qsTr("Delete Chat")
             }
             Label {
+                font.pixelSize: TextSize.medium
                 anchors {
                     top: deleteChatDialogHeader.bottom
                     left: parent.left

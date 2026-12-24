@@ -119,7 +119,7 @@ Item {
                 width: parent.width - ( 2 * Theme.horizontalPageMargin )
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("Press the button to start recording")
-                font.pixelSize: Theme.fontSizeMedium
+                font.pixelSize: TextSize.medium
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                 }
@@ -182,7 +182,7 @@ Item {
                 wrapMode: Text.Wrap
                 width: parent.width - ( 2 * Theme.horizontalPageMargin )
                 horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: Theme.fontSizeMedium
+                font.pixelSize: TextSize.medium
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                 }
@@ -193,7 +193,7 @@ Item {
                 wrapMode: Text.Wrap
                 width: parent.width - ( 2 * Theme.horizontalPageMargin )
                 horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: Theme.fontSizeMedium
+                font.pixelSize: TextSize.medium
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                 }

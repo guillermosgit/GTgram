@@ -98,7 +98,7 @@ Page {
         }
         return result;
     }
-    readonly property var ownUserId: tdLibWrapper.getUserInformation().id;
+    readonly property double ownUserId: tdLibWrapper.getUserInformation().id;
 
     SilicaFlickable {
         id: searchChatsContainer
@@ -258,7 +258,7 @@ Page {
                                 tertiaryText.maximumLineCount: 1
 
                                 onClicked: {
-                                    pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), { "chatInformation" : foundChatInformation });
+                                    pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(foundChatInformation)), { "chatInformation" : foundChatInformation });
                                 }
                             }
                         }

@@ -19,13 +19,73 @@
 
 .pragma library
 .import "debug.js" as Debug
+.import "adfilter.js" as AdFilter
 .import Sailfish.Silica 1.0 as Silica
 
 var tdLibWrapper;
 var appNotification;
+var pageStack;
+var joinChatDialogUrl;
+var openLinkDialogUrl;
+var appSettings;
+var customEmojiManager;
 function setGlobals(globals) {
     tdLibWrapper = globals.tdLibWrapper;
     appNotification = globals.appNotification;
+    pageStack = globals.pageStack;
+    joinChatDialogUrl = globals.joinChatDialogUrl;
+    appSettings = globals.appSettings;
+    openLinkDialogUrl = globals.openLinkDialogUrl;
+    customEmojiManager = globals.customEmojiManager;
+}
+
+// A link's URL ends up inside a double-quoted href attribute of the message's
+// styled text. A quote in it would end the attribute early and let the rest
+// of the URL be read as markup, so percent-encode it as URLs do anyway.
+function escapeHref(url) {
+    return String(url).replace(/"/g, "%22");
+}
+
+// A text link shows other text than where it leads. Unless the text is the
+// address itself, its href is marked so that handleLink shows the address
+// and asks before opening it, as other Telegram apps do.
+var HIDDEN_LINK_PREFIX = "hiddenlink:";
+function normalizeLinkForComparison(link) {
+    return String(link).trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
+}
+function textUrlHref(url, shownText) {
+    if (normalizeLinkForComparison(url) === normalizeLinkForComparison(shownText)) {
+        return escapeHref(url);
+    }
+    return HIDDEN_LINK_PREFIX + encodeURIComponent(url);
+}
+
+// Links to Telegram itself stay in the app, everything else leaves it
+function isTelegramLink(link) {
+    var tMePrefix = tdLibWrapper.getOptionString("t_me_url");
+    var tMePrefixHttp = tMePrefix.replace('https', 'http');
+    return link.indexOf(tMePrefix) === 0 || link.indexOf(tMePrefixHttp) === 0
+            || link.indexOf("tg://") === 0;
+}
+
+// Shows where a link leads and opens it only once that is accepted
+function confirmOpenLink(link) {
+    if (isTelegramLink(link)) {
+        return handleLink(link);
+    }
+    Debug.log("Asking before opening link: ", link);
+    if (pageStack && openLinkDialogUrl) {
+        pageStack.push(openLinkDialogUrl, { link: link });
+    }
+}
+
+// Joining a chat can't be undone silently (the other members see it), so a
+// tapped invite link - or one another app opens - asks first.
+function confirmJoinChat(inviteLink) {
+    Debug.log("Asking before joining chat: ", inviteLink);
+    if (pageStack && joinChatDialogUrl) {
+        pageStack.push(joinChatDialogUrl, { inviteLink: inviteLink });
+    }
 }
 function formatUnreadCount(value) {
     if(value < 1000) {
@@ -40,6 +100,202 @@ function getUserName(userInformation) {
     return ((userInformation.first_name || "") + " " + (userInformation.last_name || "")).trim();
 }
 
+// Channel posts (and posts forwarded from channels) shown without their
+// trailing ad footer when Settings > Behavior > "Hide ad footers" is on.
+// Display only: the message itself is not changed.
+function isChannelContent(message) {
+    if (!message || message['@type'] === "sponsoredMessage") {
+        return false;
+    }
+    if (message.is_channel_post) {
+        return true;
+    }
+    return !!(message.forward_info && message.forward_info.origin
+              && message.forward_info.origin['@type'] === "messageOriginChannel");
+}
+
+function adFreeText(message, formattedText, allowEmpty) {
+    if (!formattedText || !appSettings || !appSettings.stripChannelAds || !isChannelContent(message)) {
+        return formattedText;
+    }
+    return AdFilter.stripAdFooter(formattedText, appSettings.adFilterKeywords, allowEmpty);
+}
+
+// Chat list preview of a channel's last text message without its ad footer.
+// previewText is the model's plain text; it is only replaced when it still
+// belongs to the given message (the model can update one before the other).
+// The model has already hidden spoilers, so they are hidden here as well.
+function adFreePreview(message, previewText) {
+    if (!message || !message.content || message.content['@type'] !== 'messageText'
+            || maskSpoilers(message.content.text).text !== previewText) {
+        return previewText;
+    }
+    var text = adFreeText(message, message.content.text, false);
+    if (text === message.content.text) {
+        return previewText;
+    }
+    return text.adOnly ? qsTr("Ad hidden") : maskSpoilers(text).text;
+}
+
+// Spoilers the user tapped on stay visible until the app is closed
+var revealedSpoilers = {};
+var SPOILER_LINK = "spoiler:";
+
+function getSpoilerKey(message) {
+    return message.chat_id + "/" + message.id;
+}
+
+function isSpoilerRevealed(message) {
+    return !!revealedSpoilers[getSpoilerKey(message)];
+}
+
+function revealSpoilers(message) {
+    revealedSpoilers[getSpoilerKey(message)] = true;
+}
+
+// Photos, videos and animations can be hidden as well
+function isMediaSpoilerHidden(message) {
+    return !!(message && message.content && message.content.has_spoiler) && !isSpoilerRevealed(message);
+}
+
+// Returns the formattedText with its spoilers made unreadable. The length of
+// the text stays the same, so the other entities still fit.
+function maskSpoilers(formattedText) {
+    if (!formattedText || !formattedText.entities) {
+        return formattedText;
+    }
+    var spoilers = formattedText.entities.filter(function(entity) {
+        return entity.type['@type'] === "textEntityTypeSpoiler";
+    });
+    if (spoilers.length === 0) {
+        return formattedText;
+    }
+    var text = formattedText.text;
+    spoilers.forEach(function(spoiler) {
+        var end = spoiler.offset + spoiler.length;
+        text = text.substring(0, spoiler.offset)
+                + text.substring(spoiler.offset, end).replace(/\S/g, "\u2592")
+                + text.substring(end);
+    });
+    // Links and pictures would give the hidden text away, or get in the way of
+    // the link that reveals it. Plain formatting can stay.
+    var harmlessTypes = ["textEntityTypeBold", "textEntityTypeItalic", "textEntityTypeUnderline",
+                         "textEntityTypeStrikethrough", "textEntityTypeBlockQuote", "textEntityTypeExpandableBlockQuote"];
+    var entities = formattedText.entities.filter(function(entity) {
+        return harmlessTypes.indexOf(entity.type['@type']) !== -1 || !spoilers.some(function(spoiler) {
+            return entity.offset < spoiler.offset + spoiler.length && spoiler.offset < entity.offset + entity.length;
+        });
+    });
+    spoilers.forEach(function(spoiler) {
+        entities.push({ '@type': "textEntity", offset: spoiler.offset, length: spoiler.length, type: { '@type': "hiddenSpoiler" } });
+    });
+    return { '@type': "formattedText", text: text, entities: entities };
+}
+
+function getCustomEmojiImage(customEmojiId) {
+    var source = customEmojiManager ? customEmojiManager.getSource(customEmojiId, Silica.Theme.primaryColor) : "";
+    // emojify() fills in the size
+    return source ? "<img src=\"" + source + "\" align=\"middle\" width=\"\ufdd0\" height=\"\ufdd0\"/>" : "";
+}
+
+function hasCustomEmoji(formattedText) {
+    return !!formattedText && !!formattedText.entities && formattedText.entities.some(function(entity) {
+        return entity.type['@type'] === "textEntityTypeCustomEmoji";
+    });
+}
+
+// Reactions are identified by their emoji, custom ones by "customEmoji:<id>"
+var CUSTOM_EMOJI_PREFIX = "customEmoji:";
+
+function getReactionKey(reaction) {
+    if (reaction.reaction) {
+        return reaction.reaction;
+    }
+    if (reaction.type && reaction.type.custom_emoji_id) {
+        return CUSTOM_EMOJI_PREFIX + reaction.type.custom_emoji_id;
+    }
+    return (reaction.type && reaction.type.emoji) ? reaction.type.emoji : "";
+}
+
+function getCustomEmojiId(reactionKey) {
+    return reactionKey.indexOf(CUSTOM_EMOJI_PREFIX) === 0 ? reactionKey.substring(CUSTOM_EMOJI_PREFIX.length) : "";
+}
+
+// The reactions to choose from, with the custom emoji other people already
+// used on the message in front. Only Premium users can add those.
+function addCustomReactions(availableReactions, messageReactions) {
+    var isPremium = !!tdLibWrapper.getUserInformation().is_premium;
+    var customReactions = [];
+    for (var i = 0; i < messageReactions.length; i++) {
+        var key = getReactionKey(messageReactions[i]);
+        if (getCustomEmojiId(key) && (isPremium || messageReactions[i].is_chosen)) {
+            customReactions.push(key);
+        }
+    }
+    return customReactions.length > 0 ? customReactions.concat(availableReactions) : availableReactions;
+}
+
+// Text for what others are doing in a chat right now, e.g. "Ann is typing...".
+// chatActions comes from tdLibWrapper, with the latest one at the end.
+function getChatActionsText(chatActions, showSender) {
+    if (!chatActions || chatActions.length === 0) {
+        return "";
+    }
+    if (showSender && chatActions.length > 1) {
+        var allTyping = true;
+        for (var i = 0; i < chatActions.length; i++) {
+            allTyping = allTyping && chatActions[i].action_type === "chatActionTyping";
+        }
+        if (allTyping) {
+            return chatActions.length === 2
+                    ? qsTr("%1 and %2 are typing...").arg(getChatActionSenderName(chatActions[0])).arg(getChatActionSenderName(chatActions[1]))
+                    : qsTr("Several people are typing...");
+        }
+    }
+
+    var latestAction = chatActions[chatActions.length - 1];
+    var senderName = showSender ? getChatActionSenderName(latestAction) : "";
+    switch (latestAction.action_type) {
+    case "chatActionRecordingVideo":
+        return senderName ? qsTr("%1 is recording a video...").arg(senderName) : qsTr("recording a video...");
+    case "chatActionRecordingVoiceNote":
+        return senderName ? qsTr("%1 is recording a voice message...").arg(senderName) : qsTr("recording a voice message...");
+    case "chatActionRecordingVideoNote":
+        return senderName ? qsTr("%1 is recording a video message...").arg(senderName) : qsTr("recording a video message...");
+    case "chatActionUploadingPhoto":
+        return senderName ? qsTr("%1 is sending a picture...").arg(senderName) : qsTr("sending a picture...");
+    case "chatActionUploadingVideo":
+        return senderName ? qsTr("%1 is sending a video...").arg(senderName) : qsTr("sending a video...");
+    case "chatActionUploadingVoiceNote":
+        return senderName ? qsTr("%1 is sending a voice message...").arg(senderName) : qsTr("sending a voice message...");
+    case "chatActionUploadingVideoNote":
+        return senderName ? qsTr("%1 is sending a video message...").arg(senderName) : qsTr("sending a video message...");
+    case "chatActionUploadingDocument":
+        return senderName ? qsTr("%1 is sending a file...").arg(senderName) : qsTr("sending a file...");
+    case "chatActionChoosingSticker":
+        return senderName ? qsTr("%1 is choosing a sticker...").arg(senderName) : qsTr("choosing a sticker...");
+    case "chatActionChoosingLocation":
+        return senderName ? qsTr("%1 is choosing a location...").arg(senderName) : qsTr("choosing a location...");
+    case "chatActionChoosingContact":
+        return senderName ? qsTr("%1 is choosing a contact...").arg(senderName) : qsTr("choosing a contact...");
+    case "chatActionStartPlayingGame":
+        return senderName ? qsTr("%1 is playing a game...").arg(senderName) : qsTr("playing a game...");
+    default:
+        return senderName ? qsTr("%1 is typing...").arg(senderName) : qsTr("typing...");
+    }
+}
+
+function getChatActionSenderName(chatAction) {
+    var sender = chatAction.sender_id;
+    if (sender["@type"] === "messageSenderChat") {
+        // Anonymous group admins, or people writing as one of their channels
+        return tdLibWrapper.getChat(String(sender.chat_id)).title || "";
+    }
+    var userInformation = tdLibWrapper.getUserInformation(String(sender.user_id));
+    // The first name is enough, there is little space
+    return userInformation.first_name || getUserName(userInformation);
+}
+
 function getMessageText(message, simple, currentUserId, ignoreEntities) {
 
     var myself = false;
@@ -47,52 +303,69 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
         myself = ( message.sender_id['@type'] === "messageSenderUser" && message.sender_id.user_id.toString() === currentUserId.toString() );
     }
 
+    // Copying and editing (ignoreEntities) work on the real text: it is never
+    // filtered, so editing a post can't drop its footer or its spoilers.
+    var text = message.content.text;
+    var caption = message.content.caption;
+    if (!ignoreEntities) {
+        text = adFreeText(message, text, false);
+        caption = adFreeText(message, caption, true);
+        if (!isSpoilerRevealed(message)) {
+            text = maskSpoilers(text);
+            caption = maskSpoilers(caption);
+        }
+    }
+
     switch(message.content['@type']) {
     case 'messageText':
+        if (text.adOnly) {
+            return simple ? qsTr("Ad hidden") : "<i>" + qsTr("Ad hidden") + "</i>";
+        }
         if (simple) {
-            return message.content.text.text;
+            return text.text;
         } else {
-            return enhanceMessageText(message.content.text, ignoreEntities);
+            return enhanceMessageText(text, ignoreEntities);
         }
     case 'messageSticker':
         return simple ? message.content.sticker.emoji : ""
     case 'messageAnimatedEmoji':
-        return simple ? message.content.animated_emoji.sticker.emoji : ""
+        // The sticker can be missing for custom emoji
+        return (simple || !message.content.animated_emoji.sticker) ? (message.content.emoji || message.content.animated_emoji.sticker.emoji) : ""
     case 'messagePhoto':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Picture: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Picture: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent a picture", "myself") : qsTr("sent a picture")) : "";
         }
     case 'messageVideo':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Video: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Video: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent a video", "myself") : qsTr("sent a video")) : "";
         }
     case 'messageVideoNote':
         return simple ? (myself ? qsTr("sent a video note", "myself") : qsTr("sent a video note")) : "";
     case 'messageAnimation':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Animation: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Animation: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent an animation", "myself") : qsTr("sent an animation")) : "";
         }
     case 'messageAudio':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Audio: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Audio: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent an audio", "myself") : qsTr("sent an audio")) : "";
         }
     case 'messageVoiceNote':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Voice Note: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Voice Note: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent a voice note", "myself") : qsTr("sent a voice note")) : "";
         }
     case 'messageDocument':
         if (message.content.document.file_name !== "") {
-            return simple ? qsTr("Document: %1").arg(message.content.document.file_name) : (message.content.caption.text !== "" ? enhanceMessageText(message.content.caption, ignoreEntities) : "").trim();
+            return simple ? qsTr("Document: %1").arg(message.content.document.file_name) : (caption.text !== "" ? enhanceMessageText(caption, ignoreEntities) : "").trim();
         } else {
             return simple ? (myself ? qsTr("sent a document", "myself") : qsTr("sent a document")) : "";
         }
@@ -146,12 +419,13 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
     case 'messageChatDeletePhoto':
         return myself ? qsTr("deleted the chat photo", "myself") : qsTr("deleted the chat photo");
     case 'messageChatSetTtl':
+    case 'messageChatSetMessageAutoDeleteTime':
         return myself ? qsTr("changed the secret chat TTL setting", "myself; TTL = Time To Live") : qsTr("changed the secret chat TTL setting", "TTL = Time To Live");
     case 'messageChatUpgradeFrom':
     case 'messageChatUpgradeTo':
         return myself ? qsTr("upgraded this group to a supergroup", "myself") : qsTr("upgraded this group to a supergroup");
     case 'messageCustomServiceAction':
-        return message.content.text;
+        return text;
     case 'messagePinMessage':
         return myself ? qsTr("changed the pinned message", "myself") : qsTr("changed the pinned message");
     case 'messageExpiredPhoto':
@@ -164,11 +438,48 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
         return simple ? (myself ? qsTr("sent a game", "myself") : qsTr("sent a game")) : "";
     case 'messageGameScore':
         return myself ? qsTr("scored %Ln points", "myself", message.content.score) : qsTr("scored %Ln points", "myself", message.content.score);
+    case 'messageForumTopicCreated':
+        return myself ? qsTr("created the topic %1", "myself").arg(message.content.name) : qsTr("created the topic %1").arg(message.content.name);
+    case 'messageForumTopicEdited':
+        if (message.content.name) {
+            return myself ? qsTr("renamed the topic to %1", "myself").arg(message.content.name) : qsTr("renamed the topic to %1").arg(message.content.name);
+        }
+        return myself ? qsTr("changed the topic icon", "myself") : qsTr("changed the topic icon");
+    case 'messageForumTopicIsClosedToggled':
+        if (message.content.is_closed) {
+            return myself ? qsTr("closed the topic", "myself") : qsTr("closed the topic");
+        }
+        return myself ? qsTr("reopened the topic", "myself") : qsTr("reopened the topic");
+    case 'messageForumTopicIsHiddenToggled':
+        if (message.content.is_hidden) {
+            return myself ? qsTr("hid the General topic", "myself") : qsTr("hid the General topic");
+        }
+        return myself ? qsTr("showed the General topic again", "myself") : qsTr("showed the General topic again");
     case 'messageUnsupported':
         return myself ? qsTr("sent an unsupported message", "myself") : qsTr("sent an unsupported message");
     default:
         return myself ? qsTr("sent an unsupported message: %1", "myself; %1 is message type").arg(message.content['@type'].substring(7)) : qsTr("sent an unsupported message: %1", "%1 is message type").arg(message.content['@type'].substring(7));
     }
+}
+
+// The page to open a chat with: groups with topics start with the list of them
+function getChatPage(chatInformation) {
+    return tdLibWrapper.showsForumTopics(chatInformation) ? "ForumTopicsPage.qml" : "ChatPage.qml";
+}
+
+// The color is a number like 0x6FB9F0. "General" has none of its own.
+function getForumTopicColor(topicInfo) {
+    var color = topicInfo.is_general || !topicInfo.icon ? 0x8E8E93 : topicInfo.icon.color;
+    return "#" + ("000000" + color.toString(16)).slice(-6);
+}
+
+function getDraftText(draftMessage) {
+    if (!draftMessage) {
+        return "";
+    }
+    // Newer TDLib versions have the text in "content", older ones in "input_message_text"
+    var draftContent = draftMessage.content || draftMessage.input_message_text;
+    return draftContent && draftContent.text && draftContent.text.text ? draftContent.text.text : "";
 }
 
 function getChatPartnerStatusText(statusType, was_online) {
@@ -325,6 +636,19 @@ function messageInsertionSorter(a, b) {
     return b.offset - a.offset;
 }
 
+// Styled text has no block quotes, so mark each line of it with a bar
+function insertQuote(messageText, entity, messageInsertions) {
+    var end = entity.offset + entity.length;
+    var bar = "<font color=\"" + Silica.Theme.highlightColor + "\">\u258e</font>";
+    var startsLine = entity.offset === 0 || messageText.charAt(entity.offset - 1) === "\n";
+    var endsLine = end >= messageText.length || messageText.charAt(end) === "\n" || messageText.charAt(end - 1) === "\n";
+    messageInsertions.push({ offset: entity.offset, insertionString: (startsLine ? "" : "<br>") + bar, removeLength: 0 });
+    for (var i = messageText.indexOf("\n", entity.offset); i !== -1 && i < end - 1; i = messageText.indexOf("\n", i + 1)) {
+        messageInsertions.push({ offset: i + 1, insertionString: bar, removeLength: 0 });
+    }
+    messageInsertions.push({ offset: end, insertionString: endsLine ? "" : "<br>", removeLength: 0 });
+}
+
 function enhanceMessageText(formattedText, ignoreEntities) {
 
     var messageInsertions = [];
@@ -351,7 +675,7 @@ function enhanceMessageText(formattedText, ignoreEntities) {
             break;
             case "textEntityTypeUrl":
                 messageInsertions.push(
-                    { offset: entity.offset, insertionString: "<a href=\"" + messageText.substring(entity.offset, ( entity.offset + entity.length )) + "\">", removeLength: 0 },
+                    { offset: entity.offset, insertionString: "<a href=\"" + escapeHref(messageText.substring(entity.offset, ( entity.offset + entity.length ))) + "\">", removeLength: 0 },
                     { offset: (entity.offset + entity.length), insertionString: "</a>", removeLength: 0 }
                 );
             break;
@@ -411,7 +735,7 @@ function enhanceMessageText(formattedText, ignoreEntities) {
             break;
             case "textEntityTypeTextUrl":
                 messageInsertions.push(
-                    { offset: entity.offset, insertionString: "<a href=\"" + entity.type.url + "\">", removeLength: 0 },
+                    { offset: entity.offset, insertionString: "<a href=\"" + textUrlHref(entity.type.url, messageText.substring(entity.offset, ( entity.offset + entity.length ))) + "\">", removeLength: 0 },
                     { offset: (entity.offset + entity.length), insertionString: "</a>", removeLength: 0 }
                 );
             break;
@@ -420,6 +744,22 @@ function enhanceMessageText(formattedText, ignoreEntities) {
                     { offset: entity.offset, insertionString: "<u>", removeLength: 0 },
                     { offset: (entity.offset + entity.length), insertionString: "</u>", removeLength: 0 }
                 );
+            break;
+            case "textEntityTypeCustomEmoji":
+                var customEmoji = getCustomEmojiImage(entity.type.custom_emoji_id);
+                if (customEmoji) { // Otherwise its standard emoji stays
+                    messageInsertions.push({ offset: entity.offset, insertionString: customEmoji, removeLength: entity.length });
+                }
+            break;
+            case "hiddenSpoiler":
+                messageInsertions.push(
+                    { offset: entity.offset, insertionString: "<a href=\"" + SPOILER_LINK + "\">", removeLength: 0 },
+                    { offset: (entity.offset + entity.length), insertionString: "</a>", removeLength: 0 }
+                );
+            break;
+            case "textEntityTypeBlockQuote":
+            case "textEntityTypeExpandableBlockQuote":
+                insertQuote(messageText, entity, messageInsertions);
             break;
             case "textEntityTypeBotCommand":
                 var command = messageText.substring(entity.offset, entity.offset + entity.length);
@@ -452,13 +792,14 @@ function enhanceMessageText(formattedText, ignoreEntities) {
 }
 
 function handleTMeLink(link, usedPrefix) {
+    var plusIndex = link.indexOf("/+");
     if (link.indexOf("joinchat") !== -1) {
-        Debug.log("Joining Chat: ", link);
-        tdLibWrapper.joinChatByInviteLink(link);
-        // Do the necessary stuff to open the chat if successful
-        // Fail with nice error message if it doesn't work
-    } else if (link.indexOf("/+") !== -1) {
-        // Can't handle t.me/+... links directly, try to parse the Telegram page...
+        confirmJoinChat(link);
+    } else if (plusIndex !== -1 && !/^\d+$/.test(link.substring(plusIndex + 2))) {
+        // t.me/+<hash> is an invite link, which TDLib takes as it is
+        confirmJoinChat(link);
+    } else if (plusIndex !== -1) {
+        // t.me/+<phone number>: try to parse the Telegram page...
         tdLibWrapper.getPageSource(link);
     } else {
         Debug.log("Search public chat: ", link.substring(usedPrefix.length));
@@ -471,13 +812,23 @@ function handleTMeLink(link, usedPrefix) {
 }
 
 function handleLink(link) {
+    if (link === SPOILER_LINK) {
+        return; // Only the view that shows the message can reveal it
+    }
+
     var tMePrefix = tdLibWrapper.getOptionString("t_me_url");
     var tMePrefixHttp = tMePrefix.replace('https', 'http');
 
+    if (link.indexOf(HIDDEN_LINK_PREFIX) === 0) {
+        return confirmOpenLink(decodeURIComponent(link.substring(HIDDEN_LINK_PREFIX.length)));
+    }
+
     // Checking if we have a direct message link...
     Debug.log("URL open requested: " + link);
-    if ( (link.indexOf(tMePrefix) === 0 && link.substring(tMePrefix.length).indexOf("/") > 0) ||
-         (link.indexOf(tMePrefixHttp) === 0 && link.substring(tMePrefixHttp.length).indexOf("/") > 0) ||
+    // t.me/joinchat/<hash> has a slash too, but it is an invite link
+    var isJoinChatLink = link.indexOf(tMePrefix + "joinchat/") === 0 || link.indexOf(tMePrefixHttp + "joinchat/") === 0;
+    if ( (!isJoinChatLink && link.indexOf(tMePrefix) === 0 && link.substring(tMePrefix.length).indexOf("/") > 0) ||
+         (!isJoinChatLink && link.indexOf(tMePrefixHttp) === 0 && link.substring(tMePrefixHttp.length).indexOf("/") > 0) ||
           link.indexOf("tg://privatepost") === 0 ||
           ( link.indexOf("tg://resolve") === 0 && link.indexOf("post") > 0 ) ) {
         Debug.log("Using message link info for: " + link);
@@ -499,7 +850,7 @@ function handleLink(link) {
     } else if (link.indexOf("tg://") === 0) {
         Debug.log("Special TG link: ", link);
         if (link.indexOf("tg://join?invite=") === 0) {
-            tdLibWrapper.joinChatByInviteLink(tMePrefix + "joinchat/" + link.substring(17));
+            confirmJoinChat(tMePrefix + "joinchat/" + link.substring(17));
         } else if (link.indexOf("tg://resolve?domain=") === 0) {
             tdLibWrapper.searchPublicChat(link.substring(20), true);
         }
@@ -512,6 +863,11 @@ function handleLink(link) {
             handleTMeLink(link, tMePrefixHttp);
         } else {
             Debug.log("Trying to open URL externally: " + link)
+            if (/^\s*file:/i.test(link)) {
+                // Message links must not open files on the device
+                Debug.log("Refusing to open local file link: " + link);
+                return;
+            }
             if (link.indexOf("://") === -1) {
                 Qt.openUrlExternally("https://" + link)
             } else {
@@ -554,12 +910,14 @@ function getMessagesArrayText(messages) {
     var lastSenderName = "";
     var lines = [];
     for(var i = 0; i < messages.length; i += 1) {
-        var senderName = getUserName(tdLibWrapper.getUserInformation(messages[i].sender_id.user_id));
+        var senderName = messages[i].sender_id.chat_id
+            ? tdLibWrapper.getChat(messages[i].sender_id.chat_id).title || ""
+            : getUserName(tdLibWrapper.getUserInformation(messages[i].sender_id.user_id));
         if(senderName !== lastSenderName) {
             lines.push(senderName);
         }
         lastSenderName = senderName;
-        lines.push(getMessageText(messages[i], true, tdLibWrapper.getUserInformation().id, false));
+        lines.push(getMessageText(messages[i], true, tdLibWrapper.getUserInformation().id, true));
         lines.push("");
     }
     return lines.join("\n");
@@ -618,4 +976,14 @@ function isPollOptionCorrect(poll, index) {
         return poll.type.correct_option_ids.indexOf(index) !== -1;
     }
     return poll.type.correct_option_id === index;
+}
+
+// Chat id to hand the full screen media viewer so it can swipe on through the chat's other
+// photos and videos, or 0 where that makes no sense: scheduled messages aren't in the chat
+// history yet, and messages still being sent only have a temporary id
+function mediaBrowseChatId(message) {
+    if (!message || !message.chat_id || message.scheduling_state || message.sending_state) {
+        return 0;
+    }
+    return message.chat_id;
 }

@@ -24,6 +24,7 @@
 namespace {
     const QString ID("id");
     const QString LIST("list");
+    const QString CHAT_LIST("chat_list");
     const QString CHAT_ID("chat_id");
     const QString USER_ID("user_id");
     const QString OLD_MESSAGE_ID("old_message_id");
@@ -85,6 +86,8 @@ namespace {
     const QString TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE("inputMessageReplyToMessage");
     const QString TYPE_DRAFT_MESSAGE("draftMessage");
 
+    const QString EXTRA_CUSTOM_EMOJI_STICKERS("getCustomEmojiStickers"); // See TDLibWrapper::getCustomEmojiStickers
+
     const double POWERSAVING_TDLIB_REQUEST_INTERVAL = 250;
 }
 
@@ -113,6 +116,7 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
 {
     this->tdLibClient = tdLibClient;
     this->isActive = true;
+    this->powerSavingMode = false;
 
     handlers.insert("updateOption", &TDLibReceiver::processUpdateOption);
     handlers.insert("updateAuthorizationState", &TDLibReceiver::processUpdateAuthorizationState);
@@ -127,12 +131,16 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("updateChatLastMessage", &TDLibReceiver::processUpdateChatLastMessage);
     handlers.insert("updateChatOrder", &TDLibReceiver::processUpdateChatOrder);
     handlers.insert("updateChatPosition", &TDLibReceiver::processUpdateChatPosition);
+    handlers.insert("updateChatAddedToList", &TDLibReceiver::processUpdateChatAddedToList);
+    handlers.insert("updateChatRemovedFromList", &TDLibReceiver::processUpdateChatRemovedFromList);
+    handlers.insert("updateChatFolders", &TDLibReceiver::processUpdateChatFolders);
     handlers.insert("updateChatReadInbox", &TDLibReceiver::processUpdateChatReadInbox);
     handlers.insert("updateChatReadOutbox", &TDLibReceiver::processUpdateChatReadOutbox);
     handlers.insert("updateChatAvailableReactions", &TDLibReceiver::processUpdateChatAvailableReactions);
     handlers.insert("updateBasicGroup", &TDLibReceiver::processUpdateBasicGroup);
     handlers.insert("updateSupergroup", &TDLibReceiver::processUpdateSuperGroup);
     handlers.insert("updateChatOnlineMemberCount", &TDLibReceiver::processChatOnlineMemberCountUpdated);
+    handlers.insert("updateChatAction", &TDLibReceiver::processUpdateChatAction);
     handlers.insert("messages", &TDLibReceiver::processMessages);
     handlers.insert("foundChatMessages", &TDLibReceiver::processFoundChatMessages);
     handlers.insert("sponsoredMessage", &TDLibReceiver::processSponsoredMessage);   // TdLib <= 1.8.7
@@ -141,6 +149,8 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("message", &TDLibReceiver::processMessage);
     handlers.insert("messageLinkInfo", &TDLibReceiver::processMessageLinkInfo);
     handlers.insert("messageProperties", &TDLibReceiver::processMessageProperties);
+    handlers.insert("formattedText", &TDLibReceiver::processFormattedText);
+    handlers.insert("updateSpeechRecognitionTrial", &TDLibReceiver::processUpdateSpeechRecognitionTrial);
     handlers.insert("updateMessageSendSucceeded", &TDLibReceiver::processMessageSendSucceeded);
     handlers.insert("updateActiveNotifications", &TDLibReceiver::processUpdateActiveNotifications);
     handlers.insert("updateNotificationGroup", &TDLibReceiver::processUpdateNotificationGroup);
@@ -174,6 +184,7 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("updateMessageIsPinned", &TDLibReceiver::processUpdateMessageIsPinned);
     handlers.insert("users", &TDLibReceiver::processUsers);
     handlers.insert("messageSenders", &TDLibReceiver::processMessageSenders);
+    handlers.insert("pollVoters", &TDLibReceiver::processPollVoters);
     handlers.insert("error", &TDLibReceiver::processError);
     handlers.insert("ok", &TDLibReceiver::ok);
     // Answer to registerDevice (UnifiedPush): counts as an "ok" for whoever asked.
@@ -183,6 +194,7 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("importedContacts", &TDLibReceiver::processImportedContacts);
     handlers.insert("updateMessageEdited", &TDLibReceiver::processUpdateMessageEdited);
     handlers.insert("updateChatIsMarkedAsUnread", &TDLibReceiver::processUpdateChatIsMarkedAsUnread);
+    handlers.insert("updateChatDefaultDisableNotification", &TDLibReceiver::processUpdateChatDefaultDisableNotification);
     handlers.insert("updateChatDraftMessage", &TDLibReceiver::processUpdateChatDraftMessage);
     handlers.insert("inlineQueryResults", &TDLibReceiver::processInlineQueryResults);
     handlers.insert("callbackQueryAnswer", &TDLibReceiver::processCallbackQueryAnswer);
@@ -195,6 +207,11 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("updateChatUnreadMentionCount", &TDLibReceiver::processUpdateChatUnreadMentionCount);
     handlers.insert("updateChatUnreadReactionCount", &TDLibReceiver::processUpdateChatUnreadReactionCount);
     handlers.insert("updateActiveEmojiReactions", &TDLibReceiver::processUpdateActiveEmojiReactions);
+    handlers.insert("forumTopics", &TDLibReceiver::processForumTopics);
+    handlers.insert("forumTopic", &TDLibReceiver::processForumTopic);
+    handlers.insert("updateForumTopic", &TDLibReceiver::processUpdateForumTopic);
+    handlers.insert("updateForumTopicInfo", &TDLibReceiver::processUpdateForumTopicInfo);
+    handlers.insert("updateChatViewAsTopics", &TDLibReceiver::processUpdateChatViewAsTopics);
     handlers.insert("updateCall", &TDLibReceiver::processUpdateCall);
     handlers.insert("updateNewCallSignalingData", &TDLibReceiver::processUpdateNewCallSignalingData);
 }
@@ -316,7 +333,7 @@ void TDLibReceiver::processUpdateNewChat(const QVariantMap &receivedInformation)
 void TDLibReceiver::processUpdateUnreadMessageCount(const QVariantMap &receivedInformation)
 {
     QVariantMap messageCountInformation;
-    messageCountInformation.insert("chat_list_type", receivedInformation.value("chat_list").toMap().value(_TYPE));
+    messageCountInformation.insert("chat_list_type", receivedInformation.value(CHAT_LIST).toMap().value(_TYPE));
     messageCountInformation.insert(UNREAD_COUNT, receivedInformation.value(UNREAD_COUNT));
     messageCountInformation.insert("unread_unmuted_count", receivedInformation.value("unread_unmuted_count"));
     LOG("Unread message count updated: " << messageCountInformation.value("chat_list_type").toString() << messageCountInformation.value(UNREAD_COUNT).toString());
@@ -326,7 +343,8 @@ void TDLibReceiver::processUpdateUnreadMessageCount(const QVariantMap &receivedI
 void TDLibReceiver::processUpdateUnreadChatCount(const QVariantMap &receivedInformation)
 {
     QVariantMap chatCountInformation;
-    chatCountInformation.insert("chat_list_type", receivedInformation.value("chat_list").toMap().value(_TYPE));
+    chatCountInformation.insert("chat_list_type", receivedInformation.value(CHAT_LIST).toMap().value(_TYPE));
+    chatCountInformation.insert(CHAT_LIST, receivedInformation.value(CHAT_LIST));
     chatCountInformation.insert("marked_as_unread_count", receivedInformation.value("marked_as_unread_count"));
     chatCountInformation.insert("marked_as_unread_unmuted_count", receivedInformation.value("marked_as_unread_unmuted_count"));
     chatCountInformation.insert(TOTAL_COUNT, receivedInformation.value(TOTAL_COUNT));
@@ -341,7 +359,9 @@ void TDLibReceiver::processUpdateChatLastMessage(const QVariantMap &receivedInfo
     const QString chat_id(receivedInformation.value(CHAT_ID).toString());
     QString order;
     if (receivedInformation.contains(POSITIONS)) {
-        order = findChatPositionOrder(receivedInformation.value(POSITIONS).toList());
+        const QVariantList positions(receivedInformation.value(POSITIONS).toList());
+        order = findChatPositionOrder(positions);
+        emit chatPositionsUpdated(chat_id.toLongLong(), positions);
     } else {
         order = receivedInformation.value(ORDER).toString();
     }
@@ -367,14 +387,47 @@ void TDLibReceiver::processUpdateChatPosition(const QVariantMap &receivedInforma
     const QString order(positionMap.value(ORDER).toString());
     bool is_pinned = positionMap.value(IS_PINNED).toBool();
 
-    // We are only processing main chat list updates at the moment...
-    if (updateForChatList == "chatListMain") {
+    emit chatPositionUpdated(chat_id.toLongLong(), positionMap);
+    // The chat's own order and pinned state are those of the main chat list
+    if (updateForChatList == TYPE_CHAT_LIST_MAIN) {
         LOG("Chat position updated for ID" << chat_id << "new order" << order << "is pinned" << is_pinned);
         emit chatOrderUpdated(chat_id, order);
         emit chatPinnedUpdated(chat_id.toLongLong(), is_pinned);
     } else {
-        LOG("Received chat position update for uninteresting list" << updateForChatList << "ID" << chat_id << "new order" << order << "is pinned" << is_pinned);
+        LOG("Chat position updated in list" << updateForChatList << "ID" << chat_id << "new order" << order << "is pinned" << is_pinned);
     }
+}
+
+void TDLibReceiver::processUpdateChatAddedToList(const QVariantMap &receivedInformation)
+{
+    const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
+    const QVariantMap chatList(receivedInformation.value(CHAT_LIST).toMap());
+    LOG("Chat" << chatId << "added to list" << chatList.value(_TYPE).toString());
+    emit chatAddedToList(chatId, chatList);
+}
+
+void TDLibReceiver::processUpdateChatRemovedFromList(const QVariantMap &receivedInformation)
+{
+    const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
+    const QVariantMap chatList(receivedInformation.value(CHAT_LIST).toMap());
+    LOG("Chat" << chatId << "removed from list" << chatList.value(_TYPE).toString());
+    emit chatRemovedFromList(chatId, chatList);
+}
+
+void TDLibReceiver::processUpdateChatFolders(const QVariantMap &receivedInformation)
+{
+    QVariantList chatFolders;
+    const QVariantList receivedFolders(receivedInformation.value("chat_folders").toList());
+    const int n = receivedFolders.count();
+    for (int i = 0; i < n; i++) {
+        const QVariantMap receivedFolder(receivedFolders.at(i).toMap());
+        QVariantMap chatFolder;
+        chatFolder.insert(ID, receivedFolder.value(ID).toInt());
+        chatFolder.insert(TITLE, receivedFolder.value(NAME).toMap().value(TEXT).toMap().value(TEXT).toString());
+        chatFolders.append(chatFolder);
+    }
+    LOG("Chat folders updated:" << chatFolders.count());
+    emit chatFoldersUpdated(chatFolders, receivedInformation.value("main_chat_list_position").toInt());
 }
 
 void TDLibReceiver::processUpdateChatReadInbox(const QVariantMap &receivedInformation)
@@ -424,15 +477,47 @@ void TDLibReceiver::processChatOnlineMemberCountUpdated(const QVariantMap &recei
     emit chatOnlineMemberCountUpdated(chatId, receivedInformation.value("online_member_count").toInt());
 }
 
+void TDLibReceiver::processUpdateChatAction(const QVariantMap &receivedInformation)
+{
+    const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
+    const QString actionType(receivedInformation.value("action").toMap().value(_TYPE).toString());
+    LOG("Chat action updated for chat" << chatId << actionType);
+    // 0 unless the group is split into topics
+    const int topicId = receivedInformation.value("topic_id").toMap().value("forum_topic_id").toInt();
+    emit chatActionUpdated(chatId, topicId, receivedInformation.value("sender_id").toMap(), actionType);
+}
+
 void TDLibReceiver::processMessages(const QVariantMap &receivedInformation)
 {
     const int total_count = receivedInformation.value(TOTAL_COUNT).toInt();
     const QString extra(receivedInformation.value(_EXTRA).toString());
+    if (extra.startsWith(QStringLiteral("searchChatSharedMessages:"))) {
+        // Older TDLib answers searchChatMessages with plain "messages"
+        emitSharedMessages(extra, receivedInformation);
+        return;
+    }
+    if (extra.startsWith(QStringLiteral("searchChatMedia:"))) {
+        // Older TDLib answers searchChatMessages with plain "messages"
+        emitChatMedia(extra, receivedInformation);
+        return;
+    }
+    if (extra.startsWith(QStringLiteral("lastIncomingMessage:"))) {
+        // Part of a chat's history for sorting the chat list, not for the chat model
+        const QStringList parts(extra.split(':'));
+        emit lastIncomingMessageSearched(parts.value(1).toLongLong(), parts.value(2).toInt() != 0, true,
+                                         receivedInformation.value(MESSAGES).toList());
+        return;
+    }
     if (extra.startsWith(QStringLiteral("getChatScheduledMessages:"))) {
         // Same "messages" type as chat history, but these must never reach the chat model
         const qlonglong chatId = extra.mid(extra.indexOf(':') + 1).toLongLong();
         LOG("Received scheduled messages for chat" << chatId << ", amount: " << total_count);
         emit scheduledMessagesReceived(chatId, cleanupList(receivedInformation.value(MESSAGES).toList()));
+        return;
+    }
+    if (extra.startsWith(QStringLiteral("sendMessageAlbum:"))) {
+        // Reply to a sent album: the messages arrive separately as updateNewMessage
+        LOG("Album sent, amount: " << total_count);
         return;
     }
     LOG("Received new messages, amount: " << total_count);
@@ -443,6 +528,14 @@ void TDLibReceiver::processFoundChatMessages(const QVariantMap &receivedInformat
 {
     const int total_count = receivedInformation.value(TOTAL_COUNT).toInt();
     const QString extra(receivedInformation.value(_EXTRA).toString());
+    if (extra.startsWith(QStringLiteral("searchChatSharedMessages:"))) {
+        emitSharedMessages(extra, receivedInformation);
+        return;
+    }
+    if (extra.startsWith(QStringLiteral("searchChatMedia:"))) {
+        emitChatMedia(extra, receivedInformation);
+        return;
+    }
     if (extra.startsWith(QStringLiteral("getChatPinnedMessages:"))) {
         // Same "foundChatMessages" type as a live in-chat text search, but
         // this must never be mistaken for one - see the extra-tag dispatch
@@ -452,8 +545,55 @@ void TDLibReceiver::processFoundChatMessages(const QVariantMap &receivedInformat
         emit pinnedMessagesReceived(chatId, cleanupList(receivedInformation.value(MESSAGES).toList()));
         return;
     }
+    if (extra.startsWith(QStringLiteral("searchInChat:"))) {
+        // Matches for the chat page's "jump to next/previous match" search. Only the
+        // message ids are needed, and the chat model must not be filtered by them.
+        const QStringList parts(extra.split(':'));
+        const qlonglong chatId = parts.value(1).toLongLong();
+        const int requestId = parts.value(2).toInt();
+        QVariantList messageIds;
+        const QVariantList foundMessages(receivedInformation.value(MESSAGES).toList());
+        for (const QVariant &foundMessage : foundMessages) {
+            const QVariantMap messageData(foundMessage.toMap());
+            if (messageData.value(CHAT_ID).toLongLong() == chatId) {
+                messageIds.append(messageData.value(ID).toString());
+            }
+        }
+        LOG("Received in-chat search matches for chat" << chatId << ", amount: " << total_count);
+        emit chatSearchResultsReceived(chatId, requestId, messageIds, total_count);
+        return;
+    }
     LOG("Received found chat messages, amount: " << total_count);
     emit messagesReceived(cleanupList(receivedInformation.value(MESSAGES).toList()), total_count);
+}
+
+void TDLibReceiver::emitSharedMessages(const QString &extra, const QVariantMap &receivedInformation)
+{
+    // extra is "searchChatSharedMessages:<chat id>:<filter type>"
+    const QStringList parts(extra.split(':'));
+    const qlonglong chatId = parts.value(1).toLongLong();
+    const QString filter(parts.value(2));
+    const QVariantList messages(cleanupList(receivedInformation.value(MESSAGES).toList()));
+    qlonglong nextFromMessageId;
+    if (receivedInformation.contains("next_from_message_id")) {
+        nextFromMessageId = receivedInformation.value("next_from_message_id").toLongLong();
+    } else {
+        // Older TDLib has no next_from_message_id: continue from the oldest message received
+        nextFromMessageId = messages.isEmpty() ? 0 : messages.last().toMap().value(ID).toLongLong();
+    }
+    LOG("Received" << messages.count() << "shared messages" << filter << "for chat" << chatId << "next from" << nextFromMessageId);
+    emit sharedMessagesReceived(chatId, filter, messages, receivedInformation.value(TOTAL_COUNT).toInt(), nextFromMessageId);
+}
+
+void TDLibReceiver::emitChatMedia(const QString &extra, const QVariantMap &receivedInformation)
+{
+    // extra is "searchChatMedia:<chat id>:<request tag>"
+    const QStringList parts(extra.split(':'));
+    const qlonglong chatId = parts.value(1).toLongLong();
+    const QString requestTag(parts.value(2));
+    const QVariantList messages(cleanupList(receivedInformation.value(MESSAGES).toList()));
+    LOG("Received" << messages.count() << "media messages for chat" << chatId << "request" << requestTag);
+    emit chatMediaReceived(chatId, requestTag, messages);
 }
 
 void TDLibReceiver::processSponsoredMessage(const QVariantMap &receivedInformation)
@@ -523,6 +663,26 @@ void TDLibReceiver::processMessageProperties(const QVariantMap &receivedInformat
     emit messagePropertiesReceived(chatId, messageId, cleanupMap(receivedInformation));
 }
 
+void TDLibReceiver::processFormattedText(const QVariantMap &receivedInformation)
+{
+    // Several TDLib requests are answered with a plain formattedText. Translations are told
+    // apart by the @extra that TDLibWrapper::translateMessageText() set to
+    // "translateMessageText:<requestId>".
+    const QStringList extraParts(receivedInformation.value(_EXTRA).toString().split(':'));
+    if (extraParts.size() == 2 && extraParts.at(0) == QStringLiteral("translateMessageText")) {
+        LOG("Received message translation" << extraParts.at(1));
+        QVariantMap formattedText(receivedInformation);
+        formattedText.remove(_EXTRA);
+        emit messageTranslated(extraParts.at(1).toInt(), formattedText);
+    }
+}
+
+void TDLibReceiver::processUpdateSpeechRecognitionTrial(const QVariantMap &receivedInformation)
+{
+    LOG("Speech recognition trial updated, left this week:" << receivedInformation.value("left_count").toInt());
+    emit speechRecognitionTrialUpdated(receivedInformation);
+}
+
 void TDLibReceiver::processMessageSendSucceeded(const QVariantMap &receivedInformation)
 {
     const qlonglong oldMessageId = receivedInformation.value(OLD_MESSAGE_ID).toLongLong();
@@ -557,6 +717,8 @@ void TDLibReceiver::processUpdateMessageUnreadReactions(const QVariantMap &recei
     const QVariantList unreadReactions = receivedInformation.value("unread_reactions").toList();
     LOG("Unread reactions updated for message" << messageId << "in chat" << chatId << "count" << unreadReactions.size());
     emit messageUnreadReactionsUpdated(chatId, messageId, unreadReactions);
+    // The chat's unread reaction count changes with it
+    processUpdateChatUnreadReactionCount(receivedInformation);
 }
 
 void TDLibReceiver::processUpdateReactionNotificationSettings(const QVariantMap &receivedInformation)
@@ -618,6 +780,11 @@ void TDLibReceiver::processAnimations(const QVariantMap &receivedInformation)
 
 void TDLibReceiver::processStickers(const QVariantMap &receivedInformation)
 {
+    if (receivedInformation.value(_EXTRA).toString() == EXTRA_CUSTOM_EMOJI_STICKERS) {
+        LOG("Received custom emoji stickers");
+        emit customEmojiStickers(receivedInformation.value(STICKERS).toList(), true);
+        return;
+    }
     LOG("Received some stickers...");
     emit stickers(cleanupList(receivedInformation.value(STICKERS).toList()));
 }
@@ -738,9 +905,34 @@ void TDLibReceiver::processMessageSenders(const QVariantMap &receivedInformation
     emit messageSendersReceived(receivedInformation.value(_EXTRA).toString(), receivedInformation.value("senders").toList(), receivedInformation.value(TOTAL_COUNT).toInt());
 }
 
+void TDLibReceiver::processPollVoters(const QVariantMap &receivedInformation)
+{
+    // getPollVoters used to return messageSenders
+    LOG("Received poll voters");
+    QVariantList senders;
+    const QVariantList voters(receivedInformation.value("voters").toList());
+    for (const QVariant &voter : voters) {
+        senders.append(voter.toMap().value("voter_id"));
+    }
+    emit messageSendersReceived(receivedInformation.value(_EXTRA).toString(), senders, receivedInformation.value(TOTAL_COUNT).toInt());
+}
+
 void TDLibReceiver::processError(const QVariantMap &receivedInformation)
 {
     LOG("Received an error");
+    if (receivedInformation.value(_EXTRA).toString() == EXTRA_CUSTOM_EMOJI_STICKERS) {
+        // Not worth a message to the user, the standard emoji are shown instead
+        emit customEmojiStickers(QVariantList(), false);
+        return;
+    }
+    const QString extra(receivedInformation.value(_EXTRA).toString());
+    if (extra.startsWith(QStringLiteral("lastIncomingMessage:"))) {
+        // Only affects the order of the chat list, the user didn't ask for anything
+        LOG("Couldn't look for the last incoming message" << extra << receivedInformation.value(MESSAGE).toString());
+        const QStringList parts(extra.split(':'));
+        emit lastIncomingMessageSearched(parts.value(1).toLongLong(), parts.value(2).toInt() != 0, false, QVariantList());
+        return;
+    }
     emit errorReceived(receivedInformation.value("code").toInt(), receivedInformation.value(MESSAGE).toString(), receivedInformation.value(_EXTRA).toString());
 }
 
@@ -785,22 +977,99 @@ void TDLibReceiver::processUpdateChatIsMarkedAsUnread(const QVariantMap &receive
     emit chatIsMarkedAsUnreadUpdated(receivedInformation.value(CHAT_ID).toLongLong(), receivedInformation.value("is_marked_as_unread").toBool());
 }
 
+void TDLibReceiver::processUpdateChatDefaultDisableNotification(const QVariantMap &receivedInformation)
+{
+    LOG("The silent sending default of a chat was updated");
+    emit chatDefaultDisableNotificationUpdated(receivedInformation.value(CHAT_ID).toLongLong(), receivedInformation.value("default_disable_notification").toBool());
+}
+
 void TDLibReceiver::processUpdateChatDraftMessage(const QVariantMap &receivedInformation)
 {
     LOG("Draft message was updated");
-    emit chatDraftMessageUpdated(receivedInformation.value(CHAT_ID).toLongLong(), cleanupMap(receivedInformation.value(DRAFT_MESSAGE).toMap()), findChatPositionOrder(receivedInformation.value(POSITIONS).toList()));
+    const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
+    const QVariantList positions(receivedInformation.value(POSITIONS).toList());
+    emit chatPositionsUpdated(chatId, positions);
+    emit chatDraftMessageUpdated(chatId, cleanupMap(receivedInformation.value(DRAFT_MESSAGE).toMap()), findChatPositionOrder(positions));
+}
+
+const QVariantMap TDLibReceiver::cleanupForumTopic(const QVariantMap &topic)
+{
+    QVariantMap cleanedTopic(topic);
+    if (!topic.value(LAST_MESSAGE).toMap().isEmpty()) {
+        cleanedTopic.insert(LAST_MESSAGE, cleanupMap(topic.value(LAST_MESSAGE).toMap()));
+    }
+    if (!topic.value(DRAFT_MESSAGE).toMap().isEmpty()) {
+        cleanedTopic.insert(DRAFT_MESSAGE, cleanupMap(topic.value(DRAFT_MESSAGE).toMap()));
+    }
+    return cleanedTopic;
+}
+
+void TDLibReceiver::processForumTopics(const QVariantMap &receivedInformation)
+{
+    // The list doesn't say which chat it belongs to, so TDLibWrapper::getForumTopics()
+    // sets @extra to "getForumTopics:<chatId>".
+    const QString extra(receivedInformation.value(_EXTRA).toString());
+    const qlonglong chatId = extra.mid(extra.indexOf(':') + 1).toLongLong();
+    QVariantList topics;
+    for (const QVariant &topic : receivedInformation.value("topics").toList()) {
+        topics.append(cleanupForumTopic(topic.toMap()));
+    }
+    QVariantMap nextOffset;
+    nextOffset.insert("date", receivedInformation.value("next_offset_date"));
+    nextOffset.insert("message_id", receivedInformation.value("next_offset_message_id"));
+    nextOffset.insert("forum_topic_id", receivedInformation.value("next_offset_forum_topic_id"));
+    LOG("Received forum topics for chat" << chatId << ", amount:" << topics.size());
+    emit forumTopicsReceived(chatId, topics, receivedInformation.value(TOTAL_COUNT).toInt(), nextOffset);
+}
+
+void TDLibReceiver::processForumTopic(const QVariantMap &receivedInformation)
+{
+    const qlonglong chatId = receivedInformation.value("info").toMap().value(CHAT_ID).toLongLong();
+    LOG("Received forum topic for chat" << chatId);
+    emit forumTopicReceived(chatId, cleanupForumTopic(receivedInformation));
+}
+
+void TDLibReceiver::processUpdateForumTopic(const QVariantMap &receivedInformation)
+{
+    const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
+    const int topicId = receivedInformation.value("forum_topic_id").toInt();
+    LOG("Forum topic updated" << chatId << topicId);
+    emit forumTopicUpdated(chatId, topicId, cleanupForumTopic(receivedInformation));
+}
+
+void TDLibReceiver::processUpdateForumTopicInfo(const QVariantMap &receivedInformation)
+{
+    const QVariantMap topicInfo(receivedInformation.value("info").toMap());
+    const qlonglong chatId = topicInfo.value(CHAT_ID).toLongLong();
+    LOG("Forum topic info updated" << chatId << topicInfo.value("forum_topic_id").toInt());
+    emit forumTopicInfoUpdated(chatId, topicInfo);
+}
+
+void TDLibReceiver::processUpdateChatViewAsTopics(const QVariantMap &receivedInformation)
+{
+    emit chatViewAsTopicsUpdated(receivedInformation.value(CHAT_ID).toLongLong(), receivedInformation.value("view_as_topics").toBool());
 }
 
 void TDLibReceiver::processInlineQueryResults(const QVariantMap &receivedInformation)
 {
     LOG("Inline Query results");
-    emit inlineQueryResults(receivedInformation.value("inline_query_id").toString(), receivedInformation.value("next_offset").toString(), receivedInformation.value("results").toList(), receivedInformation.value("switch_pm_text").toString(), receivedInformation.value("switch_pm_parameter").toString(), receivedInformation.value(_EXTRA).toString());
+    // TDLib replaced switch_pm_text and switch_pm_parameter with a button. The only other type
+    // of that button opens a web app, which we don't support.
+    QString switchPmText(receivedInformation.value("switch_pm_text").toString());
+    QString switchPmParameter(receivedInformation.value("switch_pm_parameter").toString());
+    const QVariantMap button(receivedInformation.value("button").toMap());
+    const QVariantMap buttonType(button.value("type").toMap());
+    if (buttonType.value(_TYPE).toString() == "inlineQueryResultsButtonTypeStartBot") {
+        switchPmText = button.value(TEXT).toString();
+        switchPmParameter = buttonType.value("parameter").toString();
+    }
+    emit inlineQueryResults(receivedInformation.value("inline_query_id").toString(), receivedInformation.value("next_offset").toString(), receivedInformation.value("results").toList(), switchPmText, switchPmParameter, receivedInformation.value(_EXTRA).toString());
 }
 
 void TDLibReceiver::processCallbackQueryAnswer(const QVariantMap &receivedInformation)
 {
     LOG("Callback Query answer");
-    emit callbackQueryAnswer(receivedInformation.value(TEXT).toString(), receivedInformation.value("alert").toBool(), receivedInformation.value("url").toString());
+    emit callbackQueryAnswer(receivedInformation.value(TEXT).toString(), receivedInformation.value("show_alert").toBool(), receivedInformation.value("url").toString());
 }
 
 void TDLibReceiver::processUserPrivacySettingRules(const QVariantMap &receivedInformation)
@@ -833,7 +1102,18 @@ void TDLibReceiver::processSessions(const QVariantMap &receivedInformation)
 void TDLibReceiver::processAvailableReactions(const QVariantMap &receivedInformation)
 {
     const qlonglong messageId = receivedInformation.value(_EXTRA).toLongLong();
-    const QStringList reactions = receivedInformation.value("reactions").toStringList();
+    QStringList reactions = receivedInformation.value("reactions").toStringList();
+    // TDLib replaced the plain list of emojis with three lists of availableReaction objects
+    const QStringList reactionLists = QStringList() << "top_reactions" << "recent_reactions" << "popular_reactions";
+    for (const QString &reactionList : reactionLists) {
+        const QVariantList availableReactions(receivedInformation.value(reactionList).toList());
+        for (const QVariant &availableReaction : availableReactions) {
+            const QString emoji(availableReaction.toMap().value("type").toMap().value("emoji").toString());
+            if (!emoji.isEmpty() && !reactions.contains(emoji)) {
+                reactions.append(emoji);
+            }
+        }
+    }
     if (!reactions.isEmpty()) {
         emit availableReactionsReceived(messageId, reactions);
     }
@@ -851,6 +1131,9 @@ void TDLibReceiver::processUpdateChatUnreadMentionCount(const QVariantMap &recei
 
 void TDLibReceiver::processUpdateChatUnreadReactionCount(const QVariantMap &receivedInformation)
 {
+    // Also called for updateMessageUnreadReactions (see below), which has
+    // chat_id and unread_reaction_count as well: TDLib only sends that one
+    // for messages it has already sent to us
     const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
     const int unreadReactionCount = receivedInformation.value(UNREAD_REACTION_COUNT).toInt();
     LOG("Chat unread reaction count updated" << chatId << unreadReactionCount);
@@ -970,17 +1253,17 @@ const QVariantMap TDLibReceiver::cleanupMap(const QVariantMap& map, bool *update
             reply_to.insert(_TYPE, TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE); // Shared value
             draftMessage.insert(REPLY_TO, reply_to);
             draftMessage.remove(_TYPE);
-            draftMessage.insert(_TYPE, DRAFT_MESSAGE); // Shared value
+            draftMessage.insert(_TYPE, TYPE_DRAFT_MESSAGE); // Shared value
             if (updated) *updated = true;
             return draftMessage;
         }
     } else if (type == TYPE_MESSAGE_STICKER) {
         bool cleaned = false;
-        const QVariantMap content(cleanupMap(map.value(CONTENT).toMap(), &cleaned));
+        const QVariantMap sticker(cleanupMap(map.value(STICKER).toMap(), &cleaned));
         if (cleaned) {
             QVariantMap messageSticker(map);
-            messageSticker.remove(CONTENT);
-            messageSticker.insert(CONTENT, content);
+            messageSticker.remove(STICKER);
+            messageSticker.insert(STICKER, sticker);
             messageSticker.remove(_TYPE);
             messageSticker.insert(_TYPE, TYPE_MESSAGE_STICKER); // Replace with a shared value
             if (updated) *updated = true;
