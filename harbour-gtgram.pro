@@ -80,6 +80,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/MessageListViewItemSimple.qml \
     qml/components/MessageOverlayFlickable.qml \
     qml/components/MessagePropertiesLoader.qml \
+    qml/components/MessageTranslator.qml \
     qml/components/MessageViaLabel.qml \
     qml/components/MultilineEmojiLabel.qml \
     qml/components/PinnedMessageItem.qml \
@@ -88,6 +89,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/ProfilePictureList.qml \
     qml/components/ReactionButton.qml \
     qml/components/ReplyMarkupButtons.qml \
+    qml/components/SpeechTranscript.qml \
     qml/components/StickerPicker.qml \
     qml/components/GifPicker.qml \
     qml/components/PhotoTextsListItem.qml \
@@ -156,6 +158,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/settingsPage/SettingsUserProfile.qml \
     qml/js/debug.js \
     qml/js/functions.js \
+    qml/js/translation.js \
     qml/pages/ChatInformationPage.qml \
     qml/pages/ChatPage.qml \
     qml/pages/ChatSelectionPage.qml \

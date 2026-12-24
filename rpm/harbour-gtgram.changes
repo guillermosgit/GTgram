@@ -4,6 +4,12 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-78
+- Convert voice and video messages to text (unlimited with Telegram Premium,
+  a few per week without)
+- Translate messages, and with Telegram Premium whole chats as you read them
+- Settings > Behavior: language to translate to
+
 * Sun Sep 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-60
 - Fix reaction notifications: build them from TDLib's unread reactions
   (TDLib has no push reaction notification without a push service)

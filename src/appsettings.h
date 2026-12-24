@@ -48,6 +48,7 @@ class AppSettings : public QObject {
     Q_PROPERTY(bool showReactionButton READ showReactionButton WRITE setShowReactionButton NOTIFY showReactionButtonChanged)
     Q_PROPERTY(bool autoplayAnimatedGifs READ autoplayAnimatedGifs WRITE setAutoplayAnimatedGifs NOTIFY autoplayAnimatedGifsChanged)
     Q_PROPERTY(SponsoredMess sponsoredMess READ getSponsoredMess WRITE setSponsoredMess NOTIFY sponsoredMessChanged)
+    Q_PROPERTY(QString translationLanguage READ translationLanguage WRITE setTranslationLanguage NOTIFY translationLanguageChanged)
     Q_PROPERTY(AppTheme appTheme READ getAppTheme WRITE setAppTheme NOTIFY appThemeChanged)
 
 public:
@@ -148,6 +149,14 @@ public:
     bool autoplayAnimatedGifs() const;
     void setAutoplayAnimatedGifs(bool enable);
 
+    // Language code to translate messages to, empty for the language of the phone
+    QString translationLanguage() const;
+    void setTranslationLanguage(const QString &languageCode);
+
+    // Chats whose messages are translated as they are shown
+    Q_INVOKABLE bool isChatTranslated(const QString &chatId) const;
+    Q_INVOKABLE void setChatTranslated(const QString &chatId, bool translated);
+
 signals:
     void sendByEnterChanged();
     void focusTextAreaAfterSendChanged();
@@ -174,6 +183,7 @@ signals:
     void sponsoredMessChanged();
     void appThemeChanged();
     void autoplayAnimatedGifsChanged();
+    void translationLanguageChanged();
 
 private:
     QSettings settings;
