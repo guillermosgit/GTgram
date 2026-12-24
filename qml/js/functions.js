@@ -23,9 +23,11 @@
 
 var tdLibWrapper;
 var appNotification;
+var customEmojiManager;
 function setGlobals(globals) {
     tdLibWrapper = globals.tdLibWrapper;
     appNotification = globals.appNotification;
+    customEmojiManager = globals.customEmojiManager;
 }
 function formatUnreadCount(value) {
     if(value < 1000) {
@@ -40,6 +42,104 @@ function getUserName(userInformation) {
     return ((userInformation.first_name || "") + " " + (userInformation.last_name || "")).trim();
 }
 
+// Spoilers the user tapped on stay visible until the app is closed
+var revealedSpoilers = {};
+var SPOILER_LINK = "spoiler:";
+
+function getSpoilerKey(message) {
+    return message.chat_id + "/" + message.id;
+}
+
+function isSpoilerRevealed(message) {
+    return !!revealedSpoilers[getSpoilerKey(message)];
+}
+
+function revealSpoilers(message) {
+    revealedSpoilers[getSpoilerKey(message)] = true;
+}
+
+// Photos, videos and animations can be hidden as well
+function isMediaSpoilerHidden(message) {
+    return !!(message && message.content && message.content.has_spoiler) && !isSpoilerRevealed(message);
+}
+
+// Returns the formattedText with its spoilers made unreadable. The length of
+// the text stays the same, so the other entities still fit.
+function maskSpoilers(formattedText) {
+    if (!formattedText || !formattedText.entities) {
+        return formattedText;
+    }
+    var spoilers = formattedText.entities.filter(function(entity) {
+        return entity.type['@type'] === "textEntityTypeSpoiler";
+    });
+    if (spoilers.length === 0) {
+        return formattedText;
+    }
+    var text = formattedText.text;
+    spoilers.forEach(function(spoiler) {
+        var end = spoiler.offset + spoiler.length;
+        text = text.substring(0, spoiler.offset)
+                + text.substring(spoiler.offset, end).replace(/\S/g, "\u2592")
+                + text.substring(end);
+    });
+    // Links and pictures would give the hidden text away, or get in the way of
+    // the link that reveals it. Plain formatting can stay.
+    var harmlessTypes = ["textEntityTypeBold", "textEntityTypeItalic", "textEntityTypeUnderline",
+                         "textEntityTypeStrikethrough", "textEntityTypeBlockQuote", "textEntityTypeExpandableBlockQuote"];
+    var entities = formattedText.entities.filter(function(entity) {
+        return harmlessTypes.indexOf(entity.type['@type']) !== -1 || !spoilers.some(function(spoiler) {
+            return entity.offset < spoiler.offset + spoiler.length && spoiler.offset < entity.offset + entity.length;
+        });
+    });
+    spoilers.forEach(function(spoiler) {
+        entities.push({ '@type': "textEntity", offset: spoiler.offset, length: spoiler.length, type: { '@type': "hiddenSpoiler" } });
+    });
+    return { '@type': "formattedText", text: text, entities: entities };
+}
+
+function getCustomEmojiImage(customEmojiId) {
+    var source = customEmojiManager ? customEmojiManager.getSource(customEmojiId, Silica.Theme.primaryColor) : "";
+    // emojify() fills in the size
+    return source ? "<img src=\"" + source + "\" align=\"middle\" width=\"\ufdd0\" height=\"\ufdd0\"/>" : "";
+}
+
+function hasCustomEmoji(formattedText) {
+    return !!formattedText && !!formattedText.entities && formattedText.entities.some(function(entity) {
+        return entity.type['@type'] === "textEntityTypeCustomEmoji";
+    });
+}
+
+// Reactions are identified by their emoji, custom ones by "customEmoji:<id>"
+var CUSTOM_EMOJI_PREFIX = "customEmoji:";
+
+function getReactionKey(reaction) {
+    if (reaction.reaction) {
+        return reaction.reaction;
+    }
+    if (reaction.type && reaction.type.custom_emoji_id) {
+        return CUSTOM_EMOJI_PREFIX + reaction.type.custom_emoji_id;
+    }
+    return (reaction.type && reaction.type.emoji) ? reaction.type.emoji : "";
+}
+
+function getCustomEmojiId(reactionKey) {
+    return reactionKey.indexOf(CUSTOM_EMOJI_PREFIX) === 0 ? reactionKey.substring(CUSTOM_EMOJI_PREFIX.length) : "";
+}
+
+// The reactions to choose from, with the custom emoji other people already
+// used on the message in front. Only Premium users can add those.
+function addCustomReactions(availableReactions, messageReactions) {
+    var isPremium = !!tdLibWrapper.getUserInformation().is_premium;
+    var customReactions = [];
+    for (var i = 0; i < messageReactions.length; i++) {
+        var key = getReactionKey(messageReactions[i]);
+        if (getCustomEmojiId(key) && (isPremium || messageReactions[i].is_chosen)) {
+            customReactions.push(key);
+        }
+    }
+    return customReactions.length > 0 ? customReactions.concat(availableReactions) : availableReactions;
+}
+
 function getMessageText(message, simple, currentUserId, ignoreEntities) {
 
     var myself = false;
@@ -47,52 +147,61 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
         myself = ( message.sender_id['@type'] === "messageSenderUser" && message.sender_id.user_id.toString() === currentUserId.toString() );
     }
 
+    // Copying and editing (ignoreEntities) work on the real text
+    var text = message.content.text;
+    var caption = message.content.caption;
+    if (!ignoreEntities && !isSpoilerRevealed(message)) {
+        text = maskSpoilers(text);
+        caption = maskSpoilers(caption);
+    }
+
     switch(message.content['@type']) {
     case 'messageText':
         if (simple) {
-            return message.content.text.text;
+            return text.text;
         } else {
-            return enhanceMessageText(message.content.text, ignoreEntities);
+            return enhanceMessageText(text, ignoreEntities);
         }
     case 'messageSticker':
         return simple ? message.content.sticker.emoji : ""
     case 'messageAnimatedEmoji':
-        return simple ? message.content.animated_emoji.sticker.emoji : ""
+        // The sticker can be missing for custom emoji
+        return (simple || !message.content.animated_emoji.sticker) ? (message.content.emoji || message.content.animated_emoji.sticker.emoji) : ""
     case 'messagePhoto':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Picture: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Picture: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent a picture", "myself") : qsTr("sent a picture")) : "";
         }
     case 'messageVideo':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Video: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Video: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent a video", "myself") : qsTr("sent a video")) : "";
         }
     case 'messageVideoNote':
         return simple ? (myself ? qsTr("sent a video note", "myself") : qsTr("sent a video note")) : "";
     case 'messageAnimation':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Animation: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Animation: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent an animation", "myself") : qsTr("sent an animation")) : "";
         }
     case 'messageAudio':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Audio: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Audio: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent an audio", "myself") : qsTr("sent an audio")) : "";
         }
     case 'messageVoiceNote':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Voice Note: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Voice Note: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent a voice note", "myself") : qsTr("sent a voice note")) : "";
         }
     case 'messageDocument':
         if (message.content.document.file_name !== "") {
-            return simple ? qsTr("Document: %1").arg(message.content.document.file_name) : (message.content.caption.text !== "" ? enhanceMessageText(message.content.caption, ignoreEntities) : "").trim();
+            return simple ? qsTr("Document: %1").arg(message.content.document.file_name) : (caption.text !== "" ? enhanceMessageText(caption, ignoreEntities) : "").trim();
         } else {
             return simple ? (myself ? qsTr("sent a document", "myself") : qsTr("sent a document")) : "";
         }
@@ -151,7 +260,7 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
     case 'messageChatUpgradeTo':
         return myself ? qsTr("upgraded this group to a supergroup", "myself") : qsTr("upgraded this group to a supergroup");
     case 'messageCustomServiceAction':
-        return message.content.text;
+        return text;
     case 'messagePinMessage':
         return myself ? qsTr("changed the pinned message", "myself") : qsTr("changed the pinned message");
     case 'messageExpiredPhoto':
@@ -325,6 +434,19 @@ function messageInsertionSorter(a, b) {
     return b.offset - a.offset;
 }
 
+// Styled text has no block quotes, so mark each line of it with a bar
+function insertQuote(messageText, entity, messageInsertions) {
+    var end = entity.offset + entity.length;
+    var bar = "<font color=\"" + Silica.Theme.highlightColor + "\">\u258e</font>";
+    var startsLine = entity.offset === 0 || messageText.charAt(entity.offset - 1) === "\n";
+    var endsLine = end >= messageText.length || messageText.charAt(end) === "\n" || messageText.charAt(end - 1) === "\n";
+    messageInsertions.push({ offset: entity.offset, insertionString: (startsLine ? "" : "<br>") + bar, removeLength: 0 });
+    for (var i = messageText.indexOf("\n", entity.offset); i !== -1 && i < end - 1; i = messageText.indexOf("\n", i + 1)) {
+        messageInsertions.push({ offset: i + 1, insertionString: bar, removeLength: 0 });
+    }
+    messageInsertions.push({ offset: end, insertionString: endsLine ? "" : "<br>", removeLength: 0 });
+}
+
 function enhanceMessageText(formattedText, ignoreEntities) {
 
     var messageInsertions = [];
@@ -421,6 +543,22 @@ function enhanceMessageText(formattedText, ignoreEntities) {
                     { offset: (entity.offset + entity.length), insertionString: "</u>", removeLength: 0 }
                 );
             break;
+            case "textEntityTypeCustomEmoji":
+                var customEmoji = getCustomEmojiImage(entity.type.custom_emoji_id);
+                if (customEmoji) { // Otherwise its standard emoji stays
+                    messageInsertions.push({ offset: entity.offset, insertionString: customEmoji, removeLength: entity.length });
+                }
+            break;
+            case "hiddenSpoiler":
+                messageInsertions.push(
+                    { offset: entity.offset, insertionString: "<a href=\"" + SPOILER_LINK + "\">", removeLength: 0 },
+                    { offset: (entity.offset + entity.length), insertionString: "</a>", removeLength: 0 }
+                );
+            break;
+            case "textEntityTypeBlockQuote":
+            case "textEntityTypeExpandableBlockQuote":
+                insertQuote(messageText, entity, messageInsertions);
+            break;
             case "textEntityTypeBotCommand":
                 var command = messageText.substring(entity.offset, entity.offset + entity.length);
                 messageInsertions.push(
@@ -471,6 +609,10 @@ function handleTMeLink(link, usedPrefix) {
 }
 
 function handleLink(link) {
+    if (link === SPOILER_LINK) {
+        return; // Only the view that shows the message can reveal it
+    }
+
     var tMePrefix = tdLibWrapper.getOptionString("t_me_url");
     var tMePrefixHttp = tMePrefix.replace('https', 'http');
 
@@ -559,7 +701,7 @@ function getMessagesArrayText(messages) {
             lines.push(senderName);
         }
         lastSenderName = senderName;
-        lines.push(getMessageText(messages[i], true, tdLibWrapper.getUserInformation().id, false));
+        lines.push(getMessageText(messages[i], true, tdLibWrapper.getUserInformation().id, true));
         lines.push("");
     }
     return lines.join("\n");

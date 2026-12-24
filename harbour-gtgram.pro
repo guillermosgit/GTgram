@@ -53,6 +53,7 @@ SOURCES += src/harbour-gtgram.cpp \
     src/notificationmanager.cpp \
     src/processlauncher.cpp \
     src/stickermanager.cpp \
+    src/customemojimanager.cpp \
     src/tdlibfile.cpp \
     src/tdlibreceiver.cpp \
     src/tdlibwrapper.cpp \
@@ -87,6 +88,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/PressEffect.qml \
     qml/components/ProfilePictureList.qml \
     qml/components/ReactionButton.qml \
+    qml/components/SpoilerCover.qml \
     qml/components/ReplyMarkupButtons.qml \
     qml/components/StickerPicker.qml \
     qml/components/GifPicker.qml \
@@ -359,6 +361,7 @@ HEADERS += \
     src/notificationmanager.h \
     src/processlauncher.h \
     src/stickermanager.h \
+    src/customemojimanager.h \
     src/tdlibfile.h \
     src/tdlibreceiver.h \
     src/tdlibsecrets.h \

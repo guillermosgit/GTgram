@@ -109,6 +109,26 @@ GTgramUtils::~GTgramUtils()
     this->cleanUp();
 }
 
+// Text for the chat list and notifications; same as maskSpoilers() in functions.js
+static QString hideSpoilers(const QVariantMap &formattedText)
+{
+    QString text(formattedText.value(TEXT).toString());
+    QListIterator<QVariant> entities(formattedText.value("entities").toList());
+    while (entities.hasNext()) {
+        const QVariantMap entity(entities.next().toMap());
+        if (entity.value("type").toMap().value(_TYPE).toString() == "textEntityTypeSpoiler") {
+            const int offset = qMax(0, entity.value("offset").toInt());
+            const int end = qMin(text.length(), offset + entity.value("length").toInt());
+            for (int i = offset; i < end; i++) {
+                if (!text.at(i).isSpace()) {
+                    text[i] = QChar(0x2592); // Medium shade
+                }
+            }
+        }
+    }
+    return text;
+}
+
 QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVariantMap &messageContent, const bool isChannel, const qlonglong currentUserId, const QVariantMap &messageSender)
 {
     if (messageContent.isEmpty()) {
@@ -121,13 +141,15 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
     const bool myself = !isChannel && (messageSenderType == MESSAGE_SENDER_TYPE_USER && messageSenderUserId == currentUserId);
 
     if (contentType == MESSAGE_CONTENT_TYPE_TEXT) {
-        return messageContent.value(TEXT).toMap().value(TEXT).toString();
+        return hideSpoilers(messageContent.value(TEXT).toMap());
     }
     if (contentType == MESSAGE_CONTENT_TYPE_STICKER) {
         return messageContent.value(STICKER).toMap().value(EMOJI).toString();
     }
     if (contentType == MESSAGE_CONTENT_TYPE_ANIMATED_EMOJI) {
-        return messageContent.value(ANIMATED_EMOJI).toMap().value(STICKER).toMap().value(EMOJI).toString();
+        // The sticker can be missing for custom emoji, the emoji itself can't
+        const QString emoji(messageContent.value(EMOJI).toString());
+        return emoji.isEmpty() ? messageContent.value(ANIMATED_EMOJI).toMap().value(STICKER).toMap().value(EMOJI).toString() : emoji;
     }
     if (contentType == MESSAGE_CONTENT_TYPE_PHOTO) {
         return myself ? tr("sent a picture", "myself") : tr("sent a picture");

@@ -29,16 +29,23 @@ Row {
     height: inReplyToMessageColumn.height
 
     property string myUserId;
+    property var quote; // textQuote, if only a part of the message was quoted
     property var inReplyToMessage;
     property bool editable: false;
     property bool inReplyToMessageDeleted: false;
 
     signal clearRequested()
 
-    onInReplyToMessageChanged: {
+    onQuoteChanged: updateMessage()
+    onInReplyToMessageChanged: updateMessage()
+
+    function updateMessage() {
         if (inReplyToMessage) {
             inReplyToUserText.text = (inReplyToMessage.sender_id["@type"] === "messageSenderChat" ? page.chatInformation.title : (inReplyToRow.inReplyToMessage.sender_id.user_id !== inReplyToRow.myUserId) ? Emoji.emojify(Functions.getUserName(tdLibWrapper.getUserInformation(inReplyToRow.inReplyToMessage.sender_id.user_id)), inReplyToUserText.font.pixelSize) : qsTr("You"));
-            inReplyToMessageText.text = Emoji.emojify(Functions.getMessageText(inReplyToRow.inReplyToMessage, true, inReplyToRow.myUserId, false), inReplyToMessageText.font.pixelSize);
+            var quotedText = (quote && quote.text) ? Functions.maskSpoilers(quote.text).text : "";
+            inReplyToMessageText.text = Emoji.emojify(quotedText
+                                                      ? "<i>\u201c" + Functions.enhanceHtmlEntities(quotedText).replace(/\n/g, " ") + "\u201d</i>"
+                                                      : Functions.getMessageText(inReplyToRow.inReplyToMessage, true, inReplyToRow.myUserId, false), inReplyToMessageText.font.pixelSize);
         }
     }
 
