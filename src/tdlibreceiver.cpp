@@ -24,6 +24,7 @@
 namespace {
     const QString ID("id");
     const QString LIST("list");
+    const QString CHAT_LIST("chat_list");
     const QString CHAT_ID("chat_id");
     const QString USER_ID("user_id");
     const QString OLD_MESSAGE_ID("old_message_id");
@@ -127,6 +128,9 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("updateChatLastMessage", &TDLibReceiver::processUpdateChatLastMessage);
     handlers.insert("updateChatOrder", &TDLibReceiver::processUpdateChatOrder);
     handlers.insert("updateChatPosition", &TDLibReceiver::processUpdateChatPosition);
+    handlers.insert("updateChatAddedToList", &TDLibReceiver::processUpdateChatAddedToList);
+    handlers.insert("updateChatRemovedFromList", &TDLibReceiver::processUpdateChatRemovedFromList);
+    handlers.insert("updateChatFolders", &TDLibReceiver::processUpdateChatFolders);
     handlers.insert("updateChatReadInbox", &TDLibReceiver::processUpdateChatReadInbox);
     handlers.insert("updateChatReadOutbox", &TDLibReceiver::processUpdateChatReadOutbox);
     handlers.insert("updateChatAvailableReactions", &TDLibReceiver::processUpdateChatAvailableReactions);
@@ -316,7 +320,7 @@ void TDLibReceiver::processUpdateNewChat(const QVariantMap &receivedInformation)
 void TDLibReceiver::processUpdateUnreadMessageCount(const QVariantMap &receivedInformation)
 {
     QVariantMap messageCountInformation;
-    messageCountInformation.insert("chat_list_type", receivedInformation.value("chat_list").toMap().value(_TYPE));
+    messageCountInformation.insert("chat_list_type", receivedInformation.value(CHAT_LIST).toMap().value(_TYPE));
     messageCountInformation.insert(UNREAD_COUNT, receivedInformation.value(UNREAD_COUNT));
     messageCountInformation.insert("unread_unmuted_count", receivedInformation.value("unread_unmuted_count"));
     LOG("Unread message count updated: " << messageCountInformation.value("chat_list_type").toString() << messageCountInformation.value(UNREAD_COUNT).toString());
@@ -326,7 +330,8 @@ void TDLibReceiver::processUpdateUnreadMessageCount(const QVariantMap &receivedI
 void TDLibReceiver::processUpdateUnreadChatCount(const QVariantMap &receivedInformation)
 {
     QVariantMap chatCountInformation;
-    chatCountInformation.insert("chat_list_type", receivedInformation.value("chat_list").toMap().value(_TYPE));
+    chatCountInformation.insert("chat_list_type", receivedInformation.value(CHAT_LIST).toMap().value(_TYPE));
+    chatCountInformation.insert(CHAT_LIST, receivedInformation.value(CHAT_LIST));
     chatCountInformation.insert("marked_as_unread_count", receivedInformation.value("marked_as_unread_count"));
     chatCountInformation.insert("marked_as_unread_unmuted_count", receivedInformation.value("marked_as_unread_unmuted_count"));
     chatCountInformation.insert(TOTAL_COUNT, receivedInformation.value(TOTAL_COUNT));
@@ -341,7 +346,9 @@ void TDLibReceiver::processUpdateChatLastMessage(const QVariantMap &receivedInfo
     const QString chat_id(receivedInformation.value(CHAT_ID).toString());
     QString order;
     if (receivedInformation.contains(POSITIONS)) {
-        order = findChatPositionOrder(receivedInformation.value(POSITIONS).toList());
+        const QVariantList positions(receivedInformation.value(POSITIONS).toList());
+        order = findChatPositionOrder(positions);
+        emit chatPositionsUpdated(chat_id.toLongLong(), positions);
     } else {
         order = receivedInformation.value(ORDER).toString();
     }
@@ -367,14 +374,47 @@ void TDLibReceiver::processUpdateChatPosition(const QVariantMap &receivedInforma
     const QString order(positionMap.value(ORDER).toString());
     bool is_pinned = positionMap.value(IS_PINNED).toBool();
 
-    // We are only processing main chat list updates at the moment...
-    if (updateForChatList == "chatListMain") {
+    emit chatPositionUpdated(chat_id.toLongLong(), positionMap);
+    // The chat's own order and pinned state are those of the main chat list
+    if (updateForChatList == TYPE_CHAT_LIST_MAIN) {
         LOG("Chat position updated for ID" << chat_id << "new order" << order << "is pinned" << is_pinned);
         emit chatOrderUpdated(chat_id, order);
         emit chatPinnedUpdated(chat_id.toLongLong(), is_pinned);
     } else {
-        LOG("Received chat position update for uninteresting list" << updateForChatList << "ID" << chat_id << "new order" << order << "is pinned" << is_pinned);
+        LOG("Chat position updated in list" << updateForChatList << "ID" << chat_id << "new order" << order << "is pinned" << is_pinned);
     }
+}
+
+void TDLibReceiver::processUpdateChatAddedToList(const QVariantMap &receivedInformation)
+{
+    const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
+    const QVariantMap chatList(receivedInformation.value(CHAT_LIST).toMap());
+    LOG("Chat" << chatId << "added to list" << chatList.value(_TYPE).toString());
+    emit chatAddedToList(chatId, chatList);
+}
+
+void TDLibReceiver::processUpdateChatRemovedFromList(const QVariantMap &receivedInformation)
+{
+    const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
+    const QVariantMap chatList(receivedInformation.value(CHAT_LIST).toMap());
+    LOG("Chat" << chatId << "removed from list" << chatList.value(_TYPE).toString());
+    emit chatRemovedFromList(chatId, chatList);
+}
+
+void TDLibReceiver::processUpdateChatFolders(const QVariantMap &receivedInformation)
+{
+    QVariantList chatFolders;
+    const QVariantList receivedFolders(receivedInformation.value("chat_folders").toList());
+    const int n = receivedFolders.count();
+    for (int i = 0; i < n; i++) {
+        const QVariantMap receivedFolder(receivedFolders.at(i).toMap());
+        QVariantMap chatFolder;
+        chatFolder.insert(ID, receivedFolder.value(ID).toInt());
+        chatFolder.insert(TITLE, receivedFolder.value(NAME).toMap().value(TEXT).toMap().value(TEXT).toString());
+        chatFolders.append(chatFolder);
+    }
+    LOG("Chat folders updated:" << chatFolders.count());
+    emit chatFoldersUpdated(chatFolders, receivedInformation.value("main_chat_list_position").toInt());
 }
 
 void TDLibReceiver::processUpdateChatReadInbox(const QVariantMap &receivedInformation)
@@ -788,7 +828,10 @@ void TDLibReceiver::processUpdateChatIsMarkedAsUnread(const QVariantMap &receive
 void TDLibReceiver::processUpdateChatDraftMessage(const QVariantMap &receivedInformation)
 {
     LOG("Draft message was updated");
-    emit chatDraftMessageUpdated(receivedInformation.value(CHAT_ID).toLongLong(), cleanupMap(receivedInformation.value(DRAFT_MESSAGE).toMap()), findChatPositionOrder(receivedInformation.value(POSITIONS).toList()));
+    const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
+    const QVariantList positions(receivedInformation.value(POSITIONS).toList());
+    emit chatPositionsUpdated(chatId, positions);
+    emit chatDraftMessageUpdated(chatId, cleanupMap(receivedInformation.value(DRAFT_MESSAGE).toMap()), findChatPositionOrder(positions));
 }
 
 void TDLibReceiver::processInlineQueryResults(const QVariantMap &receivedInformation)

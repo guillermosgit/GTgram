@@ -119,7 +119,17 @@ void TextFilterModel::sourceDestroyed()
     emit countChanged();
 }
 
+int TextFilterModel::sourceRow(int row) const
+{
+    return (row >= 0 && row < rows.count()) ? rows.at(row).row() : -1;
+}
+
 void TextFilterModel::sourceReset()
+{
+    reset();
+}
+
+void TextFilterModel::reset()
 {
     beginResetModel();
     rebuild();
@@ -139,7 +149,7 @@ void TextFilterModel::sourceDataChanged(const QModelIndex &topLeft, const QModel
     }
     // A change to the role we filter on (or an unspecified change) can make a row
     // enter or leave the filtered list.
-    if (!filterText.isEmpty() && (roles.isEmpty() || roles.contains(filterRole))) {
+    if (affectsRows(roles)) {
         synchronize();
     }
     // Forward the change for rows that are (still) in the list.
@@ -185,18 +195,34 @@ bool TextFilterModel::matches(int sourceRow) const
     return source->data(source->index(sourceRow, 0), filterRole).toString().contains(filterText, Qt::CaseInsensitive);
 }
 
+bool TextFilterModel::affectsRows(const QVector<int> &roles) const
+{
+    return !filterText.isEmpty() && (roles.isEmpty() || roles.contains(filterRole));
+}
+
+QVector<int> TextFilterModel::wantedRows() const
+{
+    QVector<int> wanted;
+    const int n = source->rowCount();
+    wanted.reserve(n);
+    for (int i = 0; i < n; i++) {
+        if (matches(i)) {
+            wanted.append(i);
+        }
+    }
+    return wanted;
+}
+
 void TextFilterModel::rebuild()
 {
     rows.clear();
     if (!source) {
         return;
     }
-    const int n = source->rowCount();
-    rows.reserve(n);
-    for (int i = 0; i < n; i++) {
-        if (matches(i)) {
-            rows.append(QPersistentModelIndex(source->index(i, 0)));
-        }
+    const QVector<int> wanted(wantedRows());
+    rows.reserve(wanted.count());
+    for (int r : wanted) {
+        rows.append(QPersistentModelIndex(source->index(r, 0)));
     }
 }
 
@@ -209,15 +235,7 @@ void TextFilterModel::synchronize()
     }
     const int oldCount = rows.count();
 
-    // Wanted rows, in source order.
-    QVector<int> wanted;
-    const int n = source->rowCount();
-    wanted.reserve(n);
-    for (int i = 0; i < n; i++) {
-        if (matches(i)) {
-            wanted.append(i);
-        }
-    }
+    const QVector<int> wanted(wantedRows());
     QSet<int> wantedSet;
     for (int r : wanted) {
         wantedSet.insert(r);
@@ -236,6 +254,15 @@ void TextFilterModel::synchronize()
     for (int i = 0; i < wanted.count(); i++) {
         const int wantedRow = wanted.at(i);
         if (i < rows.count() && rows.at(i).row() == wantedRow) {
+            continue;
+        }
+        if (i + 1 < rows.count() && rows.at(i + 1).row() == wantedRow) {
+            // This row went further down: one move, instead of moving up
+            // every row it has passed.
+            const int target = qMin(wanted.indexOf(rows.at(i).row(), i + 1), rows.count() - 1);
+            beginMoveRows(QModelIndex(), i, i, QModelIndex(), target + 1);
+            rows.move(i, target);
+            endMoveRows();
             continue;
         }
         int found = -1;

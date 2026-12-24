@@ -12,6 +12,8 @@ PhotoTextsListItem {
         highlighted: listItem.highlighted && !listItem.menuOpen
     }
     property int ownUserId
+    // The chat list this item is shown in, pinning a chat applies to that list only
+    property int chatList: TelegramAPI.ChatListMain
     property bool showDraft: !!draft_message_text && draft_message_date > last_message_date
     property string previewText: showDraft ? draft_message_text : last_message_text
 
@@ -70,9 +72,18 @@ PhotoTextsListItem {
 
                 MenuItem {
                     onClicked: {
-                        tdLibWrapper.toggleChatIsPinned(chat_id, !is_pinned);
+                        tdLibWrapper.toggleChatIsPinned(chat_id, !is_pinned, listItem.chatList);
                     }
                     text: is_pinned ? qsTr("Unpin chat") : qsTr("Pin chat")
+                }
+
+                MenuItem {
+                    // Saved Messages and Telegram's own service chat can't be archived
+                    visible: chat_id != listItem.ownUserId && chat_id != 777000
+                    onClicked: {
+                        tdLibWrapper.addChatToList(chat_id, is_archived ? TelegramAPI.ChatListMain : TelegramAPI.ChatListArchive);
+                    }
+                    text: is_archived ? qsTr("Unarchive chat") : qsTr("Archive chat")
                 }
 
                 MenuItem {

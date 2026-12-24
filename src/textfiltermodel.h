@@ -62,6 +62,16 @@ signals:
     void filterTextChanged();
     void countChanged();
 
+protected:
+    // The source rows to show, in the order to show them
+    virtual QVector<int> wantedRows() const;
+    // Whether a change of these source roles can change the result of wantedRows()
+    virtual bool affectsRows(const QVector<int> &roles) const;
+    bool matches(int sourceRow) const;
+    void synchronize();
+    void reset();
+    int sourceRow(int row) const;
+
 private slots:
     void sourceDestroyed();
     void sourceReset();
@@ -71,9 +81,7 @@ private slots:
 private:
     static int findRole(QAbstractItemModel *model, QString role);
     void updateFilterRole();
-    bool matches(int sourceRow) const;
     void rebuild();
-    void synchronize();
 
 private:
     QPointer<QAbstractItemModel> source;

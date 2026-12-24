@@ -23,6 +23,7 @@
 #include <QUrl>
 #include <QNetworkRequest>
 #include <QNetworkReply>
+#include <QSet>
 #include <QNetworkAccessManager>
 #include <QNetworkConfigurationManager>
 #include <td/telegram/td_json_client.h>
@@ -38,6 +39,9 @@ class TDLibWrapper : public QObject
     Q_OBJECT
     Q_PROPERTY(AuthorizationState authorizationState READ getAuthorizationState NOTIFY authorizationStateChanged)
     Q_PROPERTY(QVariantMap userInformation READ getUserInformation NOTIFY ownUserUpdated)
+    Q_PROPERTY(QVariantList chatFolders READ getChatFolders NOTIFY chatFoldersUpdated)
+    Q_PROPERTY(int mainChatListPosition READ getMainChatListPosition NOTIFY chatFoldersUpdated)
+    Q_PROPERTY(QVariantMap chatListUnreadCounts READ getChatListUnreadCounts NOTIFY chatListUnreadCountsUpdated)
 
 public:
     explicit TDLibWrapper(AppSettings *appSettings, MceInterface *mceInterface, QObject *parent = nullptr);
@@ -124,6 +128,15 @@ public:
     };
     Q_ENUM(NetworkType)
 
+    // Identifies a chat list by a plain number. Telegram's own folder IDs start
+    // at 2, so any larger value is the ID of a chat folder.
+    enum ChatList {
+        ChatListUnknown = -1,
+        ChatListMain = 0,
+        ChatListArchive = 1
+    };
+    Q_ENUM(ChatList)
+
     class Group {
     public:
         Group(qlonglong id) : groupId(id) { }
@@ -155,6 +168,9 @@ public:
     Q_INVOKABLE void controlScreenSaver(bool enabled);
     Q_INVOKABLE bool getJoinChatRequested();
     Q_INVOKABLE void registerJoinChat();
+    QVariantList getChatFolders() const;
+    int getMainChatListPosition() const;
+    QVariantMap getChatListUnreadCounts() const;
 
     DBusAdaptor *getDBusAdaptor();
 
@@ -168,6 +184,8 @@ public:
     Q_INVOKABLE void registerUser(const QString &firstName, const QString &lastName);
     Q_INVOKABLE void logout();
     Q_INVOKABLE void getChats();
+    Q_INVOKABLE void loadChatList(int chatList);
+    Q_INVOKABLE void addChatToList(qlonglong chatId, int chatList);
     Q_INVOKABLE void downloadFile(int fileId);
     Q_INVOKABLE void openChat(const QString &chatId);
     Q_INVOKABLE void closeChat(const QString &chatId);
@@ -239,7 +257,7 @@ public:
     Q_INVOKABLE void readAllChatMentions(qlonglong chatId);
     Q_INVOKABLE void readAllChatReactions(qlonglong chatId);
     Q_INVOKABLE void toggleChatIsMarkedAsUnread(qlonglong chatId, bool isMarkedAsUnread);
-    Q_INVOKABLE void toggleChatIsPinned(qlonglong chatId, bool isPinned);
+    Q_INVOKABLE void toggleChatIsPinned(qlonglong chatId, bool isPinned, int chatList = ChatListMain);
     Q_INVOKABLE void setChatDraftMessage(qlonglong chatId, qlonglong threadId, qlonglong replyToMessageId, const QString &draft);
     Q_INVOKABLE void getInlineQueryResults(qlonglong botUserId, qlonglong chatId, const QVariantMap &userLocation, const QString &query, const QString &offset, const QString &extra);
     Q_INVOKABLE void sendInlineQueryResultMessage(qlonglong chatId, qlonglong threadId, qlonglong replyToMessageId, const QString &queryId, const QString &resultId);
@@ -277,6 +295,8 @@ public:
     static ChatType chatTypeFromString(const QString &type);
     static ChatMemberStatus chatMemberStatusFromString(const QString &status);
     static SecretChatState secretChatStateFromString(const QString &state);
+    static int chatListFromMap(const QVariantMap &chatList);
+    static QVariantMap chatListToMap(int chatList);
 
 signals:
     void versionDetected(const QString &version);
@@ -291,6 +311,12 @@ signals:
     void chatLastMessageUpdated(const QString &chatId, const QString &order, const QVariantMap &lastMessage);
     void chatOrderUpdated(const QString &chatId, const QString &order);
     void chatPinnedUpdated(qlonglong chatId, bool isPinned);
+    void chatPositionsUpdated(qlonglong chatId, const QVariantList &positions);
+    void chatPositionUpdated(qlonglong chatId, const QVariantMap &position);
+    void chatAddedToList(qlonglong chatId, const QVariantMap &chatList);
+    void chatRemovedFromList(qlonglong chatId, const QVariantMap &chatList);
+    void chatFoldersUpdated();
+    void chatListUnreadCountsUpdated();
     void chatReadInboxUpdated(const QString &chatId, const QString &lastReadInboxMessageId, int unreadCount);
     void chatReadOutboxUpdated(const QString &chatId, const QString &lastReadOutboxMessageId);
     void chatAvailableReactionsUpdated(const qlonglong &chatId, const QVariantMap &availableReactions);
@@ -377,6 +403,8 @@ public slots:
     void handleChatReceived(const QVariantMap &chatInformation);
     void handleUnreadMessageCountUpdated(const QVariantMap &messageCountInformation);
     void handleUnreadChatCountUpdated(const QVariantMap &chatCountInformation);
+    void handleChatFoldersUpdated(const QVariantList &updatedChatFolders, int updatedMainChatListPosition);
+    void handleOkReceived(const QString &request);
     void handleAvailableReactionsUpdated(qlonglong chatId, const QVariantMap &availableReactions);
     void handleBasicGroupUpdated(qlonglong groupId, const QVariantMap &groupInformation);
     void handleSuperGroupUpdated(qlonglong groupId, const QVariantMap &groupInformation);
@@ -434,6 +462,11 @@ private:
     QHash<qlonglong,Group*> superGroups;
     EmojiSearchWorker emojiSearchWorker;
     QStringList activeEmojiReactions;
+    QVariantList chatFolders;
+    int mainChatListPosition;
+    QVariantMap chatListUnreadCounts;
+    QSet<int> loadingChatLists;
+    QSet<int> loadedChatLists;
 
     int versionNumber;
     QString activeChatSearchName;

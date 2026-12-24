@@ -4,6 +4,12 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-79
+- Telegram's chat folders are tabs in the chat overview, with their own order,
+  pinned chats and number of unread chats
+- Archived chats have a tab of their own and no longer show up among the others;
+  chats can be archived and unarchived from their context menu
+
 * Sun Sep 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-60
 - Fix reaction notifications: build them from TDLib's unread reactions
   (TDLib has no push reaction notification without a push service)
