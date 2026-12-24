@@ -113,6 +113,7 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
 {
     this->tdLibClient = tdLibClient;
     this->isActive = true;
+    this->powerSavingMode = false;
 
     handlers.insert("updateOption", &TDLibReceiver::processUpdateOption);
     handlers.insert("updateAuthorizationState", &TDLibReceiver::processUpdateAuthorizationState);
@@ -174,6 +175,7 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("updateMessageIsPinned", &TDLibReceiver::processUpdateMessageIsPinned);
     handlers.insert("users", &TDLibReceiver::processUsers);
     handlers.insert("messageSenders", &TDLibReceiver::processMessageSenders);
+    handlers.insert("pollVoters", &TDLibReceiver::processPollVoters);
     handlers.insert("error", &TDLibReceiver::processError);
     handlers.insert("ok", &TDLibReceiver::ok);
     // Answer to registerDevice (UnifiedPush): counts as an "ok" for whoever asked.
@@ -738,6 +740,18 @@ void TDLibReceiver::processMessageSenders(const QVariantMap &receivedInformation
     emit messageSendersReceived(receivedInformation.value(_EXTRA).toString(), receivedInformation.value("senders").toList(), receivedInformation.value(TOTAL_COUNT).toInt());
 }
 
+void TDLibReceiver::processPollVoters(const QVariantMap &receivedInformation)
+{
+    // getPollVoters used to return messageSenders
+    LOG("Received poll voters");
+    QVariantList senders;
+    const QVariantList voters(receivedInformation.value("voters").toList());
+    for (const QVariant &voter : voters) {
+        senders.append(voter.toMap().value("voter_id"));
+    }
+    emit messageSendersReceived(receivedInformation.value(_EXTRA).toString(), senders, receivedInformation.value(TOTAL_COUNT).toInt());
+}
+
 void TDLibReceiver::processError(const QVariantMap &receivedInformation)
 {
     LOG("Received an error");
@@ -794,13 +808,23 @@ void TDLibReceiver::processUpdateChatDraftMessage(const QVariantMap &receivedInf
 void TDLibReceiver::processInlineQueryResults(const QVariantMap &receivedInformation)
 {
     LOG("Inline Query results");
-    emit inlineQueryResults(receivedInformation.value("inline_query_id").toString(), receivedInformation.value("next_offset").toString(), receivedInformation.value("results").toList(), receivedInformation.value("switch_pm_text").toString(), receivedInformation.value("switch_pm_parameter").toString(), receivedInformation.value(_EXTRA).toString());
+    // TDLib replaced switch_pm_text and switch_pm_parameter with a button. The only other type
+    // of that button opens a web app, which we don't support.
+    QString switchPmText(receivedInformation.value("switch_pm_text").toString());
+    QString switchPmParameter(receivedInformation.value("switch_pm_parameter").toString());
+    const QVariantMap button(receivedInformation.value("button").toMap());
+    const QVariantMap buttonType(button.value("type").toMap());
+    if (buttonType.value(_TYPE).toString() == "inlineQueryResultsButtonTypeStartBot") {
+        switchPmText = button.value(TEXT).toString();
+        switchPmParameter = buttonType.value("parameter").toString();
+    }
+    emit inlineQueryResults(receivedInformation.value("inline_query_id").toString(), receivedInformation.value("next_offset").toString(), receivedInformation.value("results").toList(), switchPmText, switchPmParameter, receivedInformation.value(_EXTRA).toString());
 }
 
 void TDLibReceiver::processCallbackQueryAnswer(const QVariantMap &receivedInformation)
 {
     LOG("Callback Query answer");
-    emit callbackQueryAnswer(receivedInformation.value(TEXT).toString(), receivedInformation.value("alert").toBool(), receivedInformation.value("url").toString());
+    emit callbackQueryAnswer(receivedInformation.value(TEXT).toString(), receivedInformation.value("show_alert").toBool(), receivedInformation.value("url").toString());
 }
 
 void TDLibReceiver::processUserPrivacySettingRules(const QVariantMap &receivedInformation)
@@ -833,7 +857,18 @@ void TDLibReceiver::processSessions(const QVariantMap &receivedInformation)
 void TDLibReceiver::processAvailableReactions(const QVariantMap &receivedInformation)
 {
     const qlonglong messageId = receivedInformation.value(_EXTRA).toLongLong();
-    const QStringList reactions = receivedInformation.value("reactions").toStringList();
+    QStringList reactions = receivedInformation.value("reactions").toStringList();
+    // TDLib replaced the plain list of emojis with three lists of availableReaction objects
+    const QStringList reactionLists = QStringList() << "top_reactions" << "recent_reactions" << "popular_reactions";
+    for (const QString &reactionList : reactionLists) {
+        const QVariantList availableReactions(receivedInformation.value(reactionList).toList());
+        for (const QVariant &availableReaction : availableReactions) {
+            const QString emoji(availableReaction.toMap().value("type").toMap().value("emoji").toString());
+            if (!emoji.isEmpty() && !reactions.contains(emoji)) {
+                reactions.append(emoji);
+            }
+        }
+    }
     if (!reactions.isEmpty()) {
         emit availableReactionsReceived(messageId, reactions);
     }
@@ -970,17 +1005,17 @@ const QVariantMap TDLibReceiver::cleanupMap(const QVariantMap& map, bool *update
             reply_to.insert(_TYPE, TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE); // Shared value
             draftMessage.insert(REPLY_TO, reply_to);
             draftMessage.remove(_TYPE);
-            draftMessage.insert(_TYPE, DRAFT_MESSAGE); // Shared value
+            draftMessage.insert(_TYPE, TYPE_DRAFT_MESSAGE); // Shared value
             if (updated) *updated = true;
             return draftMessage;
         }
     } else if (type == TYPE_MESSAGE_STICKER) {
         bool cleaned = false;
-        const QVariantMap content(cleanupMap(map.value(CONTENT).toMap(), &cleaned));
+        const QVariantMap sticker(cleanupMap(map.value(STICKER).toMap(), &cleaned));
         if (cleaned) {
             QVariantMap messageSticker(map);
-            messageSticker.remove(CONTENT);
-            messageSticker.insert(CONTENT, content);
+            messageSticker.remove(STICKER);
+            messageSticker.insert(STICKER, sticker);
             messageSticker.remove(_TYPE);
             messageSticker.insert(_TYPE, TYPE_MESSAGE_STICKER); // Replace with a shared value
             if (updated) *updated = true;

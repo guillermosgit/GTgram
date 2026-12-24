@@ -46,8 +46,11 @@ Flickable {
                 return Emoji.emojify(otherChatInformation.title, fontSize);
             case "messageOriginUser":
             case "messageForwardOriginUser":
-                var otherUserInformation = tdLibWrapper.getUserInformation(forwardInformation.origin.sender_id.user_id);
+                var otherUserInformation = tdLibWrapper.getUserInformation(forwardInformation.origin.sender_user_id);
                 return Emoji.emojify(Functions.getUserName(otherUserInformation), fontSize);
+            case "messageOriginChat":
+            case "messageForwardOriginChat":
+                return Emoji.emojify(tdLibWrapper.getChat(forwardInformation.origin.sender_chat_id).title || "", fontSize);
             default:
                 return Emoji.emojify(forwardInformation.origin.sender_name, fontSize);
         }

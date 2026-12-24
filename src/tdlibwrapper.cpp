@@ -53,7 +53,6 @@ namespace {
     const QString USERNAME("username");
     const QString USERNAMES("usernames");
     const QString EDITABLE_USERNAME("editable_username");
-    const QString THREAD_ID("thread_id");
     const QString VALUE("value");
     const QString CHAT_LIST_TYPE("chat_list_type");
     const QString REPLY_TO_MESSAGE_ID("reply_to_message_id");
@@ -240,7 +239,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(contactsImported(QVariantList, QVariantList)), this, SIGNAL(contactsImported(QVariantList, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(chatIsMarkedAsUnreadUpdated(qlonglong, bool)), this, SIGNAL(chatIsMarkedAsUnreadUpdated(qlonglong, bool)));
-    connect(this->tdLibReceiver, SIGNAL(chatDraftMessageUpdated(qlonglong, QVariantMap, QString)), this, SIGNAL(chatDraftMessageUpdated(qlonglong, QVariantMap, QString)));
+    connect(this->tdLibReceiver, SIGNAL(chatDraftMessageUpdated(qlonglong, QVariantMap, QString)), this, SLOT(handleChatDraftMessageUpdated(qlonglong, QVariantMap, QString)));
     connect(this->tdLibReceiver, SIGNAL(inlineQueryResults(QString, QString, QVariantList, QString, QString, QString)), this, SIGNAL(inlineQueryResults(QString, QString, QVariantList, QString, QString, QString)));
     connect(this->tdLibReceiver, SIGNAL(callbackQueryAnswer(QString, bool, QString)), this, SIGNAL(callbackQueryAnswer(QString, bool, QString)));
     connect(this->tdLibReceiver, SIGNAL(userPrivacySettingRules(QVariantMap)), this, SLOT(handleUserPrivacySettingRules(QVariantMap)));
@@ -305,7 +304,7 @@ void TDLibWrapper::setAuthenticationPhoneNumber(const QString &phoneNumber)
 
 void TDLibWrapper::setAuthenticationCode(const QString &authenticationCode)
 {
-    LOG("Set authentication code " << authenticationCode);
+    LOG("Set authentication code");
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "checkAuthenticationCode");
     requestObject.insert("code", authenticationCode);
@@ -314,7 +313,7 @@ void TDLibWrapper::setAuthenticationCode(const QString &authenticationCode)
 
 void TDLibWrapper::setAuthenticationPassword(const QString &authenticationPassword)
 {
-    LOG("Set authentication password " << authenticationPassword);
+    LOG("Set authentication password");
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "checkAuthenticationPassword");
     requestObject.insert("password", authenticationPassword);
@@ -834,7 +833,7 @@ void TDLibWrapper::getExternalLinkInfo(const QString &url, const QString &extra)
     LOG("Retrieving external link info" << url << extra);
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "getExternalLinkInfo");
-    requestObject.insert("url", url);
+    requestObject.insert("link", url);
     if (extra == "") {
         requestObject.insert(_EXTRA, url);
     } else {
@@ -1075,7 +1074,7 @@ void TDLibWrapper::getGroupsInCommon(const QString &userId, int limit, int offse
     requestObject.insert(_TYPE, "getGroupsInCommon");
     requestObject.insert(_EXTRA, userId);
     requestObject.insert("user_id", userId);
-    requestObject.insert("offset", offset);
+    requestObject.insert("offset_chat_id", offset);
     requestObject.insert("limit", limit);
     this->sendRequest(requestObject);
 }
@@ -1339,30 +1338,33 @@ void TDLibWrapper::setChatDraftMessage(qlonglong chatId, qlonglong threadId, qlo
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "setChatDraftMessage");
     requestObject.insert(CHAT_ID, chatId);
-    requestObject.insert(THREAD_ID, threadId);
-    QVariantMap draftMessage;
-    QVariantMap inputMessageContent;
-    QVariantMap formattedText;
-
-    formattedText.insert("text", draft);
-    formattedText.insert("clear_draft", draft.isEmpty());
-    formattedText.insert(_TYPE, "formattedText");
-    inputMessageContent.insert(_TYPE, "inputMessageText");
-    inputMessageContent.insert("text", formattedText);
-    draftMessage.insert(_TYPE, "draftMessage");
-    draftMessage.insert("input_message_text", inputMessageContent);
-
-    if (versionNumber > VERSION_NUMBER(1,8,20)) {
-        QVariantMap replyTo;
-        replyTo.insert(_TYPE, TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE);
-        replyTo.insert(CHAT_ID, chatId);
-        replyTo.insert(MESSAGE_ID, replyToMessageId);
-        draftMessage.insert(REPLY_TO, replyTo);
-    } else {
-        draftMessage.insert(REPLY_TO_MESSAGE_ID, replyToMessageId);
+    if (threadId) {
+        QVariantMap topicId;
+        topicId.insert(_TYPE, "messageTopicThread");
+        topicId.insert("message_thread_id", threadId);
+        requestObject.insert("topic_id", topicId);
     }
 
-    requestObject.insert("draft_message", draftMessage);
+    // No draft_message at all removes the draft
+    if (!draft.isEmpty() || replyToMessageId) {
+        QVariantMap draftMessage;
+        QVariantMap content;
+        QVariantMap formattedText;
+
+        formattedText.insert(_TYPE, "formattedText");
+        formattedText.insert("text", draft);
+        content.insert(_TYPE, "draftMessageContentText");
+        content.insert("text", formattedText);
+        draftMessage.insert(_TYPE, "draftMessage");
+        draftMessage.insert("content", content);
+        if (replyToMessageId) {
+            QVariantMap replyTo;
+            replyTo.insert(_TYPE, TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE);
+            replyTo.insert(MESSAGE_ID, replyToMessageId);
+            draftMessage.insert(REPLY_TO, replyTo);
+        }
+        requestObject.insert("draft_message", draftMessage);
+    }
     this->sendRequest(requestObject);
 }
 
@@ -2097,6 +2099,10 @@ void TDLibWrapper::handleAuthorizationStateChanged(const QString &authorizationS
         }
         this->authorizationState = AuthorizationState::AuthorizationStateClosed;
         LOG("Reloading TD Lib...");
+        qDeleteAll(this->basicGroups);
+        qDeleteAll(this->superGroups);
+        this->chats.clear();
+        this->secretChats.clear();
         this->basicGroups.clear();
         this->superGroups.clear();
         this->usersById.clear();
@@ -2247,6 +2253,18 @@ void TDLibWrapper::handleUnreadChatCountUpdated(const QVariantMap &chatCountInfo
         this->unreadChatInformation = chatCountInformation;
         emit unreadChatCountUpdated(chatCountInformation);
     }
+}
+
+void TDLibWrapper::handleChatDraftMessageUpdated(qlonglong chatId, const QVariantMap &draftMessage, const QString &order)
+{
+    // Keep our copy up to date, chats can be opened with it (e.g. from a notification)
+    const QString chatIdString = QString::number(chatId);
+    if (this->chats.contains(chatIdString)) {
+        QVariantMap chatInformation = this->getChat(chatIdString);
+        chatInformation.insert("draft_message", draftMessage);
+        this->chats.insert(chatIdString, chatInformation);
+    }
+    emit chatDraftMessageUpdated(chatId, draftMessage, order);
 }
 
 void TDLibWrapper::handleAvailableReactionsUpdated(qlonglong chatId, const QVariantMap &availableReactions)

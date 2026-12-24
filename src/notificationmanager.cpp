@@ -270,7 +270,10 @@ void NotificationManager::updateNotificationGroup(int groupId, qlonglong chatId,
             const QVariantMap addedNotification = addedNotificationIterator.next().toMap();
             const int addedId = addedNotification.value(ID).toInt();
             notificationGroup->activeNotifications.insert(addedId, addedNotification);
-            notificationGroup->notificationOrder.append(addedId);
+            // TDLib can announce a notification again that we already have
+            if (!notificationGroup->notificationOrder.contains(addedId)) {
+                notificationGroup->notificationOrder.append(addedId);
+            }
         }
 
         QListIterator<QVariant> removedNotificationIdsIterator(removedNotificationIds);

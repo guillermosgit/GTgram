@@ -94,9 +94,9 @@ public:
         RoleFlagMessageId = 0x02,
         RoleFlagMessageContentType = 0x04,
         RoleFlagMessageViewCount = 0x08,
-        RoleFlagMessageReactions = 0x16,
-        RoleFlagMessageAlbumEntryFilter = 0x32,
-        RoleFlagMessageAlbumMessageIds = 0x64
+        RoleFlagMessageReactions = 0x10,
+        RoleFlagMessageAlbumEntryFilter = 0x20,
+        RoleFlagMessageAlbumMessageIds = 0x40
     };
 
     MessageData(const QVariantMap &data, qlonglong msgid);
@@ -644,13 +644,17 @@ void ChatModel::handleMessagesReceived(const QVariantList &messages, int totalCo
 void ChatModel::handleSponsoredMessageReceived(qlonglong chatId, const QVariantMap &sponsoredMessage)
 {
     LOG("Handling sponsored message" << chatId);
-    QList<MessageData*> messagesToBeAdded;
+    if (chatId != this->chatId) {
+        // The user has moved on to another chat in the meantime
+        return;
+    }
     const qlonglong messageId = sponsoredMessage.value(MESSAGE_ID).toLongLong();
     if (messageId && !messageIndexMap.contains(messageId)) {
         LOG("New sponsored message will be added:" << messageId);
+        QList<MessageData*> messagesToBeAdded;
         messagesToBeAdded.append(new MessageData(sponsoredMessage, messageId));
+        appendMessages(messagesToBeAdded);
     }
-    appendMessages(messagesToBeAdded);
 }
 
 void ChatModel::handleNewMessageReceived(qlonglong chatId, const QVariantMap &message)
@@ -809,34 +813,28 @@ void ChatModel::handleMessagesDeleted(qlonglong chatId, const QList<qlonglong> &
 {
     LOG("Messages were deleted in a chat" << chatId);
     if (chatId == this->chatId) {
-        const int count = messageIds.size();
-        LOG(count << "messages in this chat were deleted...");
+        LOG(messageIds.size() << "messages in this chat were deleted...");
 
-        int firstPosition = count, lastPosition = count;
-        for (int i = (count - 1); i > -1; i--) {
+        // The message ids don't have to be sorted, and we may not know all of them
+        QList<int> positions;
+        for (int i = 0; i < messageIds.size(); i++) {
             const int position = messageIndexMap.value(messageIds.at(i), -1);
             if (position >= 0) {
-                // We found at least one message in our list that needs to be deleted
-                if (lastPosition == count) {
-                    lastPosition = position;
-                }
-                if (firstPosition == count) {
-                    firstPosition = position;
-                }
-                if (position < (firstPosition - 1)) {
-                    // Some gap in between, can remove previous range and reset positions
-                    removeRange(firstPosition, lastPosition);
-                    firstPosition = lastPosition = position;
-                } else {
-                    // No gap in between, extend the range and continue loop
-                    firstPosition = position;
-                }
+                positions.append(position);
             }
         }
-        // After all elements have been processed, there may be one last range to remove
-        // But only if we found at least one item to remove
-        if (firstPosition != count && lastPosition != count) {
-            removeRange(firstPosition, lastPosition);
+        std::sort(positions.begin(), positions.end());
+        positions.erase(std::unique(positions.begin(), positions.end()), positions.end());
+
+        // Remove contiguous ranges from the end, so that the remaining positions stay valid
+        int last = positions.size() - 1;
+        while (last >= 0) {
+            int first = last;
+            while (first > 0 && positions.at(first - 1) == positions.at(first) - 1) {
+                first--;
+            }
+            removeRange(positions.at(first), positions.at(last));
+            last = first - 1;
         }
     }
 }
@@ -954,6 +952,7 @@ void ChatModel::updateAlbumMessages(qlonglong albumId, bool checkDeleted)
         count = messageIds.size();
         if(count == 0) {
             albumMessageMap.remove(albumId);
+            return;
         } else {
             for (int i = 0; i < count; i++) {
                 const int position = messageIndexMap.value(messageIds.at(i).toLongLong(), -1);

@@ -169,7 +169,7 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
         return myself ? tr("joined this chat", "myself") : tr("joined this chat");
     }
     if (contentType == "messageChatAddMembers") {
-        if (messageSenderType == MESSAGE_SENDER_TYPE_USER && messageSenderUserId == messageContent.value("member_user_ids").toList().at(0).toLongLong()) {
+        if (messageSenderType == MESSAGE_SENDER_TYPE_USER && messageSenderUserId == messageContent.value("member_user_ids").toList().value(0).toLongLong()) {
             return myself ? tr("were added to this chat", "myself") : tr("was added to this chat");
         } else {
             QVariantList memberUserIds = messageContent.value("member_user_ids").toList();
@@ -208,7 +208,7 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
     if (contentType == "messageChatDeletePhoto") {
         return myself ? tr("deleted the chat photo", "myself") : tr("deleted the chat photo");
     }
-    if (contentType == "messageChatSetTtl") {
+    if (contentType == "messageChatSetMessageAutoDeleteTime" || contentType == "messageChatSetTtl") {
         return myself ? tr("changed the secret chat TTL setting", "myself") : tr("changed the secret chat TTL setting");
     }
     if (contentType == "messageChatUpgradeFrom" || contentType == "messageChatUpgradeTo") {
@@ -369,7 +369,7 @@ void GTgramUtils::handleGeoPositionUpdated(const QGeoPositionInfo &info)
 
 void GTgramUtils::handleReverseGeocodeFinished()
 {
-    qDebug() << "GTgramUtils::handleReverseGeocodeFinished";
+    LOG("Reverse geocode finished");
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
     if (reply->error() != QNetworkReply::NoError) {
@@ -377,7 +377,6 @@ void GTgramUtils::handleReverseGeocodeFinished()
     }
 
     QJsonDocument jsonDocument = QJsonDocument::fromJson(reply->readAll());
-    qDebug().noquote() << jsonDocument.toJson(QJsonDocument::Indented);
     if (jsonDocument.isObject()) {
         QJsonObject responseObject = jsonDocument.object();
         emit newGeocodedAddress(responseObject.value("display_name").toString());
