@@ -60,12 +60,14 @@ ApplicationWindow
             if (!resource) {
                 continue;
             }
-            if (typeof resource === 'string') {
+            // Files arrive as strings (or QML urls, which are objects without a filePath)
+            if (typeof resource === 'string' || resource.toString().indexOf("file://") === 0) {
                 var asString = resource.toString();
                 if (asString.indexOf("file://") === 0 || asString.indexOf("/") === 0) {
                     normalizedResources.push({
                         type: "file",
-                        filePath: asString.indexOf("file://") === 0 ? asString.substring(7) : asString
+                        // ChatPage strips and decodes file:// itself
+                        filePath: asString
                     });
                     hasFileResources = true;
                 } else {

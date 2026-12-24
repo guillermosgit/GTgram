@@ -48,6 +48,19 @@
 - Fix a crash when a sticker set arrives before the list of installed sets
 - Keep the login code, password and location out of the log
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-74
+- Share several pictures or videos from the Gallery at once: all of them are
+  attached now instead of only the first, and are sent together as an album
+- Fix sharing files whose name contains spaces or accents
+
+* Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-64
+- Fix photo albums you send showing up as several empty messages until
+  the chat is reopened
+
+* Sun Nov 15 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-62
+- Pick several photos at once when attaching from the gallery; they are
+  sent together as an album (split into albums of 10 when more)
+
 * Sun Sep 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-60
 - Fix reaction notifications: build them from TDLib's unread reactions
   (TDLib has no push reaction notification without a push service)
