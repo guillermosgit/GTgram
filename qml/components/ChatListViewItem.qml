@@ -13,7 +13,7 @@ PhotoTextsListItem {
     }
     property double ownUserId
     property bool showDraft: !!draft_message_text && draft_message_date > last_message_date
-    property string previewText: showDraft ? draft_message_text : last_message_text
+    property string previewText: showDraft ? draft_message_text : Functions.adFreePreview(display ? display.last_message : null, last_message_text)
 
     // chat title
     primaryText.text: title ? Emoji.emojify(title, Theme.fontSizeMedium) : qsTr("Unknown")

@@ -177,7 +177,8 @@ ApplicationWindow
             appNotification: appNotification,
             pageStack: pageStack,
             joinChatDialogUrl: Qt.resolvedUrl("pages/JoinChatDialog.qml"),
-            openLinkDialogUrl: Qt.resolvedUrl("pages/OpenLinkDialog.qml")
+            openLinkDialogUrl: Qt.resolvedUrl("pages/OpenLinkDialog.qml"),
+            appSettings: appSettings
         });
     }
 

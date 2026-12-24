@@ -136,7 +136,7 @@ Item {
     //        maximumLineCount: expanded ? 0 : 3
             color: Theme.primaryColor
 //            text: model.modelData.content.caption.text
-            text: Emoji.emojify(Functions.enhanceMessageText(message.content.caption, false), Theme.fontSizeExtraSmall)
+            text: Emoji.emojify(Functions.enhanceMessageText(Functions.adFreeText(message, message.content.caption, true), false), Theme.fontSizeExtraSmall)
             onTextChanged: expanded = false
             font.pixelSize: Theme.fontSizeExtraSmall
             wrapMode: Text.WrapAnywhere

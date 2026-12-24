@@ -47,6 +47,8 @@ namespace {
     const QString KEY_AUTOPLAY_ANIMATED_GIFS("autoplayAnimatedGifs");
     const QString KEY_APP_THEME("appTheme");
     const QString KEY_RECENT_EMOJIS("recentEmojis");
+    const QString KEY_STRIP_CHANNEL_ADS("stripChannelAds");
+    const QString KEY_AD_FILTER_KEYWORDS("adFilterKeywords");
 }
 
 AppSettings::AppSettings(QObject *parent) : QObject(parent), settings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/de.ygriega/gtgram/settings.conf", QSettings::NativeFormat)
@@ -416,5 +418,34 @@ void AppSettings::setRecentEmojis(const QString &recentEmojis)
     if (getRecentEmojis() != recentEmojis) {
         settings.setValue(KEY_RECENT_EMOJIS, recentEmojis);
         emit recentEmojisChanged();
+    }
+}
+
+bool AppSettings::stripChannelAds() const
+{
+    // On by default: only trailing ad/attribution lines of channel posts are hidden
+    return settings.value(KEY_STRIP_CHANNEL_ADS, true).toBool();
+}
+
+void AppSettings::setStripChannelAds(bool enable)
+{
+    if (stripChannelAds() != enable) {
+        LOG(KEY_STRIP_CHANNEL_ADS << enable);
+        settings.setValue(KEY_STRIP_CHANNEL_ADS, enable);
+        emit stripChannelAdsChanged();
+    }
+}
+
+QString AppSettings::adFilterKeywords() const
+{
+    return settings.value(KEY_AD_FILTER_KEYWORDS, QString()).toString();
+}
+
+void AppSettings::setAdFilterKeywords(const QString &keywords)
+{
+    if (adFilterKeywords() != keywords) {
+        LOG(KEY_AD_FILTER_KEYWORDS << keywords);
+        settings.setValue(KEY_AD_FILTER_KEYWORDS, keywords);
+        emit adFilterKeywordsChanged();
     }
 }

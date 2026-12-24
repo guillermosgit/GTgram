@@ -19,6 +19,7 @@
 
 .pragma library
 .import "debug.js" as Debug
+.import "adfilter.js" as AdFilter
 .import Sailfish.Silica 1.0 as Silica
 
 var tdLibWrapper;
@@ -26,11 +27,13 @@ var appNotification;
 var pageStack;
 var joinChatDialogUrl;
 var openLinkDialogUrl;
+var appSettings;
 function setGlobals(globals) {
     tdLibWrapper = globals.tdLibWrapper;
     appNotification = globals.appNotification;
     pageStack = globals.pageStack;
     joinChatDialogUrl = globals.joinChatDialogUrl;
+    appSettings = globals.appSettings;
     openLinkDialogUrl = globals.openLinkDialogUrl;
 }
 
@@ -95,6 +98,42 @@ function getUserName(userInformation) {
     return ((userInformation.first_name || "") + " " + (userInformation.last_name || "")).trim();
 }
 
+// Channel posts (and posts forwarded from channels) shown without their
+// trailing ad footer when Settings > Behavior > "Hide ad footers" is on.
+// Display only: the message itself is not changed.
+function isChannelContent(message) {
+    if (!message || message['@type'] === "sponsoredMessage") {
+        return false;
+    }
+    if (message.is_channel_post) {
+        return true;
+    }
+    return !!(message.forward_info && message.forward_info.origin
+              && message.forward_info.origin['@type'] === "messageOriginChannel");
+}
+
+function adFreeText(message, formattedText, allowEmpty) {
+    if (!formattedText || !appSettings || !appSettings.stripChannelAds || !isChannelContent(message)) {
+        return formattedText;
+    }
+    return AdFilter.stripAdFooter(formattedText, appSettings.adFilterKeywords, allowEmpty);
+}
+
+// Chat list preview of a channel's last text message without its ad footer.
+// previewText is the model's plain text; it is only replaced when it still
+// belongs to the given message (the model can update one before the other).
+function adFreePreview(message, previewText) {
+    if (!message || !message.content || message.content['@type'] !== 'messageText'
+            || message.content.text.text !== previewText) {
+        return previewText;
+    }
+    var text = adFreeText(message, message.content.text, false);
+    if (text === message.content.text) {
+        return previewText;
+    }
+    return text.adOnly ? qsTr("Ad hidden") : text.text;
+}
+
 function getMessageText(message, simple, currentUserId, ignoreEntities) {
 
     var myself = false;
@@ -102,52 +141,63 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
         myself = ( message.sender_id['@type'] === "messageSenderUser" && message.sender_id.user_id.toString() === currentUserId.toString() );
     }
 
+    // Raw text (copy, edit) is never filtered, so editing a post can't drop its footer.
+    var text = message.content.text;
+    var caption = message.content.caption;
+    if (!ignoreEntities) {
+        text = adFreeText(message, text, false);
+        caption = adFreeText(message, caption, true);
+    }
+
     switch(message.content['@type']) {
     case 'messageText':
+        if (text.adOnly) {
+            return simple ? qsTr("Ad hidden") : "<i>" + qsTr("Ad hidden") + "</i>";
+        }
         if (simple) {
-            return message.content.text.text;
+            return text.text;
         } else {
-            return enhanceMessageText(message.content.text, ignoreEntities);
+            return enhanceMessageText(text, ignoreEntities);
         }
     case 'messageSticker':
         return simple ? message.content.sticker.emoji : ""
     case 'messageAnimatedEmoji':
         return simple ? message.content.animated_emoji.sticker.emoji : ""
     case 'messagePhoto':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Picture: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Picture: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent a picture", "myself") : qsTr("sent a picture")) : "";
         }
     case 'messageVideo':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Video: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Video: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent a video", "myself") : qsTr("sent a video")) : "";
         }
     case 'messageVideoNote':
         return simple ? (myself ? qsTr("sent a video note", "myself") : qsTr("sent a video note")) : "";
     case 'messageAnimation':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Animation: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Animation: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent an animation", "myself") : qsTr("sent an animation")) : "";
         }
     case 'messageAudio':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Audio: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Audio: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent an audio", "myself") : qsTr("sent an audio")) : "";
         }
     case 'messageVoiceNote':
-        if (message.content.caption.text !== "") {
-            return simple ? qsTr("Voice Note: %1").arg(message.content.caption.text) : enhanceMessageText(message.content.caption, ignoreEntities)
+        if (caption.text !== "") {
+            return simple ? qsTr("Voice Note: %1").arg(caption.text) : enhanceMessageText(caption, ignoreEntities)
         } else {
             return simple ? (myself ? qsTr("sent a voice note", "myself") : qsTr("sent a voice note")) : "";
         }
     case 'messageDocument':
         if (message.content.document.file_name !== "") {
-            return simple ? qsTr("Document: %1").arg(message.content.document.file_name) : (message.content.caption.text !== "" ? enhanceMessageText(message.content.caption, ignoreEntities) : "").trim();
+            return simple ? qsTr("Document: %1").arg(message.content.document.file_name) : (caption.text !== "" ? enhanceMessageText(caption, ignoreEntities) : "").trim();
         } else {
             return simple ? (myself ? qsTr("sent a document", "myself") : qsTr("sent a document")) : "";
         }

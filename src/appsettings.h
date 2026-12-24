@@ -48,6 +48,8 @@ class AppSettings : public QObject {
     Q_PROPERTY(bool showReactionButton READ showReactionButton WRITE setShowReactionButton NOTIFY showReactionButtonChanged)
     Q_PROPERTY(bool autoplayAnimatedGifs READ autoplayAnimatedGifs WRITE setAutoplayAnimatedGifs NOTIFY autoplayAnimatedGifsChanged)
     Q_PROPERTY(SponsoredMess sponsoredMess READ getSponsoredMess WRITE setSponsoredMess NOTIFY sponsoredMessChanged)
+    Q_PROPERTY(bool stripChannelAds READ stripChannelAds WRITE setStripChannelAds NOTIFY stripChannelAdsChanged)
+    Q_PROPERTY(QString adFilterKeywords READ adFilterKeywords WRITE setAdFilterKeywords NOTIFY adFilterKeywordsChanged)
     Q_PROPERTY(AppTheme appTheme READ getAppTheme WRITE setAppTheme NOTIFY appThemeChanged)
     Q_PROPERTY(QString recentEmojis READ getRecentEmojis WRITE setRecentEmojis NOTIFY recentEmojisChanged)
 
@@ -143,6 +145,12 @@ public:
     SponsoredMess getSponsoredMess() const;
     void setSponsoredMess(SponsoredMess sponsoredMess);
 
+    bool stripChannelAds() const;
+    void setStripChannelAds(bool enable);
+
+    QString adFilterKeywords() const;
+    void setAdFilterKeywords(const QString &keywords);
+
     AppTheme getAppTheme() const;
     void setAppTheme(AppTheme appTheme);
 
@@ -178,6 +186,8 @@ signals:
     void sponsoredMessChanged();
     void appThemeChanged();
     void recentEmojisChanged();
+    void stripChannelAdsChanged();
+    void adFilterKeywordsChanged();
     void autoplayAnimatedGifsChanged();
 
 private:

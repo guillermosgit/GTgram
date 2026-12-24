@@ -200,6 +200,33 @@ AccordionItem {
 
             TextSwitch {
                 width: parent.columnWidth
+                checked: appSettings.stripChannelAds
+                text: qsTr("Hide ad footers in channel posts")
+                description: qsTr("Hide advertising lines at the end of channel posts, such as casino or betting promos, \"via @…bot\" credits and bare lists of @channels. The post itself is not changed. Reopen a chat to apply.")
+                automaticCheck: false
+                onClicked: {
+                    appSettings.stripChannelAds = !checked
+                }
+            }
+
+            TextField {
+                width: parent.columnWidth
+                visible: appSettings.stripChannelAds
+                text: appSettings.adFilterKeywords
+                label: qsTr("Also hide lines containing (comma separated)")
+                placeholderText: qsTr("Extra ad words or @handles, comma separated")
+                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                EnterKey.iconSource: "image://theme/icon-m-enter-close"
+                EnterKey.onClicked: focus = false
+                onActiveFocusChanged: {
+                    if (!activeFocus) {
+                        appSettings.adFilterKeywords = text.trim()
+                    }
+                }
+            }
+
+            TextSwitch {
+                width: parent.columnWidth
                 checked: appSettings.showReactionButton
                 text: qsTr("Show reaction button on tap")
                 description: qsTr("The reaction button may appear when you tap the message bubble, to make access to the reactions even easier.")
