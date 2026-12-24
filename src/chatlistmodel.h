@@ -29,6 +29,7 @@ class ChatListModel : public QAbstractListModel
     Q_OBJECT
     Q_PROPERTY(bool showAllChats READ showAllChats WRITE setShowAllChats NOTIFY showAllChatsChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    Q_PROPERTY(bool hasArchivedChats READ hasArchivedChats NOTIFY hasArchivedChatsChanged)
 
 public:
 
@@ -57,7 +58,9 @@ public:
         RoleFilter,
         RoleDraftMessageText,
         RoleDraftMessageDate,
-        RoleChatCategory
+        RoleChatCategory,
+        RoleIsArchived,
+        RoleChatLists
     };
 
     ChatListModel(TDLibWrapper *tdLibWrapper, AppSettings *appSettings);
@@ -77,6 +80,13 @@ public:
     bool showAllChats() const;
     void setShowAllChats(bool showAll);
 
+    bool hasArchivedChats() const;
+
+    // These take a TDLibWrapper::ChatList value or the ID of a chat folder
+    bool isInChatList(int row, int chatListId) const;
+    bool isPinnedInChatList(int row, int chatListId) const;
+    bool isBeforeInChatList(int row, int otherRow, int chatListId) const;
+
 private slots:
     void handleChatDiscovered(const QString &chatId, const QVariantMap &chatInformation);
     void handleChatLastMessageUpdated(const QString &chatId, const QString &order, const QVariantMap &lastMessage);
@@ -91,6 +101,10 @@ private slots:
     void handleSecretChatUpdated(qlonglong secretChatId, const QVariantMap &secretChat);
     void handleChatTitleUpdated(const QString &chatId, const QString &title);
     void handleChatPinnedUpdated(qlonglong chatId, bool chatIsPinned);
+    void handleChatPositionsUpdated(qlonglong chatId, const QVariantList &positions);
+    void handleChatPositionUpdated(qlonglong chatId, const QVariantMap &position);
+    void handleChatAddedToList(qlonglong chatId, const QVariantMap &chatList);
+    void handleChatRemovedFromList(qlonglong chatId, const QVariantMap &chatList);
     void handleChatIsMarkedAsUnreadUpdated(qlonglong chatId, bool chatIsMarkedAsUnread);
     void handleChatDraftMessageUpdated(qlonglong chatId, const QVariantMap &draftMessage, const QString &order);
     void handleChatUnreadMentionCountUpdated(qlonglong chatId, int unreadMentionCount);
@@ -101,6 +115,7 @@ private slots:
 signals:
     void countChanged();
     void showAllChatsChanged();
+    void hasArchivedChatsChanged();
     void chatChanged(const qlonglong &changedChatId);
     void chatJoined(const qlonglong &chatId, const QString &chatTitle);
     void unreadStateChanged(int unreadMessagesCount, int unreadChatsCount);
@@ -112,6 +127,9 @@ private:
     void updateSecretChatVisibility(const QVariantMap secretChatDetails);
     int updateChatOrder(int chatIndex);
     void enableRefreshTimer();
+    ChatData *findChat(qlonglong chatId) const;
+    void handleChatListsChanged(qlonglong chatId);
+    void updateHasArchivedChats();
 
 private:
     TDLibWrapper *tdLibWrapper;
@@ -121,6 +139,7 @@ private:
     QHash<qlonglong,int> chatIndexMap;
     QHash<qlonglong,ChatData*> hiddenChats;
     bool showHiddenChats;
+    bool archivedChatsFound;
 };
 
 #endif // CHATLISTMODEL_H

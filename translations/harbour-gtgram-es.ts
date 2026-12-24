@@ -371,6 +371,14 @@
         <source>Mute chat</source>
         <translation>No notificar</translation>
     </message>
+    <message>
+        <source>Archive chat</source>
+        <translation>Archivar chat</translation>
+    </message>
+    <message>
+        <source>Unarchive chat</source>
+        <translation>Desarchivar chat</translation>
+    </message>
 </context>
 <context>
     <name>ChatPage</name>
@@ -1598,6 +1606,10 @@
     <message>
         <source>About GTgram</source>
         <translation>Acerca de GTgram</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>Archivo</translation>
     </message>
 </context>
 <context>
