@@ -611,6 +611,10 @@ ListItem {
                                     var otherUserInformation = tdLibWrapper.getUserInformation(myMessage.forward_info.origin.sender_user_id);
                                     forwardedThumbnail.photoData = (typeof otherUserInformation.profile_photo !== "undefined") ? otherUserInformation.profile_photo.small : {};
                                     forwardedChannelText.text = Emoji.emojify(Functions.getUserName(otherUserInformation), Theme.fontSizeExtraSmall);
+                                } else if (originType === "messageOriginChat" || originType === "messageForwardOriginChat") {
+                                    var senderChatInformation = tdLibWrapper.getChat(myMessage.forward_info.origin.sender_chat_id);
+                                    forwardedThumbnail.photoData = (typeof senderChatInformation.photo !== "undefined") ? senderChatInformation.photo.small : {};
+                                    forwardedChannelText.text = Emoji.emojify(senderChatInformation.title || "", Theme.fontSizeExtraSmall);
                                 } else {
                                     forwardedChannelText.text = Emoji.emojify(myMessage.forward_info.origin.sender_name, Theme.fontSizeExtraSmall);
                                     forwardedThumbnail.photoData = {};

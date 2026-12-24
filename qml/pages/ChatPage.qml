@@ -59,6 +59,8 @@ Page {
     property bool iterativeInitialization: false;
     property var messageToShow;
     property string messageIdToShow;
+    property string loadedDraftText;
+    property string loadedDraftReplyToMessageId: "0";
     property string messageIdToScrollTo;
     // Set by ChatSelectionPage when this page was pushed for the
     // "shareResources" flow (see harbour-gtgram.qml's Sailfish.Share
@@ -700,9 +702,10 @@ Page {
     }
 
     Component.onDestruction: {
-        if (chatPage.canSendMessages && !chatPage.isDeletedUser) {
-            tdLibWrapper.setChatDraftMessage(chatInformation.id, 0, newMessageColumn.replyToMessageId, newMessageTextField.text,
-                newMessageInReplyToRow.inReplyToMessage ? newMessageInReplyToRow.inReplyToMessage.id : 0);
+        // Leave an unchanged draft alone, it may contain things that we can't show (e.g. a voice note)
+        if (chatPage.canSendMessages && !chatPage.isDeletedUser && newMessageColumn.editMessageId === "0" &&
+                (newMessageTextField.text !== chatPage.loadedDraftText || newMessageColumn.replyToMessageId !== chatPage.loadedDraftReplyToMessageId)) {
+            tdLibWrapper.setChatDraftMessage(chatInformation.id, 0, newMessageColumn.replyToMessageId, newMessageTextField.text);
         }
         gtgramUtils.stopGeoLocationUpdates();
         tdLibWrapper.closeChat(chatInformation.id);
@@ -713,12 +716,16 @@ Page {
         case PageStatus.Activating:
             tdLibWrapper.openChat(chatInformation.id);
             if(!chatPage.isInitialized) {
-                if(chatInformation.draft_message) {
-                    if(chatInformation.draft_message && chatInformation.draft_message.input_message_text) {
-                        newMessageTextField.text = chatInformation.draft_message.input_message_text.text.text;
-                        if(chatInformation.draft_message.reply_to_message_id) {
-                            tdLibWrapper.getMessage(chatInformation.id, chatInformation.draft_message.reply_to_message_id);
-                        }
+                var draftMessage = chatInformation.draft_message;
+                // TDLib renamed "input_message_text" to "content"
+                var draftContent = draftMessage ? (draftMessage.content || draftMessage.input_message_text) : null;
+                if(draftContent && draftContent.text) {
+                    chatPage.loadedDraftText = draftContent.text.text;
+                    newMessageTextField.text = draftContent.text.text;
+                    var draftReplyToMessageId = draftMessage.reply_to_message_id || (draftMessage.reply_to ? draftMessage.reply_to.message_id : 0);
+                    if(draftReplyToMessageId) {
+                        chatPage.loadedDraftReplyToMessageId = draftReplyToMessageId.toString();
+                        tdLibWrapper.getMessage(chatInformation.id, draftReplyToMessageId);
                     }
                 }
             }
@@ -827,7 +834,7 @@ Page {
                 Debug.log("[ChatPage] Received pinned message");
                 pinnedMessageItem.pinnedMessage = message;
             }
-            if (chatInformation.draft_message && messageId === chatInformation.draft_message.reply_to_message_id) {
+            if (!newMessageInReplyToRow.inReplyToMessage && chatPage.loadedDraftReplyToMessageId === String(messageId)) {
                 newMessageInReplyToRow.inReplyToMessage = message;
             }
             Debug.log("Received message ID: " + messageId + ", message ID to show: " + chatPage.messageIdToShow)
@@ -1753,6 +1760,7 @@ Page {
                                                                        "messageChatDeletePhoto",
                                                                        "messageChatJoinByLink",
                                                                        "messageChatSetTtl",
+                                                                       "messageChatSetMessageAutoDeleteTime",
                                                                        "messageChatUpgradeFrom",
                                                                        "messageContactRegistered",
                                                                        // "messageExpiredPhoto", "messageExpiredVideo","messageWebsiteConnected"

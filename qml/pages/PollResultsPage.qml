@@ -126,7 +126,7 @@ Page {
                         property string usersResponseIdentifierString: "pollResults."+pollResultsPage.chatId+"."+pollResultsPage.messageId+"."+index
                         function loadUsers() {
                             if(users.count < modelData.voter_count) {
-                                tdLibWrapper.getPollVoters(pollResultsPage.chatId, pollResultsPage.messageId, index, 50, users.length, usersResponseIdentifierString)
+                                tdLibWrapper.getPollVoters(pollResultsPage.chatId, pollResultsPage.messageId, index, 50, users.count, usersResponseIdentifierString)
                             }
                         }
                         Component.onCompleted: {
@@ -147,9 +147,17 @@ Page {
                                 Debug.log("Received poll users...")
                                 if(extra === optionDelegate.usersResponseIdentifierString) {
                                     for(var i = 0; i < senders.length; i += 1) {
-                                        optionDelegate.users.append({id: senders[i].user_id, user:tdLibWrapper.getUserInformation(senders[i].user_id)});
+                                        if (senders[i].user_id) {
+                                            optionDelegate.users.append({id: senders[i].user_id.toString(), user: tdLibWrapper.getUserInformation(senders[i].user_id)});
+                                        } else {
+                                            // Channels and anonymous admins vote as a chat
+                                            var senderChat = tdLibWrapper.getChat(senders[i].chat_id);
+                                            optionDelegate.users.append({id: senders[i].chat_id.toString(), user: {first_name: senderChat.title || "", last_name: "", profile_photo: senderChat.photo}});
+                                        }
                                     }
-                                    loadUsersTimer.start();
+                                    if (senders.length > 0) {
+                                        loadUsersTimer.start();
+                                    }
                                 }
                             }
                         }

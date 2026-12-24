@@ -50,7 +50,8 @@ public slots:
 
 private:
     TDLibWrapper *tdLibWrapper;
-    QVariantMap knownUsers;
+    QList<QVariantMap> knownUsers;
+    QHash<QString, int> userIndexMap;
 
 };
 
