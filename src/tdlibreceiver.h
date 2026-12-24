@@ -57,6 +57,7 @@ signals:
     void basicGroupUpdated(qlonglong groupId, const QVariantMap &groupInformation);
     void superGroupUpdated(qlonglong groupId, const QVariantMap &groupInformation);
     void chatOnlineMemberCountUpdated(const QString &chatId, int onlineMemberCount);
+    void chatActionUpdated(qlonglong chatId, const QVariantMap &senderId, const QString &actionType);
     void messagesReceived(const QVariantList &messages, int totalCount);
     void scheduledMessagesReceived(qlonglong chatId, const QVariantList &messages);
     void pinnedMessagesReceived(qlonglong chatId, const QVariantList &messages);
@@ -157,6 +158,7 @@ private:
     void processUpdateBasicGroup(const QVariantMap &receivedInformation);
     void processUpdateSuperGroup(const QVariantMap &receivedInformation);
     void processChatOnlineMemberCountUpdated(const QVariantMap &receivedInformation);
+    void processUpdateChatAction(const QVariantMap &receivedInformation);
     void processMessages(const QVariantMap &receivedInformation);
     void processFoundChatMessages(const QVariantMap &receivedInformation);
     void emitSharedMessages(const QString &extra, const QVariantMap &receivedInformation);

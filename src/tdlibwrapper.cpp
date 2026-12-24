@@ -313,6 +313,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(messageIsPinnedUpdated(qlonglong, qlonglong, bool)), this, SLOT(handleMessageIsPinnedUpdated(qlonglong, qlonglong, bool)));
     connect(this->tdLibReceiver, SIGNAL(usersReceived(QString, QVariantList, int)), this, SIGNAL(usersReceived(QString, QVariantList, int)));
     connect(this->tdLibReceiver, SIGNAL(messageSendersReceived(QString, QVariantList, int)), this, SIGNAL(messageSendersReceived(QString, QVariantList, int)));
+    connect(this->tdLibReceiver, SIGNAL(chatActionUpdated(qlonglong, QVariantMap, QString)), this, SLOT(handleChatActionUpdated(qlonglong, QVariantMap, QString)));
     connect(this->tdLibReceiver, SIGNAL(errorReceived(int, QString, QString)), this, SLOT(handleErrorReceived(int, QString, QString)));
     connect(this->tdLibReceiver, SIGNAL(contactsImported(QVariantList, QVariantList)), this, SIGNAL(contactsImported(QVariantList, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)));
@@ -457,6 +458,24 @@ void TDLibWrapper::closeChat(const QString &chatId)
     requestObject.insert(_TYPE, "closeChat");
     requestObject.insert(CHAT_ID, chatId);
     this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::sendChatAction(const QString &chatId, const QString &actionType)
+{
+    LOG("Sending chat action" << chatId << actionType);
+    QVariantMap action;
+    action.insert(_TYPE, actionType);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "sendChatAction");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert("action", action);
+    requestObject.insert(_EXTRA, "sendChatAction:" + chatId); // see handleErrorReceived
+    this->sendRequest(requestObject);
+}
+
+QVariantList TDLibWrapper::getChatActions(const QString &chatId) const
+{
+    return this->chatActions.value(chatId.toLongLong());
 }
 
 void TDLibWrapper::joinChat(const QString &chatId)
@@ -2344,6 +2363,7 @@ void TDLibWrapper::handleAuthorizationStateChanged(const QString &authorizationS
         this->superGroups.clear();
         this->usersById.clear();
         this->usersByName.clear();
+        this->chatActions.clear();
         this->tdLibReceiver->setActive(false);
         while (this->tdLibReceiver->isRunning()) {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 1000);
@@ -2587,6 +2607,43 @@ void TDLibWrapper::handleStorageOptimizerChanged()
     setOptionBoolean("use_storage_optimizer", appSettings->storageOptimizer());
 }
 
+void TDLibWrapper::handleChatActionUpdated(qlonglong chatId, const QVariantMap &senderId, const QString &actionType)
+{
+    // TDLib also sends chatActionCancel when an action times out or the message has arrived,
+    // so there is no need for timers here. "Watching" is only about animated emojis.
+    const bool isActive = !actionType.isEmpty() && actionType != QStringLiteral("chatActionCancel")
+            && actionType != QStringLiteral("chatActionWatchingAnimations");
+
+    QVariantList actions(this->chatActions.value(chatId));
+    int index = -1;
+    for (int i = 0; i < actions.size(); i++) {
+        if (actions.at(i).toMap().value("sender_id").toMap() == senderId) {
+            index = i;
+            break;
+        }
+    }
+    if (index >= 0) {
+        if (isActive && actions.at(index).toMap().value("action_type").toString() == actionType) {
+            return; // Repeated every few seconds as long as it goes on
+        }
+        actions.removeAt(index);
+    } else if (!isActive) {
+        return;
+    }
+    if (isActive) {
+        QVariantMap chatAction;
+        chatAction.insert("sender_id", senderId);
+        chatAction.insert("action_type", actionType);
+        actions.append(chatAction);
+    }
+    if (actions.isEmpty()) {
+        this->chatActions.remove(chatId);
+    } else {
+        this->chatActions.insert(chatId, actions);
+    }
+    emit chatActionsUpdated(QString::number(chatId), actions);
+}
+
 void TDLibWrapper::handleErrorReceived(int code, const QString &message, const QString &extra)
 {
     if (!extra.isEmpty()) {
@@ -2617,6 +2674,10 @@ void TDLibWrapper::handleErrorReceived(int code, const QString &message, const Q
             // Show "no matches" rather than TDLib's error text
             LOG("In-chat search failed" << parts.at(1) << code << message);
             emit chatSearchResultsReceived(parts.at(1).toLongLong(), parts.at(2).toInt(), QVariantList(), 0);
+            return;
+        } else if (parts.size() == 2 && parts.at(0) == QStringLiteral("sendChatAction")) {
+            // Sent in the background while typing, not worth bothering the user with
+            LOG("Could not send chat action" << parts.at(1) << code << message);
             return;
         }
     }

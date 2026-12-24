@@ -235,6 +235,67 @@ function addCustomReactions(availableReactions, messageReactions) {
     return customReactions.length > 0 ? customReactions.concat(availableReactions) : availableReactions;
 }
 
+// Text for what others are doing in a chat right now, e.g. "Ann is typing...".
+// chatActions comes from tdLibWrapper, with the latest one at the end.
+function getChatActionsText(chatActions, showSender) {
+    if (!chatActions || chatActions.length === 0) {
+        return "";
+    }
+    if (showSender && chatActions.length > 1) {
+        var allTyping = true;
+        for (var i = 0; i < chatActions.length; i++) {
+            allTyping = allTyping && chatActions[i].action_type === "chatActionTyping";
+        }
+        if (allTyping) {
+            return chatActions.length === 2
+                    ? qsTr("%1 and %2 are typing...").arg(getChatActionSenderName(chatActions[0])).arg(getChatActionSenderName(chatActions[1]))
+                    : qsTr("Several people are typing...");
+        }
+    }
+
+    var latestAction = chatActions[chatActions.length - 1];
+    var senderName = showSender ? getChatActionSenderName(latestAction) : "";
+    switch (latestAction.action_type) {
+    case "chatActionRecordingVideo":
+        return senderName ? qsTr("%1 is recording a video...").arg(senderName) : qsTr("recording a video...");
+    case "chatActionRecordingVoiceNote":
+        return senderName ? qsTr("%1 is recording a voice message...").arg(senderName) : qsTr("recording a voice message...");
+    case "chatActionRecordingVideoNote":
+        return senderName ? qsTr("%1 is recording a video message...").arg(senderName) : qsTr("recording a video message...");
+    case "chatActionUploadingPhoto":
+        return senderName ? qsTr("%1 is sending a picture...").arg(senderName) : qsTr("sending a picture...");
+    case "chatActionUploadingVideo":
+        return senderName ? qsTr("%1 is sending a video...").arg(senderName) : qsTr("sending a video...");
+    case "chatActionUploadingVoiceNote":
+        return senderName ? qsTr("%1 is sending a voice message...").arg(senderName) : qsTr("sending a voice message...");
+    case "chatActionUploadingVideoNote":
+        return senderName ? qsTr("%1 is sending a video message...").arg(senderName) : qsTr("sending a video message...");
+    case "chatActionUploadingDocument":
+        return senderName ? qsTr("%1 is sending a file...").arg(senderName) : qsTr("sending a file...");
+    case "chatActionChoosingSticker":
+        return senderName ? qsTr("%1 is choosing a sticker...").arg(senderName) : qsTr("choosing a sticker...");
+    case "chatActionChoosingLocation":
+        return senderName ? qsTr("%1 is choosing a location...").arg(senderName) : qsTr("choosing a location...");
+    case "chatActionChoosingContact":
+        return senderName ? qsTr("%1 is choosing a contact...").arg(senderName) : qsTr("choosing a contact...");
+    case "chatActionStartPlayingGame":
+        return senderName ? qsTr("%1 is playing a game...").arg(senderName) : qsTr("playing a game...");
+    default:
+        return senderName ? qsTr("%1 is typing...").arg(senderName) : qsTr("typing...");
+    }
+}
+
+function getChatActionSenderName(chatAction) {
+    var sender = chatAction.sender_id;
+    if (sender["@type"] === "messageSenderChat") {
+        // Anonymous group admins, or people writing as one of their channels
+        return tdLibWrapper.getChat(String(sender.chat_id)).title || "";
+    }
+    var userInformation = tdLibWrapper.getUserInformation(String(sender.user_id));
+    // The first name is enough, there is little space
+    return userInformation.first_name || getUserName(userInformation);
+}
+
 function getMessageText(message, simple, currentUserId, ignoreEntities) {
 
     var myself = false;

@@ -175,6 +175,8 @@ public:
     Q_INVOKABLE void downloadFile(int fileId);
     Q_INVOKABLE void openChat(const QString &chatId);
     Q_INVOKABLE void closeChat(const QString &chatId);
+    Q_INVOKABLE void sendChatAction(const QString &chatId, const QString &actionType);
+    Q_INVOKABLE QVariantList getChatActions(const QString &chatId) const;
     Q_INVOKABLE void joinChat(const QString &chatId);
     Q_INVOKABLE void leaveChat(const QString &chatId);
     Q_INVOKABLE void deleteChat(qlonglong chatId);
@@ -312,6 +314,7 @@ signals:
     void basicGroupUpdated(qlonglong groupId);
     void superGroupUpdated(qlonglong groupId);
     void chatOnlineMemberCountUpdated(const QString &chatId, int onlineMemberCount);
+    void chatActionsUpdated(const QString &chatId, const QVariantList &chatActions);
     void messagesReceived(const QVariantList &messages, int totalCount);
     void sponsoredMessageReceived(qlonglong chatId, const QVariantMap &message);
     void messageLinkInfoReceived(const QString &url, const QVariantMap &messageLinkInfo, const QString &extra);
@@ -406,6 +409,7 @@ public slots:
     void handleSecretChatReceived(qlonglong secretChatId, const QVariantMap &secretChat);
     void handleSecretChatUpdated(qlonglong secretChatId, const QVariantMap &secretChat);
     void handleStorageOptimizerChanged();
+    void handleChatActionUpdated(qlonglong chatId, const QVariantMap &senderId, const QString &actionType);
     void handleErrorReceived(int code, const QString &message, const QString &extra);
     void handleMessageInformation(qlonglong chatId, qlonglong messageId, const QVariantMap &receivedInformation);
     void handleMessageIsPinnedUpdated(qlonglong chatId, qlonglong messageId, bool isPinned);
@@ -455,6 +459,7 @@ private:
     QHash<qlonglong,Group*> superGroups;
     EmojiSearchWorker emojiSearchWorker;
     QStringList activeEmojiReactions;
+    QHash<qlonglong,QVariantList> chatActions; // who is typing, recording... per chat, latest last
 
     int versionNumber;
     QString activeChatSearchName;

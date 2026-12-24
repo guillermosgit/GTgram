@@ -31,6 +31,28 @@ PhotoTextsListItem {
     isPinned: is_pinned
     isMuted: display.notification_settings.mute_for > 0
 
+    ChatActivity {
+        id: chatActivity
+        chatId: chat_id
+        showSender: chat_type !== TelegramAPI.ChatTypePrivate && !listItem.isSecret
+        pixelSize: Theme.fontSizeExtraSmall
+    }
+
+    // While someone is typing, that replaces the last message
+    StateGroup {
+        states: State {
+            when: chatActivity.text !== ""
+            PropertyChanges {
+                target: listItem.prologSecondaryText
+                text: chatActivity.text
+            }
+            PropertyChanges {
+                target: listItem.secondaryText
+                text: ""
+            }
+        }
+    }
+
     openMenuOnPressAndHold: true//chat_id != overviewPage.ownUserId
 
     onPressAndHold: {

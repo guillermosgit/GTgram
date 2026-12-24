@@ -65,6 +65,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/AudioPreview.qml \
     qml/components/BackgroundImage.qml \
     qml/components/CallOverlay.qml \
+    qml/components/ChatActivity.qml \
     qml/components/ChatListViewItem.qml \
     qml/components/IrisBackground.qml \
     qml/components/IrisTheme.qml \
@@ -99,6 +100,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/TDLibMinithumbnail.qml \
     qml/components/TDLibPhoto.qml \
     qml/components/TDLibThumbnail.qml \
+    qml/components/TypingNotifier.qml \
     qml/components/VoiceNoteOverlay.qml \
     qml/components/chatInformationPage/ChatInformationPageContent.qml \
     qml/components/chatInformationPage/ChatInformationProfilePicture.qml \

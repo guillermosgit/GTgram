@@ -2505,6 +2505,118 @@
 <context>
     <name>functions</name>
     <message>
+        <source>%1 and %2 are typing...</source>
+        <translation>%1 y %2 están escribiendo...</translation>
+    </message>
+    <message>
+        <source>Several people are typing...</source>
+        <translation>Varias personas están escribiendo...</translation>
+    </message>
+    <message>
+        <source>typing...</source>
+        <translation>escribiendo...</translation>
+    </message>
+    <message>
+        <source>%1 is typing...</source>
+        <translation>%1 está escribiendo...</translation>
+    </message>
+    <message>
+        <source>recording a video...</source>
+        <translation>grabando un vídeo...</translation>
+    </message>
+    <message>
+        <source>%1 is recording a video...</source>
+        <translation>%1 está grabando un vídeo...</translation>
+    </message>
+    <message>
+        <source>recording a voice message...</source>
+        <translation>grabando un mensaje de voz...</translation>
+    </message>
+    <message>
+        <source>%1 is recording a voice message...</source>
+        <translation>%1 está grabando un mensaje de voz...</translation>
+    </message>
+    <message>
+        <source>recording a video message...</source>
+        <translation>grabando un videomensaje...</translation>
+    </message>
+    <message>
+        <source>%1 is recording a video message...</source>
+        <translation>%1 está grabando un videomensaje...</translation>
+    </message>
+    <message>
+        <source>sending a picture...</source>
+        <translation>enviando una imagen...</translation>
+    </message>
+    <message>
+        <source>%1 is sending a picture...</source>
+        <translation>%1 está enviando una imagen...</translation>
+    </message>
+    <message>
+        <source>sending a video...</source>
+        <translation>enviando un vídeo...</translation>
+    </message>
+    <message>
+        <source>%1 is sending a video...</source>
+        <translation>%1 está enviando un vídeo...</translation>
+    </message>
+    <message>
+        <source>sending a voice message...</source>
+        <translation>enviando un mensaje de voz...</translation>
+    </message>
+    <message>
+        <source>%1 is sending a voice message...</source>
+        <translation>%1 está enviando un mensaje de voz...</translation>
+    </message>
+    <message>
+        <source>sending a video message...</source>
+        <translation>enviando un videomensaje...</translation>
+    </message>
+    <message>
+        <source>%1 is sending a video message...</source>
+        <translation>%1 está enviando un videomensaje...</translation>
+    </message>
+    <message>
+        <source>sending a file...</source>
+        <translation>enviando un archivo...</translation>
+    </message>
+    <message>
+        <source>%1 is sending a file...</source>
+        <translation>%1 está enviando un archivo...</translation>
+    </message>
+    <message>
+        <source>choosing a sticker...</source>
+        <translation>eligiendo un sticker...</translation>
+    </message>
+    <message>
+        <source>%1 is choosing a sticker...</source>
+        <translation>%1 está eligiendo un sticker...</translation>
+    </message>
+    <message>
+        <source>choosing a location...</source>
+        <translation>eligiendo una ubicación...</translation>
+    </message>
+    <message>
+        <source>%1 is choosing a location...</source>
+        <translation>%1 está eligiendo una ubicación...</translation>
+    </message>
+    <message>
+        <source>choosing a contact...</source>
+        <translation>eligiendo un contacto...</translation>
+    </message>
+    <message>
+        <source>%1 is choosing a contact...</source>
+        <translation>%1 está eligiendo un contacto...</translation>
+    </message>
+    <message>
+        <source>playing a game...</source>
+        <translation>jugando...</translation>
+    </message>
+    <message>
+        <source>%1 is playing a game...</source>
+        <translation>%1 está jugando...</translation>
+    </message>
+    <message>
         <source>Video: %1</source>
         <translation>Video: %1</translation>
     </message>
