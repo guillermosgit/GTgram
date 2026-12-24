@@ -4,6 +4,11 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-81
+- Show who is typing, recording or sending something in the chat header and in
+  the chat list
+- Let others see when you are typing
+
 * Sun Sep 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-60
 - Fix reaction notifications: build them from TDLib's unread reactions
   (TDLib has no push reaction notification without a push service)

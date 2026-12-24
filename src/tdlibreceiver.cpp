@@ -133,6 +133,7 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("updateBasicGroup", &TDLibReceiver::processUpdateBasicGroup);
     handlers.insert("updateSupergroup", &TDLibReceiver::processUpdateSuperGroup);
     handlers.insert("updateChatOnlineMemberCount", &TDLibReceiver::processChatOnlineMemberCountUpdated);
+    handlers.insert("updateChatAction", &TDLibReceiver::processUpdateChatAction);
     handlers.insert("messages", &TDLibReceiver::processMessages);
     handlers.insert("foundChatMessages", &TDLibReceiver::processFoundChatMessages);
     handlers.insert("sponsoredMessage", &TDLibReceiver::processSponsoredMessage);   // TdLib <= 1.8.7
@@ -422,6 +423,14 @@ void TDLibReceiver::processChatOnlineMemberCountUpdated(const QVariantMap &recei
     const QString chatId = receivedInformation.value(CHAT_ID).toString();
     LOG("Online member count updated for chat " << chatId);
     emit chatOnlineMemberCountUpdated(chatId, receivedInformation.value("online_member_count").toInt());
+}
+
+void TDLibReceiver::processUpdateChatAction(const QVariantMap &receivedInformation)
+{
+    const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
+    const QString actionType(receivedInformation.value("action").toMap().value(_TYPE).toString());
+    LOG("Chat action updated for chat" << chatId << actionType);
+    emit chatActionUpdated(chatId, receivedInformation.value("sender_id").toMap(), actionType);
 }
 
 void TDLibReceiver::processMessages(const QVariantMap &receivedInformation)

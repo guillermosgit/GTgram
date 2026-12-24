@@ -695,6 +695,21 @@ Page {
         }
     }
 
+    ChatActivity {
+        id: chatActivity
+        chatId: chatInformation.id
+        showSender: !chatPage.isPrivateChat && !chatPage.isSecretChat
+        pixelSize: chatPage.isPortrait ? Theme.fontSizeExtraSmall : Theme.fontSizeTiny
+    }
+
+    TypingNotifier {
+        chatId: chatInformation.id
+        textField: newMessageTextField
+        active: chatPage.status === PageStatus.Active && Qt.application.state === Qt.ApplicationActive
+                && chatPage.canSendMessages && !chatPage.isChannel && !chatPage.isDeletedUser
+                && newMessageColumn.editMessageId === "0" && !inlineQuery.userNameIsValid
+    }
+
     Component.onCompleted: {
         initializePage();
     }
@@ -1412,6 +1427,7 @@ Page {
                         }
                         Label {
                             id: chatStatusText
+                            visible: !chatActivityText.visible
                             width: Math.min(implicitWidth, parent.width)
                             anchors {
                                 right: parent.right
@@ -1422,6 +1438,23 @@ Page {
                             font.pixelSize: chatPage.isPortrait ? Theme.fontSizeExtraSmall : Theme.fontSizeTiny
                             font.family: IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamilyHeading
                             color: IrisTheme.active ? IrisTheme.inkSecondary : (headerMouseArea.pressed ? Theme.secondaryHighlightColor : Theme.secondaryColor)
+                            truncationMode: TruncationMode.Fade
+                            maximumLineCount: 1
+                        }
+                        Label {
+                            // Takes the place of the status while someone is typing
+                            id: chatActivityText
+                            width: Math.min(implicitWidth, parent.width)
+                            anchors {
+                                right: parent.right
+                                bottom: parent.bottom
+                            }
+                            visible: text !== "" && !chatPage.isSelecting
+                            text: chatActivity.text
+                            textFormat: Text.StyledText
+                            font.pixelSize: chatActivity.pixelSize
+                            font.family: chatStatusText.font.family
+                            color: IrisTheme.active ? IrisTheme.accent : Theme.highlightColor
                             truncationMode: TruncationMode.Fade
                             maximumLineCount: 1
                         }
