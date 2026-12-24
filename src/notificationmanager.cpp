@@ -452,7 +452,10 @@ void NotificationManager::replyToMessage(const QString &chatId, const QString &m
     const qlonglong chat = chatId.toLongLong();
     const qlonglong message = messageId.toLongLong();
     LOG("Replying to message" << message << "in chat" << chat);
-    tdLibWrapper->sendTextMessage(chat, text, message);
+    // TDLib puts the reply into the topic of the message, which needn't be the opened one
+    QVariantMap sendOptions;
+    sendOptions.insert("ignoreOpenedTopic", true);
+    tdLibWrapper->sendTextMessage(chat, text, message, sendOptions);
     // Having answered, we have obviously seen it
     tdLibWrapper->viewMessage(chat, message, true);
 }
@@ -602,7 +605,7 @@ void NotificationManager::publishNotification(const NotificationGroup *notificat
     nemoNotification->setHintValue(HINT_IMAGE_PATH, avatarPath);
 
     // Don't show popup for the currently open chat
-    if (!needFeedback || (chatModel->getChatId() == notificationGroup->chatId &&
+    if (!needFeedback || (chatModel->isShowingChat(notificationGroup->chatId, messageMap) &&
             qGuiApp->applicationState() == Qt::ApplicationActive)) {
         nemoNotification->setHintValue(HINT_SUPPRESS_SOUND, true);
         nemoNotification->setHintValue(HINT_DISPLAY_ON, false);

@@ -52,7 +52,7 @@ Page {
             Debug.log("[OverviewPage] Opening chat from external requested: ", chatId, messageId);
             // We open the chat only for now - as it's automatically positioned at the last read message
             // it's probably better as if the message itself is displayed in the overlay
-            openChat(chatId);
+            openChat(chatId, messageId);
         }
         onPleaseOpenUrl: {
             Debug.log("[OverviewPage] Opening URL requested: ", url);
@@ -177,11 +177,17 @@ Page {
         filterText: chatSearchField.text
     }
 
-    function openChat(chatId) {
+    // Groups with topics open the topic the message is in
+    function openChat(chatId, messageId) {
         if(chatListCreated && chatId) {
             Debug.log("[OverviewPage] Opening Chat: ", chatId);
             pageStack.pop(overviewPage, PageStackAction.Immediate);
-            pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), { "chatInformation" : chatListModel.getById(chatId) }, PageStackAction.Immediate);
+            var chat = chatListModel.getById(chatId);
+            var options = { "chatInformation" : chat };
+            if (tdLibWrapper.showsForumTopics(chat) && messageId) {
+                options.messageIdInTopicToOpen = String(messageId);
+            }
+            pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(chat)), options, PageStackAction.Immediate);
             chatToOpen = null;
         }
     }
@@ -193,7 +199,8 @@ Page {
         if(chatListCreated && chatToOpen && chatToOpen.length === 2) {
             Debug.log("[OverviewPage] Opening Chat: ", chatToOpen[0], "message ID: " + chatToOpen[1]);
             pageStack.pop(overviewPage, PageStackAction.Immediate);
-            pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), { "chatInformation" : tdLibWrapper.getChat(chatToOpen[0]), "messageIdToShow" : chatToOpen[1] }, PageStackAction.Immediate);
+            var chat = tdLibWrapper.getChat(chatToOpen[0]);
+            pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(chat)), { "chatInformation" : chat, "messageIdToShow" : chatToOpen[1] }, PageStackAction.Immediate);
             chatToOpen = null;
         }
     }
@@ -205,9 +212,15 @@ Page {
         if(chatListCreated && chatToOpen && chatToOpen.length === 2) {
             Debug.log("[OverviewPage] Opening Chat (with provided message): ", chatToOpen[0]);
             pageStack.pop(overviewPage, PageStackAction.Immediate);
-            pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), { "chatInformation" : tdLibWrapper.getChat(chatToOpen[0]), "messageToShow" : chatToOpen[1] }, PageStackAction.Immediate);
+            var chat = tdLibWrapper.getChat(chatToOpen[0]);
+            pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(chat)), { "chatInformation" : chat, "messageToShow" : chatToOpen[1] }, PageStackAction.Immediate);
             chatToOpen = null;
         }
+    }
+
+    function openForumTopic(chatId, topicId) {
+        pageStack.pop(overviewPage, PageStackAction.Immediate);
+        pageStack.push(Qt.resolvedUrl("../pages/ForumTopicsPage.qml"), { "chatInformation" : tdLibWrapper.getChat(chatId), "topicIdToOpen" : topicId }, PageStackAction.Immediate);
     }
 
     function openUrl(url) {
@@ -348,7 +361,7 @@ Page {
                     options.doSendBotStartMessage = true;
                     options.sendBotStartMessageParameter = chat["@extra"].substring(22);
                 }
-                pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), options);
+                pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(chatinfo)), options);
             }
         }
         onErrorReceived: {
@@ -365,6 +378,9 @@ Page {
             if (extra === "openDirectly") {
                 if (messageLinkInfo.chat_id === 0) {
                     appNotification.show(qsTr("Unable to open link."));
+                } else if (!messageLinkInfo.message && messageLinkInfo.topic_id && messageLinkInfo.topic_id.forum_topic_id) {
+                    // A link to a topic, not to a message
+                    openForumTopic(messageLinkInfo.chat_id, messageLinkInfo.topic_id.forum_topic_id);
                 } else {
                     openChatWithMessage(messageLinkInfo.chat_id, messageLinkInfo.message);
                 }
@@ -550,7 +566,7 @@ Page {
                 chatList: overviewPage.currentChatList
                 isVerified: is_verified
                 onClicked: {
-                    pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), {
+                    pageStack.push(Qt.resolvedUrl("../pages/" + Functions.getChatPage(display)), {
                         chatInformation : display,
                         chatPicture: photo_small
                     })

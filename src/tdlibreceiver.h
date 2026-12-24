@@ -62,13 +62,18 @@ signals:
     void basicGroupUpdated(qlonglong groupId, const QVariantMap &groupInformation);
     void superGroupUpdated(qlonglong groupId, const QVariantMap &groupInformation);
     void chatOnlineMemberCountUpdated(const QString &chatId, int onlineMemberCount);
-    void chatActionUpdated(qlonglong chatId, const QVariantMap &senderId, const QString &actionType);
+    void chatActionUpdated(qlonglong chatId, int topicId, const QVariantMap &senderId, const QString &actionType);
     void messagesReceived(const QVariantList &messages, int totalCount);
     void scheduledMessagesReceived(qlonglong chatId, const QVariantList &messages);
     void pinnedMessagesReceived(qlonglong chatId, const QVariantList &messages);
     void sharedMessagesReceived(qlonglong chatId, const QString &filter, const QVariantList &messages, int totalCount, qlonglong nextFromMessageId);
     void chatSearchResultsReceived(qlonglong chatId, int requestId, const QVariantList &messageIds, int totalCount);
     void chatMediaReceived(qlonglong chatId, const QString &requestTag, const QVariantList &mediaMessages);
+    void forumTopicsReceived(qlonglong chatId, const QVariantList &topics, int totalCount, const QVariantMap &nextOffset);
+    void forumTopicReceived(qlonglong chatId, const QVariantMap &topic);
+    void forumTopicUpdated(qlonglong chatId, int topicId, const QVariantMap &update);
+    void forumTopicInfoUpdated(qlonglong chatId, const QVariantMap &topicInfo);
+    void chatViewAsTopicsUpdated(qlonglong chatId, bool viewAsTopics);
     void messageLinkInfoReceived(const QString &url, const QVariantMap &messageLinkInfo, const QString &extra);
     void sponsoredMessageReceived(qlonglong chatId, const QVariantMap &message);
     void newMessageReceived(qlonglong chatId, const QVariantMap &message);
@@ -234,6 +239,12 @@ private:
     void processUpdateChatUnreadReactionCount(const QVariantMap &receivedInformation);
     void processUpdateActiveEmojiReactions(const QVariantMap &receivedInformation);
     void processUpdateCall(const QVariantMap &receivedInformation);
+    void processForumTopics(const QVariantMap &receivedInformation);
+    void processForumTopic(const QVariantMap &receivedInformation);
+    void processUpdateForumTopic(const QVariantMap &receivedInformation);
+    void processUpdateForumTopicInfo(const QVariantMap &receivedInformation);
+    void processUpdateChatViewAsTopics(const QVariantMap &receivedInformation);
+    const QVariantMap cleanupForumTopic(const QVariantMap &topic);
     void processUpdateNewCallSignalingData(const QVariantMap &receivedInformation);
 };
 

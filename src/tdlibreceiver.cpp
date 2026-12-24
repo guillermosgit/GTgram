@@ -207,6 +207,11 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("updateChatUnreadMentionCount", &TDLibReceiver::processUpdateChatUnreadMentionCount);
     handlers.insert("updateChatUnreadReactionCount", &TDLibReceiver::processUpdateChatUnreadReactionCount);
     handlers.insert("updateActiveEmojiReactions", &TDLibReceiver::processUpdateActiveEmojiReactions);
+    handlers.insert("forumTopics", &TDLibReceiver::processForumTopics);
+    handlers.insert("forumTopic", &TDLibReceiver::processForumTopic);
+    handlers.insert("updateForumTopic", &TDLibReceiver::processUpdateForumTopic);
+    handlers.insert("updateForumTopicInfo", &TDLibReceiver::processUpdateForumTopicInfo);
+    handlers.insert("updateChatViewAsTopics", &TDLibReceiver::processUpdateChatViewAsTopics);
     handlers.insert("updateCall", &TDLibReceiver::processUpdateCall);
     handlers.insert("updateNewCallSignalingData", &TDLibReceiver::processUpdateNewCallSignalingData);
 }
@@ -477,7 +482,9 @@ void TDLibReceiver::processUpdateChatAction(const QVariantMap &receivedInformati
     const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
     const QString actionType(receivedInformation.value("action").toMap().value(_TYPE).toString());
     LOG("Chat action updated for chat" << chatId << actionType);
-    emit chatActionUpdated(chatId, receivedInformation.value("sender_id").toMap(), actionType);
+    // 0 unless the group is split into topics
+    const int topicId = receivedInformation.value("topic_id").toMap().value("forum_topic_id").toInt();
+    emit chatActionUpdated(chatId, topicId, receivedInformation.value("sender_id").toMap(), actionType);
 }
 
 void TDLibReceiver::processMessages(const QVariantMap &receivedInformation)
@@ -968,6 +975,64 @@ void TDLibReceiver::processUpdateChatDraftMessage(const QVariantMap &receivedInf
     const QVariantList positions(receivedInformation.value(POSITIONS).toList());
     emit chatPositionsUpdated(chatId, positions);
     emit chatDraftMessageUpdated(chatId, cleanupMap(receivedInformation.value(DRAFT_MESSAGE).toMap()), findChatPositionOrder(positions));
+}
+
+const QVariantMap TDLibReceiver::cleanupForumTopic(const QVariantMap &topic)
+{
+    QVariantMap cleanedTopic(topic);
+    if (!topic.value(LAST_MESSAGE).toMap().isEmpty()) {
+        cleanedTopic.insert(LAST_MESSAGE, cleanupMap(topic.value(LAST_MESSAGE).toMap()));
+    }
+    if (!topic.value(DRAFT_MESSAGE).toMap().isEmpty()) {
+        cleanedTopic.insert(DRAFT_MESSAGE, cleanupMap(topic.value(DRAFT_MESSAGE).toMap()));
+    }
+    return cleanedTopic;
+}
+
+void TDLibReceiver::processForumTopics(const QVariantMap &receivedInformation)
+{
+    // The list doesn't say which chat it belongs to, so TDLibWrapper::getForumTopics()
+    // sets @extra to "getForumTopics:<chatId>".
+    const QString extra(receivedInformation.value(_EXTRA).toString());
+    const qlonglong chatId = extra.mid(extra.indexOf(':') + 1).toLongLong();
+    QVariantList topics;
+    for (const QVariant &topic : receivedInformation.value("topics").toList()) {
+        topics.append(cleanupForumTopic(topic.toMap()));
+    }
+    QVariantMap nextOffset;
+    nextOffset.insert("date", receivedInformation.value("next_offset_date"));
+    nextOffset.insert("message_id", receivedInformation.value("next_offset_message_id"));
+    nextOffset.insert("forum_topic_id", receivedInformation.value("next_offset_forum_topic_id"));
+    LOG("Received forum topics for chat" << chatId << ", amount:" << topics.size());
+    emit forumTopicsReceived(chatId, topics, receivedInformation.value(TOTAL_COUNT).toInt(), nextOffset);
+}
+
+void TDLibReceiver::processForumTopic(const QVariantMap &receivedInformation)
+{
+    const qlonglong chatId = receivedInformation.value("info").toMap().value(CHAT_ID).toLongLong();
+    LOG("Received forum topic for chat" << chatId);
+    emit forumTopicReceived(chatId, cleanupForumTopic(receivedInformation));
+}
+
+void TDLibReceiver::processUpdateForumTopic(const QVariantMap &receivedInformation)
+{
+    const qlonglong chatId = receivedInformation.value(CHAT_ID).toLongLong();
+    const int topicId = receivedInformation.value("forum_topic_id").toInt();
+    LOG("Forum topic updated" << chatId << topicId);
+    emit forumTopicUpdated(chatId, topicId, cleanupForumTopic(receivedInformation));
+}
+
+void TDLibReceiver::processUpdateForumTopicInfo(const QVariantMap &receivedInformation)
+{
+    const QVariantMap topicInfo(receivedInformation.value("info").toMap());
+    const qlonglong chatId = topicInfo.value(CHAT_ID).toLongLong();
+    LOG("Forum topic info updated" << chatId << topicInfo.value("forum_topic_id").toInt());
+    emit forumTopicInfoUpdated(chatId, topicInfo);
+}
+
+void TDLibReceiver::processUpdateChatViewAsTopics(const QVariantMap &receivedInformation)
+{
+    emit chatViewAsTopicsUpdated(receivedInformation.value(CHAT_ID).toLongLong(), receivedInformation.value("view_as_topics").toBool());
 }
 
 void TDLibReceiver::processInlineQueryResults(const QVariantMap &receivedInformation)

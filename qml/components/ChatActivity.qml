@@ -25,6 +25,8 @@ QtObject {
     id: chatActivity
 
     property var chatId
+    // Only what happens in this topic, if the page shows a single topic of a group
+    property int forumTopicId: 0
     // Name who is typing, for chats with more than one other person
     property bool showSender: false
     // Size of the emojis in names
@@ -35,18 +37,25 @@ QtObject {
     readonly property string text: chatActions.length > 0
         ? Emoji.emojify(Functions.enhanceHtmlEntities(Functions.getChatActionsText(chatActions, showSender)), pixelSize) : ""
 
+    function setChatActions(newChatActions) {
+        chatActions = forumTopicId > 0 ? newChatActions.filter(function(chatAction) {
+            return chatAction.forum_topic_id === forumTopicId;
+        }) : newChatActions;
+    }
+
     function reload() {
-        chatActions = chatId ? tdLibWrapper.getChatActions(String(chatId)) : [];
+        setChatActions(chatId ? tdLibWrapper.getChatActions(String(chatId)) : []);
     }
 
     onChatIdChanged: reload()
+    onForumTopicIdChanged: reload()
 
     property var _tdLibConnections: Connections {
         target: tdLibWrapper
         // chatId and chatActions are the signal's arguments here
         onChatActionsUpdated: {
             if (chatId === String(chatActivity.chatId)) {
-                chatActivity.chatActions = chatActions;
+                chatActivity.setChatActions(chatActions);
             }
         }
     }

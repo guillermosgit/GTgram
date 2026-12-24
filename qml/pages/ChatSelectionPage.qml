@@ -76,8 +76,9 @@ Dialog {
         }
         if (chatIds.length === 1) {
             // One target keeps the usual behaviour: open that chat.
-            chatSelectionPage.acceptDestinationProperties = { "chatInformation" : tdLibWrapper.getChat(chatIds[0]) };
-            chatSelectionPage.acceptDestination = Qt.resolvedUrl("../pages/ChatPage.qml");
+            var chosenChat = tdLibWrapper.getChat(chatIds[0]);
+            chatSelectionPage.acceptDestinationProperties = { "chatInformation" : chosenChat };
+            chatSelectionPage.acceptDestination = Qt.resolvedUrl("../pages/" + Functions.getChatPage(chosenChat));
             chatSelectionPage.canAccept = true;
             chatSelectionPage.accept();
             return;
@@ -174,14 +175,14 @@ Dialog {
                 switch(chatSelectionPage.state) {
                 case "fillTextArea":
                     chatSelectionPage.acceptDestinationProperties = { "chatInformation" :  chat};
-                    chatSelectionPage.acceptDestination = Qt.resolvedUrl("../pages/ChatPage.qml");
+                    chatSelectionPage.acceptDestination = Qt.resolvedUrl("../pages/" + Functions.getChatPage(chat));
                     break;
                 case "shareResources":
                     chatSelectionPage.acceptDestinationProperties = {
                         "chatInformation" : chat,
                         "pendingSharedResources" : payload.resources
                     };
-                    chatSelectionPage.acceptDestination = Qt.resolvedUrl("../pages/ChatPage.qml");
+                    chatSelectionPage.acceptDestination = Qt.resolvedUrl("../pages/" + Functions.getChatPage(chat));
                     break;
                 }
                 chatSelectionPage.canAccept = true;
