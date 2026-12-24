@@ -7,7 +7,13 @@
 # shouldn't (the Telegram for Android call RCE disclosed by NebuSec, fixed there
 # in 12.10.4). GTgram registers the v2 instances that use this parser.
 #
-# Fix: patch -d vendor/tgcalls -p1 < patches/tgcalls/0001-Fix-camera-rotation.patch
+# It also checks for the later v2 networking fixes, which GTgram's calls use:
+# tgcalls eee7f4c (crash when the transport state changes after a call stopped)
+# and 4f025c6 (with peer-to-peer off or a proxy set, a hostname sent by the
+# other side in a candidate was resolved, which can reveal the user's IP to
+# whoever runs that DNS server).
+#
+# Fix: for p in patches/tgcalls/*.patch; do patch -d vendor/tgcalls -p1 < "$p"; done
 #
 # Usage: check-tgcalls.sh <path to vendor/tgcalls>
 dir="$1"
@@ -22,6 +28,21 @@ status=0
 for f in $files; do
     if grep -q -F 'videoState->second.int_value() ==' "$f"; then
         echo "UNPATCHED: $f still has the MediaState videoRotation bug" >&2
+        status=1
+    fi
+done
+nets=$(find "$dir" -name NativeNetworkingImpl.cpp -path '*v2*' 2>/dev/null)
+if [ -z "$nets" ]; then
+    echo "check-tgcalls: no v2 NativeNetworkingImpl.cpp found under $dir" >&2
+    exit 1
+fi
+for f in $nets; do
+    if ! grep -q -F 'Gone after stop()' "$f"; then
+        echo "UNPATCHED: $f lacks tgcalls eee7f4c (patches/tgcalls/0002-*)" >&2
+        status=1
+    fi
+    if ! grep -q -F 'relayOnly && !isReflector' "$f"; then
+        echo "UNPATCHED: $f lacks tgcalls 4f025c6 (patches/tgcalls/0003-*)" >&2
         status=1
     fi
 done
