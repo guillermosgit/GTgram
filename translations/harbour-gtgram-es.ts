@@ -2217,6 +2217,18 @@
         <translation>Cuando los sonidos están habilitados, GTgram utilizará sonido de notificación actual de Sailfish OS para los grupos, que se puede ajustar a configuración del sistema.</translation>
     </message>
     <message>
+        <source>Keep running in the background</source>
+        <translation>Seguir funcionando en segundo plano</translation>
+    </message>
+    <message>
+        <source>GTgram keeps receiving notifications after you close it on the home screen. After restarting the phone, open GTgram once.</source>
+        <translation>GTgram sigue recibiendo notificaciones después de cerrarlo en la pantalla de inicio. Tras reiniciar el teléfono, abre GTgram una vez.</translation>
+    </message>
+    <message>
+        <source>Quit GTgram</source>
+        <translation>Salir de GTgram</translation>
+    </message>
+    <message>
         <source>Notifications via UnifiedPush (BETA)</source>
         <translation>Notificaciones mediante UnifiedPush (BETA)</translation>
     </message>

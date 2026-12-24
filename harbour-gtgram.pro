@@ -59,6 +59,7 @@ SOURCES += src/harbour-gtgram.cpp \
     src/tdlibreceiver.cpp \
     src/tdlibwrapper.cpp \
     src/unifiedpushmanager.cpp \
+    src/backgroundmanager.cpp \
     src/textfiltermodel.cpp \
     src/tgsplugin.cpp
 
@@ -400,6 +401,7 @@ HEADERS += \
     src/tdlibsecrets.h \
     src/tdlibwrapper.h \
     src/unifiedpushmanager.h \
+    src/backgroundmanager.h \
     src/textfiltermodel.h \
     src/tgsplugin.h
 

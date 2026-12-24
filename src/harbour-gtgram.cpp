@@ -62,6 +62,7 @@
 #include "knownusersmodel.h"
 #include "contactsmodel.h"
 #include "unifiedpushmanager.h"
+#include "backgroundmanager.h"
 #include "dbusinterface.h"
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -151,6 +152,12 @@ int main(int argc, char *argv[])
     if (pushWakeMode && QDBusConnection::sessionBus().interface()
             && QDBusConnection::sessionBus().interface()->isServiceRegistered(INTERFACE_NAME)) {
         WARN("Push wake-up received but GTgram is already running: exiting");
+        return 0;
+    }
+
+    // Running without a window and started once more by something that doesn't
+    // use D-Bus activation: show the window of the running instance.
+    if (!pushWakeMode && BackgroundManager::activateRunningInstance()) {
         return 0;
     }
 
@@ -247,8 +254,12 @@ int main(int argc, char *argv[])
     context->setContextProperty("unifiedPushManager", unifiedPushManager);
     unifiedPushManager->setTdLibWrapper(tdLibWrapper);
 
+    BackgroundManager *backgroundManager = new BackgroundManager(appSettings, tdLibWrapper, view.data());
+    context->setContextProperty("backgroundManager", backgroundManager);
+
     view->setSource(SailfishApp::pathTo("qml/harbour-gtgram.qml"));
     unifiedPushManager->setView(view.data());
+    backgroundManager->setView(view.data());
     if (!pushWakeMode) {
         view->show();
     }

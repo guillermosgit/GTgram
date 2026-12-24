@@ -4,6 +4,10 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-87
+- Keep running after the window is closed, so that notifications still arrive
+  (Settings > Behavior: switch, and a button to really quit)
+
 * Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-86
 - Fix "Next unread chat" often not showing at the bottom of a chat
 - Fix chats staying unread although their last message is on the screen

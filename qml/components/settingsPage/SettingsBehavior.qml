@@ -40,6 +40,26 @@ AccordionItem {
                 }
             }
 
+            Column {
+                width: parent.columnWidth
+                TextSwitch {
+                    width: parent.width
+                    checked: appSettings.keepRunningInBackground
+                    text: qsTr("Keep running in the background")
+                    description: qsTr("GTgram keeps receiving notifications after you close it on the home screen. After restarting the phone, open GTgram once.")
+                    automaticCheck: false
+                    onClicked: {
+                        appSettings.keepRunningInBackground = !checked
+                    }
+                }
+                Button {
+                    x: Theme.itemSizeExtraSmall + Theme.paddingLarge
+                    visible: appSettings.keepRunningInBackground
+                    text: qsTr("Quit GTgram")
+                    onClicked: backgroundManager.quit()
+                }
+            }
+
             // Notifications through UnifiedPush/Foghorn while the app is closed (BETA):
             // see src/unifiedpushmanager.h and the instructions page.
             Column {

@@ -53,6 +53,7 @@ namespace {
     const QString KEY_AD_FILTER_KEYWORDS("adFilterKeywords");
     const QString KEY_ANDROID_LOOK("androidLook");
     const QString KEY_SMALLER_TEXT("smallerText");
+    const QString KEY_KEEP_RUNNING("keepRunningInBackground");
 }
 
 AppSettings::AppSettings(QObject *parent) : QObject(parent), settings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/de.ygriega/gtgram/settings.conf", QSettings::NativeFormat)
@@ -423,6 +424,20 @@ void AppSettings::setSmallerText(bool enable)
         LOG(KEY_SMALLER_TEXT << enable);
         settings.setValue(KEY_SMALLER_TEXT, enable);
         emit smallerTextChanged();
+    }
+}
+
+bool AppSettings::keepRunningInBackground() const
+{
+    return settings.value(KEY_KEEP_RUNNING, true).toBool();
+}
+
+void AppSettings::setKeepRunningInBackground(bool enable)
+{
+    if (keepRunningInBackground() != enable) {
+        LOG(KEY_KEEP_RUNNING << enable);
+        settings.setValue(KEY_KEEP_RUNNING, enable);
+        emit keepRunningInBackgroundChanged();
     }
 }
 

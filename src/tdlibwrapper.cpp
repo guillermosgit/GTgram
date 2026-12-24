@@ -217,6 +217,7 @@ TDLibWrapper::TDLibWrapper(AppSettings *settings, MceInterface *mce, QObject *pa
     , appSettings(settings)
     , mceInterface(mce)
     , exitAfterClose(false)
+    , windowClosed(false)
     , authorizationState(AuthorizationState::Closed)
     , mainChatListPosition(0)
     , versionNumber(0)
@@ -2619,6 +2620,9 @@ void TDLibWrapper::closeAndExit()
         return;
     }
     this->exitAfterClose = true;
+    // From here on this process can't show a window anymore: a tap on the icon
+    // or on a notification has to start a new one instead of being lost here.
+    QDBusConnection::sessionBus().unregisterService(INTERFACE_NAME);
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "close");
     this->sendRequest(requestObject);
@@ -3189,7 +3193,13 @@ void TDLibWrapper::handleGetPageSourceFinished()
 }
 
 void TDLibWrapper::handleApplicationStateChanged(Qt::ApplicationState state) {
-    this->tdLibReceiver->setPowerSavingMode(state != Qt::ApplicationState::ApplicationActive);
+    this->tdLibReceiver->setPowerSavingMode(this->windowClosed || state != Qt::ApplicationState::ApplicationActive);
+}
+
+void TDLibWrapper::setWindowClosed(bool closed)
+{
+    this->windowClosed = closed;
+    this->handleApplicationStateChanged(qGuiApp->applicationState());
 }
 
 QVariantMap& TDLibWrapper::fillTdlibParameters(QVariantMap& parameters)

@@ -184,8 +184,11 @@ public:
 
     // Direct TDLib functions
     Q_INVOKABLE void sendRequest(const QVariantMap &requestObject);
-    // Closes TDLib cleanly and then ends the process (used by headless push wake-ups).
+    // Closes TDLib cleanly and then ends the process (used by headless push
+    // wake-ups and to quit while running in the background).
     void closeAndExit();
+    // Without a window GTgram is in the background, whatever the application state says
+    void setWindowClosed(bool closed);
     Q_INVOKABLE void setAuthenticationPhoneNumber(const QString &phoneNumber);
     Q_INVOKABLE void setAuthenticationCode(const QString &authenticationCode);
     Q_INVOKABLE void setAuthenticationPassword(const QString &authenticationPassword);
@@ -500,6 +503,7 @@ private:
     DBusInterface *dbusInterface;
     QString versionString;
     bool exitAfterClose;
+    bool windowClosed;
     TDLibWrapper::AuthorizationState authorizationState;
     QVariantMap authorizationStateData;
     TDLibWrapper::ConnectionState connectionState;
