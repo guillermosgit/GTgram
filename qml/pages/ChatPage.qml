@@ -62,6 +62,14 @@ Page {
     property string loadedDraftText;
     property string loadedDraftReplyToMessageId: "0";
     property string messageIdToScrollTo;
+    // Search in chat: the matching message ids, newest first, and which one is shown
+    property var inChatSearchMatches: []
+    property int inChatSearchIndex: -1
+    property int inChatSearchTotal: 0
+    property int inChatSearchRequestId: 0
+    property bool inChatSearchLoading: false
+    property bool inChatSearchWantsOlder: false
+    property string inChatSearchQuery: ""
     // Set by ChatSelectionPage when this page was pushed for the
     // "shareResources" flow (see harbour-gtgram.qml's Sailfish.Share
     // integration) - consumed once on the first PageStatus.Active below.
@@ -596,6 +604,45 @@ Page {
         tdLibWrapper.readAllChatReactions(chatInformation.id);
     }
 
+    function startInChatSearch(query) {
+        chatPage.inChatSearchRequestId++;
+        chatPage.inChatSearchMatches = [];
+        chatPage.inChatSearchIndex = -1;
+        chatPage.inChatSearchTotal = 0;
+        chatPage.inChatSearchWantsOlder = false;
+        chatPage.inChatSearchQuery = query;
+        if (query === "") {
+            chatPage.inChatSearchLoading = false;
+            return;
+        }
+        chatPage.inChatSearchLoading = true;
+        tdLibWrapper.searchChatMessageIds(chatInformation.id, query, chatPage.inChatSearchRequestId, 0);
+    }
+
+    function goToInChatSearchMatch(matchIndex) {
+        chatPage.inChatSearchIndex = matchIndex;
+        showMessage(chatPage.inChatSearchMatches[matchIndex], true);
+    }
+
+    // "Previous" is the older match (further up in the chat)
+    function goToOlderInChatSearchMatch() {
+        if (chatPage.inChatSearchIndex + 1 < chatPage.inChatSearchMatches.length) {
+            goToInChatSearchMatch(chatPage.inChatSearchIndex + 1);
+        } else if (chatPage.inChatSearchMatches.length < chatPage.inChatSearchTotal && !chatPage.inChatSearchLoading) {
+            // Matches come in pages; fetch the next older page and jump once it is here
+            chatPage.inChatSearchLoading = true;
+            chatPage.inChatSearchWantsOlder = true;
+            tdLibWrapper.searchChatMessageIds(chatInformation.id, chatPage.inChatSearchQuery, chatPage.inChatSearchRequestId,
+                                              chatPage.inChatSearchMatches[chatPage.inChatSearchMatches.length - 1]);
+        }
+    }
+
+    function goToNewerInChatSearchMatch() {
+        if (chatPage.inChatSearchIndex > 0) {
+            goToInChatSearchMatch(chatPage.inChatSearchIndex - 1);
+        }
+    }
+
     function showMessage(messageId, initialRun) {
         // Means we tapped a quoted message and had to load it.
         if(initialRun) {
@@ -714,7 +761,7 @@ Page {
         repeat: false
         onTriggered: {
             Debug.log("Searching for '" + searchInChatField.text + "'");
-            chatModel.setSearchQuery(searchInChatField.text);
+            startInChatSearch(searchInChatField.text);
         }
     }
 
@@ -788,6 +835,30 @@ Page {
         onScheduledMessagesReceived: {
             if (String(chatId) === String(chatPage.chatInformation.id)) {
                 chatPage.scheduledMessagesCount = messages.length;
+            }
+        }
+        onChatSearchResultsReceived: {
+            if (String(chatId) !== String(chatPage.chatInformation.id) || requestId !== chatPage.inChatSearchRequestId) {
+                // An answer for an older query, or another chat
+                return;
+            }
+            chatPage.inChatSearchLoading = false;
+            var wantsOlder = chatPage.inChatSearchWantsOlder;
+            chatPage.inChatSearchWantsOlder = false;
+            var newMatches = [];
+            for (var i = 0; i < messageIds.length; i++) {
+                if (chatPage.inChatSearchMatches.indexOf(messageIds[i]) === -1) {
+                    newMatches.push(messageIds[i]);
+                }
+            }
+            chatPage.inChatSearchMatches = chatPage.inChatSearchMatches.concat(newMatches);
+            // TDLib's total can be an estimate: stop asking for more once a page comes back empty
+            chatPage.inChatSearchTotal = newMatches.length === 0 ? chatPage.inChatSearchMatches.length
+                                                                 : Math.max(totalCount, chatPage.inChatSearchMatches.length);
+            if (chatPage.inChatSearchIndex === -1 && chatPage.inChatSearchMatches.length > 0) {
+                goToInChatSearchMatch(0);
+            } else if (wantsOlder && newMatches.length > 0) {
+                goToInChatSearchMatch(chatPage.inChatSearchIndex + 1);
             }
         }
         onPinnedMessagesReceived: {
@@ -936,7 +1007,7 @@ Page {
             chatView.lastReadSentIndex = lastReadSentIndex;
             chatView.scrollToIndex(proxyIndex);
             chatPage.loading = false;
-            if (chatOverviewItem.visible && proxyIndex >= (chatView.count - 10)) {
+            if (proxyIndex >= (chatView.count - 10)) {
                 chatView.inCooldown = true;
                 chatModel.triggerLoadMoreFuture();
             }
@@ -1480,7 +1551,7 @@ Page {
                         SearchField {
                             id: searchInChatField
                             visible: false
-                            width: visible ? parent.width : 0
+                            width: visible ? parent.width - inChatSearchNavigation.width : 0
                             placeholderText: qsTr("Search in chat...")
                             active: searchInChatItem.visible
                             canHide: text === ""
@@ -1496,6 +1567,40 @@ Page {
                             EnterKey.iconSource: "image://theme/icon-m-enter-close"
                             EnterKey.onClicked: {
                                 resetFocus();
+                            }
+                        }
+
+                        Row {
+                            id: inChatSearchNavigation
+                            visible: chatPage.inChatSearchQuery !== ""
+                            width: visible ? implicitWidth : 0
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                color: Theme.secondaryColor
+                                text: chatPage.inChatSearchMatches.length > 0
+                                      ? qsTr("%1 of %2").arg(chatPage.inChatSearchIndex + 1).arg(chatPage.inChatSearchTotal)
+                                      : (chatPage.inChatSearchLoading ? "…" : qsTr("No matches"))
+                            }
+
+                            IconButton {
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon.source: "image://theme/icon-m-up"
+                                icon.sourceSize: Qt.size(Theme.iconSizeMedium, Theme.iconSizeMedium)
+                                enabled: chatPage.inChatSearchIndex + 1 < chatPage.inChatSearchMatches.length
+                                         || (chatPage.inChatSearchMatches.length < chatPage.inChatSearchTotal && !chatPage.inChatSearchLoading)
+                                onClicked: goToOlderInChatSearchMatch()
+                            }
+
+                            IconButton {
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon.source: "image://theme/icon-m-down"
+                                icon.sourceSize: Qt.size(Theme.iconSizeMedium, Theme.iconSizeMedium)
+                                enabled: chatPage.inChatSearchIndex > 0
+                                onClicked: goToNewerInChatSearchMatch()
                             }
                         }
                     }
@@ -1651,7 +1756,7 @@ Page {
                                     Debug.log("[ChatPage] Trying to get older history items...");
                                     chatView.inCooldown = true;
                                     chatModel.triggerLoadMoreHistory();
-                                } else if (chatOverviewItem.visible && chatView.indexAt(chatView.contentX, chatView.contentY) > ( count - 10)) {
+                                } else if (chatView.indexAt(chatView.contentX, chatView.contentY) > ( count - 10)) {
                                     Debug.log("[ChatPage] Trying to get newer history items...");
                                     chatView.inCooldown = true;
                                     chatModel.triggerLoadMoreFuture();

@@ -468,6 +468,24 @@ void TDLibReceiver::processFoundChatMessages(const QVariantMap &receivedInformat
         emit pinnedMessagesReceived(chatId, cleanupList(receivedInformation.value(MESSAGES).toList()));
         return;
     }
+    if (extra.startsWith(QStringLiteral("searchInChat:"))) {
+        // Matches for the chat page's "jump to next/previous match" search. Only the
+        // message ids are needed, and the chat model must not be filtered by them.
+        const QStringList parts(extra.split(':'));
+        const qlonglong chatId = parts.value(1).toLongLong();
+        const int requestId = parts.value(2).toInt();
+        QVariantList messageIds;
+        const QVariantList foundMessages(receivedInformation.value(MESSAGES).toList());
+        for (const QVariant &foundMessage : foundMessages) {
+            const QVariantMap messageData(foundMessage.toMap());
+            if (messageData.value(CHAT_ID).toLongLong() == chatId) {
+                messageIds.append(messageData.value(ID).toString());
+            }
+        }
+        LOG("Received in-chat search matches for chat" << chatId << ", amount: " << total_count);
+        emit chatSearchResultsReceived(chatId, requestId, messageIds, total_count);
+        return;
+    }
     LOG("Received found chat messages, amount: " << total_count);
     emit messagesReceived(cleanupList(receivedInformation.value(MESSAGES).toList()), total_count);
 }

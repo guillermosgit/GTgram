@@ -273,6 +273,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(scheduledMessagesReceived(qlonglong, QVariantList)), this, SIGNAL(scheduledMessagesReceived(qlonglong, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(pinnedMessagesReceived(qlonglong, QVariantList)), this, SIGNAL(pinnedMessagesReceived(qlonglong, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(sharedMessagesReceived(qlonglong, QString, QVariantList, int, qlonglong)), this, SIGNAL(sharedMessagesReceived(qlonglong, QString, QVariantList, int, qlonglong)));
+    connect(this->tdLibReceiver, SIGNAL(chatSearchResultsReceived(qlonglong, int, QVariantList, int)), this, SIGNAL(chatSearchResultsReceived(qlonglong, int, QVariantList, int)));
     connect(this->tdLibReceiver, SIGNAL(messageSendSucceeded(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageSendSucceeded(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(activeNotificationsUpdated(QVariantList)), this, SIGNAL(activeNotificationsUpdated(QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(notificationGroupUpdated(QVariantMap)), this, SIGNAL(notificationGroupUpdated(QVariantMap)));
@@ -1456,6 +1457,20 @@ void TDLibWrapper::searchChatMessages(qlonglong chatId, const QString &query, ql
     this->sendRequest(requestObject);
 }
 
+void TDLibWrapper::searchChatMessageIds(qlonglong chatId, const QString &query, int requestId, qlonglong fromMessageId)
+{
+    LOG("Searching for message ids" << chatId << query << requestId << fromMessageId);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "searchChatMessages");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert("query", query);
+    requestObject.insert("from_message_id", fromMessageId);
+    requestObject.insert("offset", 0);
+    requestObject.insert("limit", 100);
+    requestObject.insert(_EXTRA, QString("searchInChat:%1:%2").arg(chatId).arg(requestId));
+    this->sendRequest(requestObject);
+}
+
 void TDLibWrapper::searchPublicChats(const QString &query)
 {
     LOG("Searching public chats" << query);
@@ -2520,6 +2535,11 @@ void TDLibWrapper::handleErrorReceived(int code, const QString &message, const Q
             // Treat a failure as "nothing (more) shared", so the tab stops loading
             LOG("Could not get shared messages" << parts.at(1) << parts.at(2) << code << message);
             emit sharedMessagesReceived(parts.at(1).toLongLong(), parts.at(2), QVariantList(), 0, 0);
+            return;
+        } else if (parts.size() == 3 && parts.at(0) == QStringLiteral("searchInChat")) {
+            // Show "no matches" rather than TDLib's error text
+            LOG("In-chat search failed" << parts.at(1) << code << message);
+            emit chatSearchResultsReceived(parts.at(1).toLongLong(), parts.at(2).toInt(), QVariantList(), 0);
             return;
         }
     }
