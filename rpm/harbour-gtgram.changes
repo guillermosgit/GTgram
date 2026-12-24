@@ -4,6 +4,10 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-64
+- Fix photo albums you send showing up as several empty messages until
+  the chat is reopened
+
 * Sun Nov 15 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-62
 - Pick several photos at once when attaching from the gallery; they are
   sent together as an album (split into albums of 10 when more)
