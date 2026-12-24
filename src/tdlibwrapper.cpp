@@ -288,6 +288,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(superGroupUpdated(qlonglong, QVariantMap)), this, SLOT(handleSuperGroupUpdated(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(chatOnlineMemberCountUpdated(QString, int)), this, SIGNAL(chatOnlineMemberCountUpdated(QString, int)));
     connect(this->tdLibReceiver, SIGNAL(messagesReceived(QVariantList, int)), this, SIGNAL(messagesReceived(QVariantList, int)));
+    connect(this->tdLibReceiver, &TDLibReceiver::lastIncomingMessageSearched, this, &TDLibWrapper::lastIncomingMessageSearched);
     connect(this->tdLibReceiver, SIGNAL(sponsoredMessageReceived(qlonglong, QVariantMap)), this, SLOT(handleSponsoredMessage(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(messageLinkInfoReceived(QString, QVariantMap, QString)), this, SIGNAL(messageLinkInfoReceived(QString, QVariantMap, QString)));
     connect(this->tdLibReceiver, SIGNAL(newMessageReceived(qlonglong, QVariantMap)), this, SIGNAL(newMessageReceived(qlonglong, QVariantMap)));
@@ -580,6 +581,20 @@ void TDLibWrapper::getChatHistory(qlonglong chatId, qlonglong fromMessageId, int
     requestObject.insert("offset", offset);
     requestObject.insert("limit", limit);
     requestObject.insert("only_local", onlyLocal);
+    this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::searchLastIncomingMessage(qlonglong chatId, qlonglong fromMessageId, bool onlyLocal)
+{
+    LOG("Looking for the last incoming message" << chatId << fromMessageId << onlyLocal);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "getChatHistory");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert("from_message_id", fromMessageId);
+    requestObject.insert("offset", 0);
+    requestObject.insert("limit", 100);
+    requestObject.insert("only_local", onlyLocal);
+    requestObject.insert(_EXTRA, QStringLiteral("lastIncomingMessage:%1:%2").arg(chatId).arg(onlyLocal ? 1 : 0));
     this->sendRequest(requestObject);
 }
 

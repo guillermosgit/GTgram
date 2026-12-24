@@ -501,6 +501,13 @@ void TDLibReceiver::processMessages(const QVariantMap &receivedInformation)
         emitChatMedia(extra, receivedInformation);
         return;
     }
+    if (extra.startsWith(QStringLiteral("lastIncomingMessage:"))) {
+        // Part of a chat's history for sorting the chat list, not for the chat model
+        const QStringList parts(extra.split(':'));
+        emit lastIncomingMessageSearched(parts.value(1).toLongLong(), parts.value(2).toInt() != 0, true,
+                                         receivedInformation.value(MESSAGES).toList());
+        return;
+    }
     if (extra.startsWith(QStringLiteral("getChatScheduledMessages:"))) {
         // Same "messages" type as chat history, but these must never reach the chat model
         const qlonglong chatId = extra.mid(extra.indexOf(':') + 1).toLongLong();
@@ -916,6 +923,14 @@ void TDLibReceiver::processError(const QVariantMap &receivedInformation)
     if (receivedInformation.value(_EXTRA).toString() == EXTRA_CUSTOM_EMOJI_STICKERS) {
         // Not worth a message to the user, the standard emoji are shown instead
         emit customEmojiStickers(QVariantList(), false);
+        return;
+    }
+    const QString extra(receivedInformation.value(_EXTRA).toString());
+    if (extra.startsWith(QStringLiteral("lastIncomingMessage:"))) {
+        // Only affects the order of the chat list, the user didn't ask for anything
+        LOG("Couldn't look for the last incoming message" << extra << receivedInformation.value(MESSAGE).toString());
+        const QStringList parts(extra.split(':'));
+        emit lastIncomingMessageSearched(parts.value(1).toLongLong(), parts.value(2).toInt() != 0, false, QVariantList());
         return;
     }
     emit errorReceived(receivedInformation.value("code").toInt(), receivedInformation.value(MESSAGE).toString(), receivedInformation.value(_EXTRA).toString());

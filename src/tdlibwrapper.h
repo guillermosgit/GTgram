@@ -215,6 +215,8 @@ public:
     Q_INVOKABLE void setOpenedForumTopic(qlonglong chatId, int topicId);
     Q_INVOKABLE void unsetOpenedForumTopic(qlonglong chatId, int topicId);
     Q_INVOKABLE void getChatHistory(qlonglong chatId, qlonglong fromMessageId = 0, int offset = -1, int limit = 50, bool onlyLocal = false);
+    // Gets a part of the chat history, answered by lastIncomingMessageSearched()
+    void searchLastIncomingMessage(qlonglong chatId, qlonglong fromMessageId, bool onlyLocal);
     Q_INVOKABLE void viewMessage(qlonglong chatId, qlonglong messageId, bool force);
     Q_INVOKABLE void pinMessage(const QString &chatId, const QString &messageId, bool disableNotification = false);
     Q_INVOKABLE void unpinMessage(const QString &chatId, const QString &messageId);
@@ -362,6 +364,7 @@ signals:
     void chatOnlineMemberCountUpdated(const QString &chatId, int onlineMemberCount);
     void chatActionsUpdated(const QString &chatId, const QVariantList &chatActions);
     void messagesReceived(const QVariantList &messages, int totalCount);
+    void lastIncomingMessageSearched(qlonglong chatId, bool onlyLocal, bool succeeded, const QVariantList &messages);
     void sponsoredMessageReceived(qlonglong chatId, const QVariantMap &message);
     void messageLinkInfoReceived(const QString &url, const QVariantMap &messageLinkInfo, const QString &extra);
     void newMessageReceived(qlonglong chatId, const QVariantMap &message);

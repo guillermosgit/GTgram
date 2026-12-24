@@ -111,6 +111,8 @@ private slots:
     void handleChatUnreadReactionCountUpdated(qlonglong chatId, int unreadReactionCount);
     void handleChatAvailableReactionsUpdated(qlonglong chatId, const QVariantMap availableReactions);
     void handleRelativeTimeRefreshTimer();
+    void handleLastIncomingMessageSearched(qlonglong chatId, bool onlyLocal, bool succeeded, const QVariantList &messages);
+    void handleMessagesDeleted(qlonglong chatId, const QList<qlonglong> &messageIds);
 
 signals:
     void countChanged();
@@ -130,6 +132,11 @@ private:
     ChatData *findChat(qlonglong chatId) const;
     void handleChatListsChanged(qlonglong chatId);
     void updateHasArchivedChats();
+    void updateLastIncoming(ChatData *chat);
+    void updateSortedPosition(ChatData *chat);
+    void searchLastIncoming(ChatData *chat);
+    void stopSearchingLastIncoming(ChatData *chat);
+    void searchNextLastIncoming();
 
 private:
     TDLibWrapper *tdLibWrapper;
@@ -138,6 +145,12 @@ private:
     QList<ChatData*> chatList;
     QHash<qlonglong,int> chatIndexMap;
     QHash<qlonglong,ChatData*> hiddenChats;
+    // Chats whose last incoming message has to be looked up in their history. What
+    // is on the phone comes first, so that being offline only holds up the others.
+    QList<qlonglong> localSearches;
+    QList<qlonglong> remoteSearches;
+    qlonglong activeLocalSearch;
+    qlonglong activeRemoteSearch;
     bool showHiddenChats;
     bool archivedChatsFound;
 };

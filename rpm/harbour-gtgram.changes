@@ -4,6 +4,10 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-88
+- Sort chats by the last message somebody else wrote, also in folders and the
+  archive. Pinned chats stay on top, own messages don't move a chat any more
+
 * Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-87
 - Keep running after the window is closed, so that notifications still arrive
   (Settings > Behavior: switch, and a button to really quit)

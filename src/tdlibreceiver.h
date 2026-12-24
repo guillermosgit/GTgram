@@ -64,6 +64,8 @@ signals:
     void chatOnlineMemberCountUpdated(const QString &chatId, int onlineMemberCount);
     void chatActionUpdated(qlonglong chatId, int topicId, const QVariantMap &senderId, const QString &actionType);
     void messagesReceived(const QVariantList &messages, int totalCount);
+    // Answer to TDLibWrapper::searchLastIncomingMessage()
+    void lastIncomingMessageSearched(qlonglong chatId, bool onlyLocal, bool succeeded, const QVariantList &messages);
     void scheduledMessagesReceived(qlonglong chatId, const QVariantList &messages);
     void pinnedMessagesReceived(qlonglong chatId, const QVariantList &messages);
     void sharedMessagesReceived(qlonglong chatId, const QString &filter, const QVariantList &messages, int totalCount, qlonglong nextFromMessageId);
