@@ -49,6 +49,8 @@ Page {
     property bool replacingMessages
     // Merged list waiting for the view to stop moving before it replaces the model
     property var pendingMessages: null
+    // Bindings that depend on this get evaluated again when spoilers are revealed
+    property int textRevision: 0
     // message.content.caption.text
     palette.colorScheme: Theme.LightOnDark
     clip: status !== PageStatus.Active || pageStack.dragInProgress
@@ -69,6 +71,11 @@ Page {
     function isViewable(message) {
         var type = message && message.content ? message.content['@type'] : '';
         return type === 'messagePhoto' || type === 'messageVideo';
+    }
+
+    // Called by SpoilerCover, the caption can have spoilers too
+    function refreshMessageText() {
+        textRevision++;
     }
 
     function requestMedia(fromMessageId, offset, limit, direction) {
@@ -228,6 +235,19 @@ Page {
                         }
                     }
                 ]
+
+                SpoilerCover {
+                    id: spoilerCover
+                    z: 1 // The picture or video is loaded later and would be on top otherwise
+                    message: model.modelData
+                    messageItem: page
+
+                    MouseArea {
+                        // Also keeps taps away from the video's controls
+                        anchors.fill: parent
+                        onClicked: spoilerCover.reveal()
+                    }
+                }
             }
         }
     }
@@ -238,5 +258,6 @@ Page {
         pageCount: messages.length
         currentIndex: page.index
         message: messages[currentIndex]
+        messageItem: page
     }
 }

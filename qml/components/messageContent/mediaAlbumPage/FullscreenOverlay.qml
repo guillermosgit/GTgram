@@ -34,6 +34,10 @@ Item {
     property alias text: captionLabel.text
     property bool active: true
     property var message
+    property var messageItem // Has textRevision and refreshMessageText(), see SpoilerCover
+    readonly property var caption: (messageItem.textRevision, Functions.adFreeText(message, message.content.caption, true))
+    readonly property var shownCaption: (messageItem.textRevision, Functions.isSpoilerRevealed(message) ? caption : Functions.maskSpoilers(caption))
+    readonly property bool captionHasHiddenSpoilers: !!caption && shownCaption.text !== caption.text
     readonly property color gradientColor: '#bb000000'
     readonly property int gradientPadding: Theme.itemSizeMedium
     // signal declarations
@@ -136,7 +140,7 @@ Item {
     //        maximumLineCount: expanded ? 0 : 3
             color: Theme.primaryColor
 //            text: model.modelData.content.caption.text
-            text: Emoji.emojify(Functions.enhanceMessageText(Functions.adFreeText(message, message.content.caption, true), false), Theme.fontSizeExtraSmall)
+            text: Emoji.emojify(Functions.enhanceMessageText(shownCaption, false), Theme.fontSizeExtraSmall)
             onTextChanged: expanded = false
             font.pixelSize: Theme.fontSizeExtraSmall
             wrapMode: Text.WrapAnywhere
@@ -176,8 +180,13 @@ Item {
                     }
         MouseArea {
             anchors.fill: captionLabel
-            enabled: captionLabel.expandable
+            enabled: captionLabel.expandable || overlay.captionHasHiddenSpoilers
             onClicked: {
+                if (overlay.captionHasHiddenSpoilers) {
+                    Functions.revealSpoilers(overlay.message);
+                    overlay.messageItem.refreshMessageText();
+                    return;
+                }
                 captionLabel.expanded = !captionLabel.expanded
             }
         }

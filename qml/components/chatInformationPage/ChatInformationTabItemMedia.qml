@@ -82,6 +82,11 @@ ChatInformationTabItemBase {
                 asynchronous: true
                 sourceComponent: tile.isVideo ? videoComponent : photoComponent
             }
+            SpoilerCover {
+                id: spoilerCover
+                anchors.margins: Theme.paddingSmall / 2
+                message: tile.message
+            }
             Component {
                 id: photoComponent
                 TDLibPhoto {
@@ -120,6 +125,10 @@ ChatInformationTabItemBase {
             }
 
             onClicked: {
+                if (spoilerCover.covering) {
+                    spoilerCover.reveal();
+                    return;
+                }
                 pageStack.push(Qt.resolvedUrl("../../pages/MediaAlbumPage.qml"), {
                                    "messages": shared.messages.slice(),
                                    "index": model.idx
