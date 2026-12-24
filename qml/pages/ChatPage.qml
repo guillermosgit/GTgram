@@ -768,18 +768,48 @@ Page {
     // end of a fully read chat: scanning the chat list is not cheap.
     property var nextUnreadChatForBanner: null
     // The banner goes away on its own after a few seconds; it is offered again
-    // once the user has scrolled away from the end and back.
+    // the next time the user scrolls to (or pulls at) the end.
     property bool nextUnreadBannerDismissed: false
     function refreshNextUnreadBanner() {
-        if (!chatView.atYEnd) {
+        var nextChat = null;
+        if (chatPage.status === PageStatus.Active && !chatPage.loading && chatView.nearEnd) {
+            if (chatInformation.unread_count > 0) {
+                chatPage.readUpToEnd();
+            } else {
+                nextChat = chatPage.findNextUnreadChat();
+            }
+        }
+        if (!nextChat) {
             chatPage.nextUnreadBannerDismissed = false;
         }
-        if (chatPage.status === PageStatus.Active && !chatPage.loading && chatInformation.unread_count === 0
-                && chatView.atYEnd) {
-            chatPage.nextUnreadChatForBanner = chatPage.findNextUnreadChat();
-        } else {
-            chatPage.nextUnreadChatForBanner = null;
+        chatPage.nextUnreadChatForBanner = nextChat;
+    }
+
+    // Number of messages in the view when newer ones were last requested from here,
+    // so that a chat which has no newer ones isn't asked again and again
+    property int newerRequestedAtCount: -1
+    // The user sits at the end, yet the chat still counts as unread: the last message
+    // wasn't reported as read, or newer messages aren't loaded yet. Catch up on both
+    // instead of waiting for the user to scroll away and back.
+    function readUpToEnd() {
+        if (!chatPage.isInitialized || Qt.application.state !== Qt.ApplicationActive) {
+            return;
         }
+        chatView.handleScrollPositionChanged();
+        if (!chatView.inCooldown && chatPage.newerRequestedAtCount !== chatView.count) {
+            chatPage.newerRequestedAtCount = chatView.count;
+            chatView.inCooldown = true;
+            chatModel.triggerLoadMoreFuture();
+        }
+    }
+
+    onLoadingChanged: nextUnreadRefreshTimer.start()
+
+    Timer {
+        // Collects the changes while the view is still moving or being laid out
+        id: nextUnreadRefreshTimer
+        interval: 200
+        onTriggered: chatPage.refreshNextUnreadBanner()
     }
 
     Timer {
@@ -1140,12 +1170,15 @@ Page {
             chatInformation.unread_count = unreadCount;
             chatUnreadMessagesItem.visible = ( !chatPage.loading && unreadCount > 0 && chatOverviewItem.visible );
             chatUnreadMessagesCount.text = Functions.formatUnreadCount(unreadCount)
-            chatPage.refreshNextUnreadBanner();
+            chatPage.newerRequestedAtCount = -1;
             if (unreadCount === 0) {
+                chatPage.refreshNextUnreadBanner();
                 // Mentions and reactions are only read once the chat has no unread messages left.
                 // While we were viewing the messages, the unread count was still greater than zero,
                 // so the attempts above were skipped - now is the time to catch up on them.
                 readAllChatMentionsAndReactions();
+            } else {
+                nextUnreadRefreshTimer.start();
             }
         }
         onLastReadSentMessageUpdated: {
@@ -1244,27 +1277,28 @@ Page {
             Debug.log("scroll position changed, message index: ", lastQueuedIndex);
             Debug.log("unread count: ", chatInformation.unread_count);
             var modelIndex = chatProxyModel.mapRowToSource(lastQueuedIndex);
+            // Always start over: an index left behind here would block all later requests
+            // for the same or an earlier message, and the chat would stay unread
+            lastQueuedIndex = -1;
             var messageToRead = chatModel.getMessage(modelIndex);
-            if (messageToRead['@type'] === "sponsoredMessage") {
+            while (messageToRead['@type'] === "sponsoredMessage") {
                 Debug.log("sponsored message to read: ", messageToRead.id);
                 tdLibWrapper.viewMessage(chatInformation.id, messageToRead.message_id, false);
-            } else if (chatInformation.unread_count > 0 && lastQueuedIndex > -1) {
-                if (messageToRead) {
-                    Debug.log("message to read: ", messageToRead.id);
-                    var messageId = messageToRead.id;
-                    var type = messageToRead.content["@type"];
-                    if (messageToRead.media_album_id !== '0') {
-                        var albumIds = chatModel.getMessageIdsForAlbum(messageToRead.media_album_id);
-                        if (albumIds.length > 0) {
-                            messageId = albumIds[albumIds.length - 1];
-                            Debug.log("message to read last album message id: ", messageId);
-                        }
-                    }
-                    if (messageId) {
-                        tdLibWrapper.viewMessage(chatInformation.id, messageId, false);
+                // The chat's own last message is the one before
+                modelIndex--;
+                messageToRead = chatModel.getMessage(modelIndex);
+            }
+            if (chatInformation.unread_count > 0 && messageToRead.id) {
+                Debug.log("message to read: ", messageToRead.id);
+                var messageId = messageToRead.id;
+                if (messageToRead.media_album_id !== '0') {
+                    var albumIds = chatModel.getMessageIdsForAlbum(messageToRead.media_album_id);
+                    if (albumIds.length > 0) {
+                        messageId = albumIds[albumIds.length - 1];
+                        Debug.log("message to read last album message id: ", messageId);
                     }
                 }
-                lastQueuedIndex = -1
+                tdLibWrapper.viewMessage(chatInformation.id, messageId, false);
             }
             if (chatInformation.unread_count === 0) {
                 readAllChatMentionsAndReactions();
@@ -1848,6 +1882,7 @@ Page {
                                 chatPage.isInitialized = true;
                                 chatView.handleScrollPositionChanged();
                             }
+                            nextUnreadRefreshTimer.start();
                         }
                     }
 
@@ -1902,6 +1937,9 @@ Page {
                         property int lastReadSentIndex: -1
                         property bool inCooldown: false
                         property bool manuallyScrolledToBottom
+                        // atYEnd needs the very last pixel, which a message that is still being
+                        // laid out (picture, link preview) or a short flick easily misses
+                        readonly property bool nearEnd: contentY + height >= originY + contentHeight - Theme.itemSizeSmall / 2
                         property QtObject precalculatedValues: QtObject {
                             readonly property alias page: chatPage
                             readonly property bool showUserInfo: page.isBasicGroup || ( page.isSuperGroup && !page.isChannel)
@@ -1922,7 +1960,8 @@ Page {
                             Debug.log("Current position: ", chatView.contentY);
                             Debug.log("Contains sponsored messages?", chatPage.containsSponsoredMessages);
                             if (chatOverviewItem.visible && ( chatInformation.unread_count > 0 || chatPage.containsSponsoredMessages ) ) {
-                                var bottomIndex = chatView.indexAt(chatView.contentX, ( chatView.contentY + chatView.height - Theme.horizontalPageMargin ));
+                                var bottomIndex = chatView.nearEnd ? chatView.count - 1
+                                                                   : chatView.indexAt(chatView.contentX, ( chatView.contentY + chatView.height - Theme.horizontalPageMargin ));
                                 if (bottomIndex > -1) {
                                     viewMessageTimer.queueViewMessage(bottomIndex)
                                 }
@@ -1950,7 +1989,7 @@ Page {
                                     Debug.log("[ChatPage] Trying to get older history items...");
                                     chatView.inCooldown = true;
                                     chatModel.triggerLoadMoreHistory();
-                                } else if (chatView.indexAt(chatView.contentX, chatView.contentY) > ( count - 10)) {
+                                } else if (chatView.nearEnd || chatView.indexAt(chatView.contentX, chatView.contentY) > ( count - 10)) {
                                     Debug.log("[ChatPage] Trying to get newer history items...");
                                     chatView.inCooldown = true;
                                     chatModel.triggerLoadMoreFuture();
@@ -1960,9 +1999,20 @@ Page {
 
                         onMovementEnded: {
                             handleScrollPositionChanged();
+                            if (nearEnd) {
+                                // Offer the banner again, also after it went away on its own
+                                chatPage.nextUnreadBannerDismissed = false;
+                                nextUnreadRefreshTimer.start();
+                            }
                         }
 
-                        onAtYEndChanged: chatPage.refreshNextUnreadBanner()
+                        onNearEndChanged: {
+                            if (nearEnd) {
+                                nextUnreadRefreshTimer.start();
+                            } else {
+                                chatPage.refreshNextUnreadBanner();
+                            }
+                        }
 
                         onQuickScrollAnimatingChanged: {
                             if (!quickScrollAnimating) {
