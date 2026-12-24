@@ -13,7 +13,7 @@ Name:       harbour-gtgram
 
 Summary:    GTgram is a Telegram client for Sailfish OS
 Version:    0.18
-Release:    67
+Release:    75
 Group:      Qt/Qt
 License:    LICENSE
 URL:        http://werkwolf.eu/

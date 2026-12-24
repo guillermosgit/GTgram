@@ -4,6 +4,18 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-75
+- Update the bundled TDLib to 1.8.72 (tdlib/td master efc8bd0), with
+  December's hardening of server and database data
+- Patch tgcalls: fix a crash when a call's transport changes after it
+  stopped, and don't resolve hostnames sent by the other side when
+  peer-to-peer is off (could reveal your IP address)
+- Don't crash on animated stickers without frames, and refuse oversized
+  ones (gzip bombs, huge dimensions)
+- Editing the caption of a photo, video or file works now
+- Show video stickers
+- Ask before opening received scripts, .desktop files and installers
+
 * Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-67
 - Ask before joining a chat from an invite link (tapped, or opened by a web
   page or another app); t.me/+ invite links go straight to TDLib instead of
