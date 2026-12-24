@@ -1440,6 +1440,14 @@
 <context>
     <name>OpenLinkDialog</name>
     <message>
+        <source>Open file?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files like this one can run programs or install apps. Open it only if you trust whoever sent it:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Open link?</source>
         <translation type="unfinished"></translation>
     </message>

@@ -21,19 +21,21 @@ import Sailfish.Silica 1.0
 import "../js/functions.js" as Functions
 
 // Shows where a link leads before leaving the app for it: text links and
-// link buttons only show a label, which can say anything.
+// link buttons only show a label, which can say anything. With isFile, it
+// asks before opening a received file that can run programs or install apps.
 Dialog {
     id: openLinkDialog
     allowedOrientations: Orientation.All
 
     property string link
+    property bool isFile: false
 
     Column {
         width: parent.width
         spacing: Theme.paddingLarge
 
         DialogHeader {
-            title: qsTr("Open link?")
+            title: openLinkDialog.isFile ? qsTr("Open file?") : qsTr("Open link?")
             acceptText: qsTr("Open")
         }
 
@@ -42,7 +44,9 @@ Dialog {
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.Wrap
             color: Theme.highlightColor
-            text: qsTr("This link leads to:")
+            text: openLinkDialog.isFile
+                  ? qsTr("Files like this one can run programs or install apps. Open it only if you trust whoever sent it:")
+                  : qsTr("This link leads to:")
         }
 
         Label {
@@ -51,13 +55,17 @@ Dialog {
             wrapMode: Text.WrapAnywhere
             textFormat: Text.PlainText
             color: Theme.primaryColor
-            text: openLinkDialog.link
+            text: openLinkDialog.isFile ? openLinkDialog.link.split("/").pop() : openLinkDialog.link
         }
     }
 
     // Only links that leave the app get here (see Functions.confirmOpenLink),
     // so opening one doesn't push a page on top of this dialog
     onAccepted: {
-        Functions.handleLink(openLinkDialog.link);
+        if (openLinkDialog.isFile) {
+            Qt.openUrlExternally(openLinkDialog.link);
+        } else {
+            Functions.handleLink(openLinkDialog.link);
+        }
     }
 }

@@ -1418,6 +1418,14 @@ messages</numerusform>
 <context>
     <name>OpenLinkDialog</name>
     <message>
+        <source>Open file?</source>
+        <translation>Open file?</translation>
+    </message>
+    <message>
+        <source>Files like this one can run programs or install apps. Open it only if you trust whoever sent it:</source>
+        <translation>Files like this one can run programs or install apps. Open it only if you trust whoever sent it:</translation>
+    </message>
+    <message>
         <source>Open link?</source>
         <translation>Open link?</translation>
     </message>

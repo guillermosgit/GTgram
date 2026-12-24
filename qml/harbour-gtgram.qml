@@ -151,7 +151,13 @@ ApplicationWindow
     Connections {
         target: tdLibWrapper
         onOpenFileExternally: {
-            Qt.openUrlExternally(filePath);
+            // Received files are opened with the system's handler for their
+            // type; ask first for types that run code or install software
+            if (/\.(desktop|sh|bash|py|pl|run|bin|appimage|apk|rpm|deb|jar|exe|msi|bat|cmd|ps1)$/i.test(filePath)) {
+                pageStack.push(Qt.resolvedUrl("pages/OpenLinkDialog.qml"), { link: filePath, isFile: true });
+            } else {
+                Qt.openUrlExternally(filePath);
+            }
         }
         onTgUrlFound: {
             Functions.handleLink(tgUrl);
