@@ -4,6 +4,49 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-83
+- Combined test build of everything below since 0.18-60
+- Hide ad footers in channel posts (Settings > Behavior), first numbered 0.18-71
+- Typing status, search matches and swiping through pictures stay within the
+  opened topic of a group
+- Ad footers are also hidden in the chat list if a post has spoilers
+
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-82
+- Fix crashes and updates going to the wrong chat after a chat left the list
+- Fix deleted messages that stayed on the screen
+- Save and show message drafts again
+- Show who voted in polls, verified badges and all available reactions again
+- Fix opening forwarded messages, sponsored messages and bot start buttons
+- Fix a crash when a sticker set arrives before the list of installed sets
+- Keep the login code, password and location out of the log
+
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-81
+- Show who is typing, recording or sending something in the chat header and in
+  the chat list
+- Let others see when you are typing
+
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-80
+- Groups with topics open with the list of their topics; each topic can be
+  read, written in, searched and muted on its own
+
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-79
+- Telegram's chat folders are tabs in the chat overview, with their own order,
+  pinned chats and number of unread chats
+- Archived chats have a tab of their own and no longer show up among the others;
+  chats can be archived and unarchived from their context menu
+
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-78
+- Convert voice and video messages to text (unlimited with Telegram Premium,
+  a few per week without)
+- Translate messages, and with Telegram Premium whole chats as you read them
+- Settings > Behavior: language to translate to
+
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-77
+- Show custom emoji in messages and reactions (as still pictures);
+  Premium users can also add the custom reactions a message already has
+- Hide spoilers in texts, photos and videos until they are tapped
+- Mark block quotes, and show the quoted part in replies
+
 * Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-75
 - Update the bundled TDLib to 1.8.72 (tdlib/td master efc8bd0), with
   December's hardening of server and database data
@@ -15,6 +58,23 @@
 - Editing the caption of a photo, video or file works now
 - Show video stickers
 - Ask before opening received scripts, .desktop files and installers
+
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-74
+- Share several pictures or videos from the Gallery at once: all of them are
+  attached now instead of only the first, and are sent together as an album
+- Fix sharing files whose name contains spaces or accents
+
+* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-73
+- "Always send silently" in a chat's pull-down menu: everything sent to that
+  chat, stickers, GIFs and polls included, arrives without a sound
+
+* Sun Dec 13 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-72
+- Swipe from a picture or video in the full screen viewer to the previous/next
+  ones shared in the same chat, without going back to the chat
+
+* Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-69
+- Search in chat now jumps between matches in the full chat, with
+  previous/next buttons and an "N of M" counter, instead of filtering the list
 
 * Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-67
 - Ask before joining a chat from an invite link (tapped, or opened by a web
@@ -39,23 +99,13 @@
 - Patch tgcalls against the voice/video call MediaState out-of-bounds read
   (upstream tgcalls a6ea40e), and refuse to build calls without the patch
 
-* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-82
-- Fix crashes and updates going to the wrong chat after a chat left the list
-- Fix deleted messages that stayed on the screen
-- Save and show message drafts again
-- Show who voted in polls, verified badges and all available reactions again
-- Fix opening forwarded messages, sponsored messages and bot start buttons
-- Fix a crash when a sticker set arrives before the list of installed sets
-- Keep the login code, password and location out of the log
-
-* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-74
-- Share several pictures or videos from the Gallery at once: all of them are
-  attached now instead of only the first, and are sent together as an album
-- Fix sharing files whose name contains spaces or accents
-
 * Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-64
 - Fix photo albums you send showing up as several empty messages until
   the chat is reopened
+
+* Sun Nov 15 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-63
+- Emoji picker in the chat input: tap the smiley next to the attach button
+  to browse emojis by category; recently used ones are remembered
 
 * Sun Nov 15 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-62
 - Pick several photos at once when attaching from the gallery; they are
@@ -64,49 +114,6 @@
 * Sun Nov 15 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-61
 - Media, Links and Files tabs in a chat's information page, showing
   everything shared in the chat, loaded page by page as you scroll
-
-* Sun Nov 15 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-63
-- Emoji picker in the chat input: tap the smiley next to the attach button
-  to browse emojis by category; recently used ones are remembered
-
-* Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-69
-- Search in chat now jumps between matches in the full chat, with
-  previous/next buttons and an "N of M" counter, instead of filtering the list
-
-* Sun Dec 13 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-72
-- Swipe from a picture or video in the full screen viewer to the previous/next
-  ones shared in the same chat, without going back to the chat
-
-* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-73
-- "Always send silently" in a chat's pull-down menu: everything sent to that
-  chat, stickers, GIFs and polls included, arrives without a sound
-
-* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-77
-- Show custom emoji in messages and reactions (as still pictures);
-  Premium users can also add the custom reactions a message already has
-- Hide spoilers in texts, photos and videos until they are tapped
-- Mark block quotes, and show the quoted part in replies
-
-* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-81
-- Show who is typing, recording or sending something in the chat header and in
-  the chat list
-- Let others see when you are typing
-
-* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-78
-- Convert voice and video messages to text (unlimited with Telegram Premium,
-  a few per week without)
-- Translate messages, and with Telegram Premium whole chats as you read them
-- Settings > Behavior: language to translate to
-
-* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-79
-- Telegram's chat folders are tabs in the chat overview, with their own order,
-  pinned chats and number of unread chats
-- Archived chats have a tab of their own and no longer show up among the others;
-  chats can be archived and unarchived from their context menu
-
-* Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-80
-- Groups with topics open with the list of their topics; each topic can be
-  read, written in, searched and muted on its own
 
 * Sun Sep 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-60
 - Fix reaction notifications: build them from TDLib's unread reactions
