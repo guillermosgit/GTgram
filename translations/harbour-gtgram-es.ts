@@ -644,6 +644,18 @@
             <numerusform>%Ln archivos</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Translating messages to %1</source>
+        <translation>Traduciendo los mensajes a: %1</translation>
+    </message>
+    <message>
+        <source>Stop translating chat</source>
+        <translation>Dejar de traducir el chat</translation>
+    </message>
+    <message>
+        <source>Translate chat</source>
+        <translation>Traducir el chat</translation>
+    </message>
 </context>
 <context>
     <name>ChatSelectionPage</name>
@@ -1278,6 +1290,22 @@
         <source>Forward Silently</source>
         <translation>Reenviar en silencio</translation>
     </message>
+    <message>
+        <source>Show Original</source>
+        <translation>Mostrar original</translation>
+    </message>
+    <message>
+        <source>Translate</source>
+        <translation>Traducir</translation>
+    </message>
+    <message>
+        <source>Translating...</source>
+        <translation>Traduciendo...</translation>
+    </message>
+    <message>
+        <source>Translated - tap to show the original</source>
+        <translation>Traducido - toca para ver el original</translation>
+    </message>
 </context>
 <context>
     <name>MessageListViewItemSimple</name>
@@ -1345,6 +1373,25 @@
             <numerusform>%Ln total de voto</numerusform>
             <numerusform>%Ln total de votos</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageTranslator</name>
+    <message>
+        <source>This message is already in %1</source>
+        <translation>Este mensaje ya está en este idioma: %1</translation>
+    </message>
+    <message>
+        <source>Too many translations, please try again later</source>
+        <translation>Demasiadas traducciones, inténtalo de nuevo más tarde</translation>
+    </message>
+    <message>
+        <source>The message could not be translated</source>
+        <translation>No se pudo traducir el mensaje</translation>
+    </message>
+    <message>
+        <source>Some messages could not be translated</source>
+        <translation>No se pudieron traducir algunos mensajes</translation>
     </message>
 </context>
 <context>
@@ -2043,6 +2090,14 @@
         <source>Try again</source>
         <translation>Reintentar</translation>
     </message>
+    <message>
+        <source>Translate messages to</source>
+        <translation>Traducir mensajes a</translation>
+    </message>
+    <message>
+        <source>Language of the phone</source>
+        <translation>Idioma del teléfono</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPage</name>
@@ -2318,6 +2373,45 @@
     <message>
         <source>Spoiler: tap to show</source>
         <translation>Spoiler: toca para mostrar</translation>
+    </message>
+</context>
+<context>
+    <name>SpeechTranscript</name>
+    <message>
+        <source>No free conversions left this week. There will be new ones: %1</source>
+        <translation>No quedan conversiones gratuitas esta semana. Habrá nuevas: %1</translation>
+    </message>
+    <message>
+        <source>No free conversions left this week</source>
+        <translation>No quedan conversiones gratuitas esta semana</translation>
+    </message>
+    <message>
+        <source>This message is too long to be converted to text</source>
+        <translation>Este mensaje es demasiado largo para convertirlo a texto</translation>
+    </message>
+    <message>
+        <source>The message could not be converted to text</source>
+        <translation>No se pudo convertir el mensaje a texto</translation>
+    </message>
+    <message>
+        <source>Converting to text...</source>
+        <translation>Convirtiendo a texto...</translation>
+    </message>
+    <message>
+        <source>No speech was recognized</source>
+        <translation>No se reconoció ninguna voz</translation>
+    </message>
+    <message>
+        <source>Conversion to text failed - tap to try again</source>
+        <translation>No se pudo convertir a texto - toca para reintentar</translation>
+    </message>
+    <message>
+        <source>Convert to text</source>
+        <translation>Convertir a texto</translation>
+    </message>
+    <message>
+        <source>Convert to text (%1 left this week)</source>
+        <translation>Convertir a texto (quedan %1 esta semana)</translation>
     </message>
 </context>
 <context>

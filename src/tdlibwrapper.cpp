@@ -202,6 +202,7 @@ TDLibWrapper::TDLibWrapper(AppSettings *settings, MceInterface *mce, QObject *pa
     , exitAfterClose(false)
     , authorizationState(AuthorizationState::Closed)
     , versionNumber(0)
+    , lastTranslationRequestId(0)
     , joinChatRequested(false)
     , isLoggingOut(false)
 {
@@ -271,6 +272,8 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(newMessageReceived(qlonglong, QVariantMap)), this, SIGNAL(newMessageReceived(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(messageInformation(qlonglong, qlonglong, QVariantMap)), this, SLOT(handleMessageInformation(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(messagePropertiesReceived(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messagePropertiesReceived(qlonglong, qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(messageTranslated(int, QVariantMap)), this, SIGNAL(messageTranslated(int, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(speechRecognitionTrialUpdated(QVariantMap)), this, SLOT(handleSpeechRecognitionTrialUpdated(QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(scheduledMessagesReceived(qlonglong, QVariantList)), this, SIGNAL(scheduledMessagesReceived(qlonglong, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(pinnedMessagesReceived(qlonglong, QVariantList)), this, SIGNAL(pinnedMessagesReceived(qlonglong, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(sharedMessagesReceived(qlonglong, QString, QVariantList, int, qlonglong)), this, SIGNAL(sharedMessagesReceived(qlonglong, QString, QVariantList, int, qlonglong)));
@@ -938,6 +941,31 @@ void TDLibWrapper::getMessageProperties(qlonglong chatId, qlonglong messageId)
     requestObject.insert(MESSAGE_ID, messageId);
     requestObject.insert(_EXTRA, QString("getMessageProperties:%1:%2").arg(chatId).arg(messageId));
     this->sendRequest(requestObject);
+}
+
+void TDLibWrapper::recognizeSpeech(qlonglong chatId, qlonglong messageId)
+{
+    LOG("Recognizing speech" << chatId << messageId);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "recognizeSpeech");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(MESSAGE_ID, messageId);
+    requestObject.insert(_EXTRA, QString("recognizeSpeech:%1:%2").arg(chatId).arg(messageId));
+    this->sendRequest(requestObject);
+}
+
+int TDLibWrapper::translateMessageText(qlonglong chatId, qlonglong messageId, const QString &toLanguageCode)
+{
+    const int requestId = ++this->lastTranslationRequestId;
+    LOG("Translating message" << chatId << messageId << toLanguageCode << "request" << requestId);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "translateMessageText");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(MESSAGE_ID, messageId);
+    requestObject.insert("to_language_code", toLanguageCode);
+    requestObject.insert(_EXTRA, QString("translateMessageText:%1").arg(requestId));
+    this->sendRequest(requestObject);
+    return requestId;
 }
 
 void TDLibWrapper::getChatScheduledMessages(qlonglong chatId)
@@ -2110,6 +2138,11 @@ QVariantMap TDLibWrapper::getUserInformation(const QString &userId)
     return this->usersById.value(userId).toMap();
 }
 
+QVariantMap TDLibWrapper::getSpeechRecognitionTrial() const
+{
+    return this->speechRecognitionTrial;
+}
+
 bool TDLibWrapper::hasUserInformation(const QString &userId)
 {
     return this->usersById.contains(userId);
@@ -2644,6 +2677,12 @@ void TDLibWrapper::handleChatActionUpdated(qlonglong chatId, const QVariantMap &
     emit chatActionsUpdated(QString::number(chatId), actions);
 }
 
+void TDLibWrapper::handleSpeechRecognitionTrialUpdated(const QVariantMap &trial)
+{
+    this->speechRecognitionTrial = trial;
+    emit speechRecognitionTrialChanged();
+}
+
 void TDLibWrapper::handleErrorReceived(int code, const QString &message, const QString &extra)
 {
     if (!extra.isEmpty()) {
@@ -2678,6 +2717,15 @@ void TDLibWrapper::handleErrorReceived(int code, const QString &message, const Q
         } else if (parts.size() == 2 && parts.at(0) == QStringLiteral("sendChatAction")) {
             // Sent in the background while typing, not worth bothering the user with
             LOG("Could not send chat action" << parts.at(1) << code << message);
+            return;
+        } else if (parts.size() == 2 && parts.at(0) == QStringLiteral("translateMessageText")) {
+            // Shown by whoever asked for the translation
+            LOG("Could not translate message" << parts.at(1) << code << message);
+            emit messageTranslationFailed(parts.at(1).toInt(), code, message);
+            return;
+        } else if (parts.size() == 3 && parts.at(0) == QStringLiteral("recognizeSpeech")) {
+            LOG("Could not recognize speech" << parts.at(1) << parts.at(2) << code << message);
+            emit speechRecognitionFailed(parts.at(1).toLongLong(), parts.at(2).toLongLong(), message);
             return;
         }
     }

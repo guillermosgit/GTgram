@@ -22,6 +22,7 @@ import Sailfish.Silica 1.0
 import WerkWolf.GTgram 1.0
 
 import ".."
+import "../../js/translation.js" as Translation
 
 AccordionItem {
     text: qsTr("Behavior")
@@ -246,6 +247,29 @@ AccordionItem {
                     }
                     onClicked: {
                         appSettings.showReactionButton = !parent.checked
+                    }
+                }
+            }
+
+            ComboBox {
+                id: translationLanguageComboBox
+                width: parent.columnWidth
+                label: qsTr("Translate messages to")
+                currentIndex: Translation.getLanguageIndex(appSettings.translationLanguage) + 1
+                menu: ContextMenu {
+                    x: 0
+                    width: translationLanguageComboBox.width
+
+                    MenuItem {
+                        text: qsTr("Language of the phone")
+                        onClicked: appSettings.translationLanguage = ""
+                    }
+                    Repeater {
+                        model: Translation.languages
+                        MenuItem {
+                            text: modelData.name
+                            onClicked: appSettings.translationLanguage = modelData.code
+                        }
                     }
                 }
             }

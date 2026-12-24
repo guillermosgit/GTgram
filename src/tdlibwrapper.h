@@ -38,6 +38,7 @@ class TDLibWrapper : public QObject
     Q_OBJECT
     Q_PROPERTY(AuthorizationState authorizationState READ getAuthorizationState NOTIFY authorizationStateChanged)
     Q_PROPERTY(QVariantMap userInformation READ getUserInformation NOTIFY ownUserUpdated)
+    Q_PROPERTY(QVariantMap speechRecognitionTrial READ getSpeechRecognitionTrial NOTIFY speechRecognitionTrialChanged)
 
 public:
     explicit TDLibWrapper(AppSettings *appSettings, MceInterface *mceInterface, QObject *parent = nullptr);
@@ -143,6 +144,9 @@ public:
     Q_INVOKABLE TDLibWrapper::ConnectionState getConnectionState();
     Q_INVOKABLE QVariantMap getUserInformation();
     Q_INVOKABLE QVariantMap getUserInformation(const QString &userId);
+    // What accounts without Premium may convert to text: weekly_count, left_count,
+    // max_media_duration and next_reset_date. Empty until TDLib has told us.
+    QVariantMap getSpeechRecognitionTrial() const;
     Q_INVOKABLE bool hasUserInformation(const QString &userId);
     Q_INVOKABLE QVariantMap getUserInformationByName(const QString &userName);
     Q_INVOKABLE UserPrivacySettingRule getUserPrivacySettingRule(UserPrivacySetting userPrivacySetting);
@@ -197,6 +201,10 @@ public:
     Q_INVOKABLE void forwardMessages(const QString &chatId, const QString &fromChatId, const QVariantList &messageIds, bool sendCopy, bool removeCaption, bool disableNotification = false);
     Q_INVOKABLE void getMessage(qlonglong chatId, qlonglong messageId);
     Q_INVOKABLE void getMessageProperties(qlonglong chatId, qlonglong messageId);
+    // The text arrives as part of the message content (speech_recognition_result)
+    Q_INVOKABLE void recognizeSpeech(qlonglong chatId, qlonglong messageId);
+    // Returns the id with which messageTranslated or messageTranslationFailed will be emitted
+    Q_INVOKABLE int translateMessageText(qlonglong chatId, qlonglong messageId, const QString &toLanguageCode);
     Q_INVOKABLE void getChatScheduledMessages(qlonglong chatId);
     Q_INVOKABLE void getChatPinnedMessages(qlonglong chatId);
     Q_INVOKABLE void searchChatSharedMessages(qlonglong chatId, const QString &filter, qlonglong fromMessageId = 0, int limit = 50);
@@ -323,6 +331,10 @@ signals:
     void copyToDownloadsError(const QString &fileName, const QString &filePath);
     void receivedMessage(qlonglong chatId, qlonglong messageId, const QVariantMap &message);
     void messagePropertiesReceived(qlonglong chatId, qlonglong messageId, const QVariantMap &messageProperties);
+    void messageTranslated(int requestId, const QVariantMap &formattedText);
+    void messageTranslationFailed(int requestId, int code, const QString &message);
+    void speechRecognitionFailed(qlonglong chatId, qlonglong messageId, const QString &message);
+    void speechRecognitionTrialChanged();
     void scheduledMessagesReceived(qlonglong chatId, const QVariantList &messages);
     void pinnedMessagesReceived(qlonglong chatId, const QVariantList &messages);
     void sharedMessagesReceived(qlonglong chatId, const QString &filter, const QVariantList &messages, int totalCount, qlonglong nextFromMessageId);
@@ -410,6 +422,7 @@ public slots:
     void handleSecretChatUpdated(qlonglong secretChatId, const QVariantMap &secretChat);
     void handleStorageOptimizerChanged();
     void handleChatActionUpdated(qlonglong chatId, const QVariantMap &senderId, const QString &actionType);
+    void handleSpeechRecognitionTrialUpdated(const QVariantMap &trial);
     void handleErrorReceived(int code, const QString &message, const QString &extra);
     void handleMessageInformation(qlonglong chatId, qlonglong messageId, const QVariantMap &receivedInformation);
     void handleMessageIsPinnedUpdated(qlonglong chatId, qlonglong messageId, bool isPinned);
@@ -448,6 +461,7 @@ private:
     TDLibWrapper::ConnectionState connectionState;
     QVariantMap options;
     QVariantMap userInformation;
+    QVariantMap speechRecognitionTrial;
     QMap<UserPrivacySetting, QVariantList> userPrivacySettingRules;
     QVariantMap usersById;
     QVariantMap usersByName;
@@ -462,6 +476,7 @@ private:
     QHash<qlonglong,QVariantList> chatActions; // who is typing, recording... per chat, latest last
 
     int versionNumber;
+    int lastTranslationRequestId;
     QString activeChatSearchName;
     bool joinChatRequested;
     bool isLoggingOut;

@@ -45,6 +45,8 @@ namespace {
     const QString KEY_HIGHLIGHT_UNREADCONVS("highlightUnreadConversations");
     const QString KEY_SHOW_REACTION_BUTTON("showReactionButton");
     const QString KEY_AUTOPLAY_ANIMATED_GIFS("autoplayAnimatedGifs");
+    const QString KEY_TRANSLATION_LANGUAGE("translationLanguage");
+    const QString KEY_TRANSLATED_CHATS("translatedChats");
     const QString KEY_APP_THEME("appTheme");
     const QString KEY_RECENT_EMOJIS("recentEmojis");
     const QString KEY_STRIP_CHANNEL_ADS("stripChannelAds");
@@ -447,5 +449,38 @@ void AppSettings::setAdFilterKeywords(const QString &keywords)
         LOG(KEY_AD_FILTER_KEYWORDS << keywords);
         settings.setValue(KEY_AD_FILTER_KEYWORDS, keywords);
         emit adFilterKeywordsChanged();
+    }
+}
+
+QString AppSettings::translationLanguage() const
+{
+    return settings.value(KEY_TRANSLATION_LANGUAGE).toString();
+}
+
+void AppSettings::setTranslationLanguage(const QString &languageCode)
+{
+    if (translationLanguage() != languageCode) {
+        LOG(KEY_TRANSLATION_LANGUAGE << languageCode);
+        settings.setValue(KEY_TRANSLATION_LANGUAGE, languageCode);
+        emit translationLanguageChanged();
+    }
+}
+
+bool AppSettings::isChatTranslated(const QString &chatId) const
+{
+    return settings.value(KEY_TRANSLATED_CHATS).toStringList().contains(chatId);
+}
+
+void AppSettings::setChatTranslated(const QString &chatId, bool translated)
+{
+    QStringList translatedChats(settings.value(KEY_TRANSLATED_CHATS).toStringList());
+    if (translatedChats.contains(chatId) != translated) {
+        LOG(KEY_TRANSLATED_CHATS << chatId << translated);
+        if (translated) {
+            translatedChats.append(chatId);
+        } else {
+            translatedChats.removeAll(chatId);
+        }
+        settings.setValue(KEY_TRANSLATED_CHATS, translatedChats);
     }
 }

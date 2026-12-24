@@ -50,6 +50,7 @@ class AppSettings : public QObject {
     Q_PROPERTY(SponsoredMess sponsoredMess READ getSponsoredMess WRITE setSponsoredMess NOTIFY sponsoredMessChanged)
     Q_PROPERTY(bool stripChannelAds READ stripChannelAds WRITE setStripChannelAds NOTIFY stripChannelAdsChanged)
     Q_PROPERTY(QString adFilterKeywords READ adFilterKeywords WRITE setAdFilterKeywords NOTIFY adFilterKeywordsChanged)
+    Q_PROPERTY(QString translationLanguage READ translationLanguage WRITE setTranslationLanguage NOTIFY translationLanguageChanged)
     Q_PROPERTY(AppTheme appTheme READ getAppTheme WRITE setAppTheme NOTIFY appThemeChanged)
     Q_PROPERTY(QString recentEmojis READ getRecentEmojis WRITE setRecentEmojis NOTIFY recentEmojisChanged)
 
@@ -160,6 +161,14 @@ public:
     bool autoplayAnimatedGifs() const;
     void setAutoplayAnimatedGifs(bool enable);
 
+    // Language code to translate messages to, empty for the language of the phone
+    QString translationLanguage() const;
+    void setTranslationLanguage(const QString &languageCode);
+
+    // Chats whose messages are translated as they are shown
+    Q_INVOKABLE bool isChatTranslated(const QString &chatId) const;
+    Q_INVOKABLE void setChatTranslated(const QString &chatId, bool translated);
+
 signals:
     void sendByEnterChanged();
     void focusTextAreaAfterSendChanged();
@@ -189,6 +198,7 @@ signals:
     void stripChannelAdsChanged();
     void adFilterKeywordsChanged();
     void autoplayAnimatedGifsChanged();
+    void translationLanguageChanged();
 
 private:
     QSettings settings;

@@ -26,6 +26,7 @@ import "../components"
 import "../js/debug.js" as Debug
 import "../js/twemoji.js" as Emoji
 import "../js/functions.js" as Functions
+import "../js/translation.js" as Translation
 
 Page {
     id: chatPage
@@ -104,6 +105,11 @@ Page {
     // With "send by Enter" the send button, and so its long-press, isn't there
     readonly property bool showSendOptionsMenuItems: appSettings.sendByEnter && newMessageColumn.isNeeded
                                                      && newMessageColumn.editMessageId === "0" && newMessageTextField.text.length > 0
+    // Reading a whole chat translated is part of Telegram Premium, except in channels that have it turned on for everybody
+    readonly property bool canTranslateChat: !isSecretChat && (!!tdLibWrapper.userInformation.is_premium
+                                                               || (isChannel && !!chatGroupInformation && !!chatGroupInformation.has_automatic_translation))
+    property bool translateChat: false
+    property alias messageTranslator: chatMessageTranslator
     signal resetElements()
     signal elementSelected(int elementIndex)
     signal navigatedTo(int targetIndex)
@@ -230,8 +236,17 @@ Page {
         tdLibWrapper.getChatPinnedMessage(chatInformation.id);
         tdLibWrapper.toggleChatIsMarkedAsUnread(chatInformation.id, false);
         availableReactions = tdLibWrapper.getChatReactions(chatInformation.id);
+        translateChat = appSettings.isChatTranslated(chatInformation.id);
         if (!isSecretChat && canSendMessages) {
             tdLibWrapper.getChatScheduledMessages(chatInformation.id);
+        }
+    }
+
+    function toggleTranslateChat() {
+        translateChat = !translateChat;
+        appSettings.setChatTranslated(chatInformation.id, translateChat);
+        if (translateChat) {
+            appNotification.show(qsTr("Translating messages to %1").arg(Translation.getLanguageName(chatMessageTranslator.targetLanguage)));
         }
     }
 
@@ -732,6 +747,14 @@ Page {
         onTriggered: chatPage.refreshNextUnreadBanner()
     }
 
+    MessageTranslator {
+        id: chatMessageTranslator
+        chatId: chatPage.chatInformation.id
+        enabled: !chatPage.isSecretChat
+        translateAll: chatPage.canTranslateChat && chatPage.translateChat
+        targetLanguage: Translation.getTargetLanguage(appSettings.translationLanguage, Qt.locale().name)
+    }
+
     Timer {
         id: scheduledMessagesCountTimer
         // Telegram only reports the first scheduled message of a chat by itself, so recount
@@ -1208,6 +1231,7 @@ Page {
         property var additionalItemsModel: 0
         property var sourceItem
         property bool showCopyMessageToClipboardMenuItem
+        property bool showTranslateMessageMenuItem
         property bool showForwardMessageMenuItem
         property bool showForwardMessageSilentlyMenuItem
         property bool showDeleteMessageMenuItem
@@ -1219,6 +1243,15 @@ Page {
                 action: function () {
                     if(messageOptionsDrawer.sourceItem) {
                         messageOptionsDrawer.sourceItem.copyMessageToClipboard()
+                    }
+                }
+            },
+            NamedAction {
+                visible: messageOptionsDrawer.showTranslateMessageMenuItem
+                name: messageOptionsDrawer.sourceItem ? messageOptionsDrawer.sourceItem.translateActionText : ""
+                action: function () {
+                    if(messageOptionsDrawer.sourceItem) {
+                        messageOptionsDrawer.sourceItem.toggleTranslation()
                     }
                 }
             },
@@ -1412,6 +1445,12 @@ Page {
                     visible: chatPage.canSendMessages && !chatPage.isDeletedUser && chatInformation.id !== chatPage.myUserId
                     onClicked: tdLibWrapper.setChatSilentByDefault(chatInformation.id, !chatPage.silentByDefault)
                     text: chatPage.silentByDefault ? qsTr("Send with sound") : qsTr("Always send silently")
+                }
+
+                MenuItem {
+                    visible: chatPage.canTranslateChat && chatInformation.id !== chatPage.myUserId
+                    onClicked: chatPage.toggleTranslateChat()
+                    text: chatPage.translateChat ? qsTr("Stop translating chat") : qsTr("Translate chat")
                 }
 
                 MenuItem {
