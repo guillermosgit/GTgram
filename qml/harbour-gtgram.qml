@@ -166,7 +166,8 @@ ApplicationWindow
     Component.onCompleted: {
         Functions.setGlobals({
             tdLibWrapper: tdLibWrapper,
-            appNotification: appNotification
+            appNotification: appNotification,
+            appSettings: appSettings
         });
     }
 
