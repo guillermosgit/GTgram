@@ -390,7 +390,12 @@ Page {
     function sendMessage(sendOptions) {
         var options = sendOptions || ({});
         if (newMessageColumn.editMessageId !== "0") {
-            tdLibWrapper.editMessageText(chatInformation.id, newMessageColumn.editMessageId, newMessageTextField.text);
+            if (newMessageColumn.editMessageIsCaption) {
+                tdLibWrapper.editMessageCaption(chatInformation.id, newMessageColumn.editMessageId, newMessageTextField.text,
+                                                newMessageColumn.editMessageCaptionAboveMedia);
+            } else {
+                tdLibWrapper.editMessageText(chatInformation.id, newMessageColumn.editMessageId, newMessageTextField.text);
+            }
         } else {
             if (attachmentPreviewRow.visible) {
                 if (attachmentPreviewRow.isPicture) {
@@ -1801,7 +1806,11 @@ Page {
                                     }
                                     onEditMessage: {
                                         newMessageColumn.editMessageId = messageId
-                                        newMessageTextField.text = Functions.getMessageText(myMessage, false, chatPage.myUserId, true)
+                                        // Media messages have a caption (possibly empty) instead of a text
+                                        var caption = myMessage.content ? myMessage.content.caption : undefined
+                                        newMessageColumn.editMessageIsCaption = !!caption
+                                        newMessageColumn.editMessageCaptionAboveMedia = !!(myMessage.content && myMessage.content.show_caption_above_media)
+                                        newMessageTextField.text = caption ? caption.text : Functions.getMessageText(myMessage, false, chatPage.myUserId, true)
                                         newMessageTextField.focus = true
                                     }
                                     onForwardMessage: {
@@ -2090,6 +2099,8 @@ Page {
                     readonly property bool isNeeded: !chatPage.isSelecting && chatPage.canSendMessages
                     property string replyToMessageId: "0";
                     property string editMessageId: "0";
+                    property bool editMessageIsCaption: false
+                    property bool editMessageCaptionAboveMedia: false
 
                     InReplyToRow {
                         onInReplyToMessageChanged: {

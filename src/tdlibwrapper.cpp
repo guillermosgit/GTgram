@@ -1006,6 +1006,23 @@ void TDLibWrapper::editMessageText(const QString &chatId, const QString &message
     this->sendRequest(requestObject);
 }
 
+// Photos, videos, documents, audio and voice notes have a caption instead
+// of a text, which editMessageText can't change
+void TDLibWrapper::editMessageCaption(const QString &chatId, const QString &messageId, const QString &caption, bool showCaptionAboveMedia)
+{
+    LOG("Editing message caption" << chatId << messageId);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "editMessageCaption");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(MESSAGE_ID, messageId);
+    QVariantMap formattedText;
+    formattedText.insert(_TYPE, "formattedText");
+    formattedText.insert("text", caption);
+    requestObject.insert("caption", formattedText);
+    requestObject.insert("show_caption_above_media", showCaptionAboveMedia);
+    this->sendRequest(requestObject);
+}
+
 void TDLibWrapper::deleteMessages(const QString &chatId, const QVariantList messageIds)
 {
     LOG("Deleting some messages" << chatId << messageIds);
