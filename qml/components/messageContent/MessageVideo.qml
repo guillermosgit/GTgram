@@ -76,6 +76,12 @@ MessageContentBase {
         tdLibWrapper.controlScreenSaver(true);
     }
 
+    onClicked: {
+        if (spoilerCover.covering) {
+            spoilerCover.reveal();
+        }
+    }
+
     Component.onCompleted: {
         updateVideoThumbnail();
     }
@@ -175,6 +181,7 @@ MessageContentBase {
     Column {
         width: parent.width
         height: downloadingProgressBar.height + videoControlRow.height
+        visible: !spoilerCover.covering
         anchors.centerIn: parent
 
         Row {
@@ -281,10 +288,17 @@ MessageContentBase {
 
     Loader {
         id: videoComponentLoader
+        visible: !spoilerCover.covering
         active: false
         width: parent.width
         height: videoMessageComponent.isVideoNote ? width : Functions.getVideoHeight(parent.width, videoData)
         sourceComponent: videoComponent
+    }
+
+    SpoilerCover {
+        id: spoilerCover
+        message: rawMessage
+        messageItem: messageListItem
     }
 
     Component {

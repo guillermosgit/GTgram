@@ -85,6 +85,8 @@ namespace {
     const QString TYPE_INPUT_MESSAGE_REPLY_TO_MESSAGE("inputMessageReplyToMessage");
     const QString TYPE_DRAFT_MESSAGE("draftMessage");
 
+    const QString EXTRA_CUSTOM_EMOJI_STICKERS("getCustomEmojiStickers"); // See TDLibWrapper::getCustomEmojiStickers
+
     const double POWERSAVING_TDLIB_REQUEST_INTERVAL = 250;
 }
 
@@ -693,6 +695,11 @@ void TDLibReceiver::processAnimations(const QVariantMap &receivedInformation)
 
 void TDLibReceiver::processStickers(const QVariantMap &receivedInformation)
 {
+    if (receivedInformation.value(_EXTRA).toString() == EXTRA_CUSTOM_EMOJI_STICKERS) {
+        LOG("Received custom emoji stickers");
+        emit customEmojiStickers(receivedInformation.value(STICKERS).toList(), true);
+        return;
+    }
     LOG("Received some stickers...");
     emit stickers(cleanupList(receivedInformation.value(STICKERS).toList()));
 }
@@ -828,6 +835,11 @@ void TDLibReceiver::processPollVoters(const QVariantMap &receivedInformation)
 void TDLibReceiver::processError(const QVariantMap &receivedInformation)
 {
     LOG("Received an error");
+    if (receivedInformation.value(_EXTRA).toString() == EXTRA_CUSTOM_EMOJI_STICKERS) {
+        // Not worth a message to the user, the standard emoji are shown instead
+        emit customEmojiStickers(QVariantList(), false);
+        return;
+    }
     emit errorReceived(receivedInformation.value("code").toInt(), receivedInformation.value(MESSAGE).toString(), receivedInformation.value(_EXTRA).toString());
 }
 

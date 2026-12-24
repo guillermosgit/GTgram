@@ -112,6 +112,10 @@ MessageContentBase {
                     bottom: parent.bottom
                 }
             }
+            SpoilerCover {
+                message: albumMessages[modelIndex]
+                messageItem: messageContent.messageListItem
+            }
         }
     }
 
@@ -140,6 +144,12 @@ MessageContentBase {
                 onClicked: {
                     if(messageListItem.precalculatedValues.pageIsSelecting) {
                         page.toggleMessageSelection(albumMessages[index]);
+                        return;
+                    }
+
+                    if (Functions.isMediaSpoilerHidden(albumMessages[index])) {
+                        Functions.revealSpoilers(albumMessages[index]);
+                        messageListItem.refreshMessageText();
                         return;
                     }
 

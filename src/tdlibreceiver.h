@@ -82,6 +82,7 @@ signals:
     void chat(const QVariantMap &chats);
     void recentStickersUpdated(const QVariantList &stickerIds);
     void stickers(const QVariantList &stickers);
+    void customEmojiStickers(const QVariantList &stickers, bool successful);
     void animations(const QVariantList &animations);
     void installedStickerSetsUpdated(const QVariantList &stickerSetIds);
     void stickerSets(const QVariantList &stickerSets);

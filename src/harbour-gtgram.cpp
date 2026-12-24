@@ -53,6 +53,7 @@
 #include "dbusadaptor.h"
 #include "processlauncher.h"
 #include "stickermanager.h"
+#include "customemojimanager.h"
 #include "textfiltermodel.h"
 #include "boolfiltermodel.h"
 #include "tgsplugin.h"
@@ -220,6 +221,10 @@ int main(int argc, char *argv[])
 
     StickerManager stickerManager(tdLibWrapper);
     context->setContextProperty("stickerManager", &stickerManager);
+
+    CustomEmojiManager customEmojiManager(tdLibWrapper);
+    context->setContextProperty("customEmojiManager", &customEmojiManager);
+    context->engine()->addImageProvider(CustomEmojiImageProvider::NAME, new CustomEmojiImageProvider());
 
     KnownUsersModel knownUsersModel(tdLibWrapper, view.data());
     context->setContextProperty("knownUsersModel", &knownUsersModel);

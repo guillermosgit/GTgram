@@ -2314,6 +2314,13 @@
     </message>
 </context>
 <context>
+    <name>SpoilerCover</name>
+    <message>
+        <source>Spoiler: tap to show</source>
+        <translation>Spoiler: toca para mostrar</translation>
+    </message>
+</context>
+<context>
     <name>SponsoredMessage</name>
     <message>
         <source>Go to Channel</source>

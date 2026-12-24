@@ -291,6 +291,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(secretChatUpdated(qlonglong, QVariantMap)), this, SLOT(handleSecretChatUpdated(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(recentStickersUpdated(QVariantList)), this, SIGNAL(recentStickersUpdated(QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(stickers(QVariantList)), this, SIGNAL(stickersReceived(QVariantList)));
+    connect(this->tdLibReceiver, SIGNAL(customEmojiStickers(QVariantList, bool)), this, SIGNAL(customEmojiStickersReceived(QVariantList, bool)));
     connect(this->tdLibReceiver, SIGNAL(animations(QVariantList)), this, SIGNAL(savedAnimationsReceived(QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(installedStickerSetsUpdated(QVariantList)), this, SIGNAL(installedStickerSetsUpdated(QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(stickerSets(QVariantList)), this, SLOT(handleStickerSets(QVariantList)));
@@ -1218,6 +1219,17 @@ void TDLibWrapper::getStickerSet(const QString &setId)
     requestObject.insert("set_id", setId);
     this->sendRequest(requestObject);
 }
+
+void TDLibWrapper::getCustomEmojiStickers(const QStringList &customEmojiIds)
+{
+    LOG("Retrieving custom emoji stickers" << customEmojiIds.count());
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "getCustomEmojiStickers");
+    requestObject.insert(_EXTRA, "getCustomEmojiStickers");
+    requestObject.insert("custom_emoji_ids", customEmojiIds);
+    this->sendRequest(requestObject);
+}
+
 void TDLibWrapper::getSupergroupMembers(const QString &groupId, int limit, int offset)
 {
     LOG("Retrieving SupergroupMembers");
@@ -1886,6 +1898,22 @@ void TDLibWrapper::getPageSource(const QString &address)
     connect(reply, SIGNAL(finished()), this, SLOT(handleGetPageSourceFinished()));
 }
 
+// Custom emoji reactions are passed around as "customEmoji:<id>",
+// see getReactionKey() in functions.js
+static QVariantMap newReactionType(const QString &reaction)
+{
+    const QString customEmojiPrefix("customEmoji:");
+    QVariantMap reactionType;
+    if (reaction.startsWith(customEmojiPrefix)) {
+        reactionType.insert(_TYPE, "reactionTypeCustomEmoji");
+        reactionType.insert("custom_emoji_id", reaction.mid(customEmojiPrefix.length()));
+    } else {
+        reactionType.insert(_TYPE, REACTION_TYPE_EMOJI);
+        reactionType.insert(EMOJI, reaction);
+    }
+    return reactionType;
+}
+
 void TDLibWrapper::addMessageReaction(qlonglong chatId, qlonglong messageId, const QString &reaction)
 {
     QVariantMap requestObject;
@@ -1897,10 +1925,7 @@ void TDLibWrapper::addMessageReaction(qlonglong chatId, qlonglong messageId, con
         //     "@type": "reactionTypeEmoji",
         //     "emoji": "..."
         // }
-        QVariantMap reactionType;
-        reactionType.insert(_TYPE, REACTION_TYPE_EMOJI);
-        reactionType.insert(EMOJI, reaction);
-        requestObject.insert(REACTION_TYPE, reactionType);
+        requestObject.insert(REACTION_TYPE, newReactionType(reaction));
         requestObject.insert(_TYPE, "addMessageReaction");
         LOG("Add message reaction" << chatId << messageId << reaction);
     } else {
@@ -1921,10 +1946,7 @@ void TDLibWrapper::removeMessageReaction(qlonglong chatId, qlonglong messageId, 
         //     "@type": "reactionTypeEmoji",
         //     "emoji": "..."
         // }
-        QVariantMap reactionType;
-        reactionType.insert(_TYPE, REACTION_TYPE_EMOJI);
-        reactionType.insert(EMOJI, reaction);
-        requestObject.insert(REACTION_TYPE, reactionType);
+        requestObject.insert(REACTION_TYPE, newReactionType(reaction));
         requestObject.insert(_TYPE, "removeMessageReaction");
         LOG("Remove message reaction" << chatId << messageId << reaction);
     } else {

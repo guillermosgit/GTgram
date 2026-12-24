@@ -118,7 +118,11 @@ ListItem {
         }
         for (var i = 0; i < reactions.length; i++) {
             var reaction = reactions[i]
-            var reactionText = reaction.reaction ? reaction.reaction : (reaction.type && reaction.type.emoji) ? reaction.type.emoji : ""
+            var reactionText = Functions.getReactionKey(reaction)
+            var customEmojiId = Functions.getCustomEmojiId(reactionText);
+            if (customEmojiId) {
+                reactionText = Functions.getCustomEmojiImage(customEmojiId);
+            }
             if (reactionText) {
                 interactionText += ( "&nbsp;" + Emoji.emojify(reactionText, size) );
                 if (!chatPage.isPrivateChat) {
@@ -131,10 +135,17 @@ ListItem {
         return interactionText;
     }
 
+    // Bindings that depend on this get evaluated again when spoilers
+    // are revealed or custom emoji were loaded
+    property int textRevision: 0
+    function refreshMessageText() {
+        textRevision++;
+    }
+
     function openReactions() {
         if (messageListItem.chatReactions) {
             Debug.log("Using chat reactions")
-            messageListItem.messageReactions = chatReactions
+            messageListItem.messageReactions = Functions.addCustomReactions(chatReactions, reactions)
             showItemCompletelyTimer.requestedIndex = index;
             showItemCompletelyTimer.start();
         } else {
@@ -341,7 +352,7 @@ ListItem {
             if (messageListItem.messageId === messageId &&
                     pageStack.currentPage === chatPage) {
                 Debug.log("Available reactions for this message: " + reactions);
-                messageListItem.messageReactions = reactions;
+                messageListItem.messageReactions = Functions.addCustomReactions(reactions, messageListItem.reactions);
                 showItemCompletelyTimer.requestedIndex = messageIndex;
                 showItemCompletelyTimer.start();
             } else {
@@ -350,6 +361,16 @@ ListItem {
         }
         onReactionsUpdated: {
             chatReactions = tdLibWrapper.getChatReactions(page.chatInformation.id);
+        }
+    }
+
+    Connections {
+        target: customEmojiManager
+        onEmojiLoaded: {
+            if (Functions.hasCustomEmoji(myMessage.content.text) || Functions.hasCustomEmoji(myMessage.content.caption)
+                    || reactions.some(function(reaction) { return !!Functions.getCustomEmojiId(Functions.getReactionKey(reaction)); })) {
+                refreshMessageText();
+            }
         }
     }
 
@@ -409,7 +430,7 @@ ListItem {
     onMyMessageChanged: {
         Debug.log("[ChatModel] This message was updated, index", messageIndex, ", updating content...");
         messageDateText.text = getMessageStatusText(myMessage, messageIndex, chatView.lastReadSentIndex, messageDateText.useElapsed);
-        messageText.text = Emoji.emojify(Functions.getMessageText(myMessage, false, page.myUserId, false), Theme.fontSizeSmall);
+        refreshMessageText();
         if (webPagePreviewLoader.item) {
             webPagePreviewLoader.item.webPageData = Functions.getLinkPreview(myMessage.content);
         }
@@ -558,6 +579,7 @@ ListItem {
                                 myUserId: page.myUserId
                                 layer.enabled: messageInReplyToMouseArea.pressed && !messageListItem.highlighted && !messageListItem.menuOpen
                                 layer.effect: PressEffect { source: messageInReplyToRow }
+                                quote: myMessage.reply_to ? myMessage.reply_to.quote : null
                                 inReplyToMessage: messageInReplyToLoader.inReplyToMessage
                                 inReplyToMessageDeleted: messageInReplyToLoader.inReplyToMessageDeleted
                             }
@@ -655,13 +677,18 @@ ListItem {
                 Text {
                     id: messageText
                     width: parent.width
-                    text: Emoji.emojify(Functions.getMessageText(myMessage, false, page.myUserId, false), Theme.fontSizeMedium)
+                    text: (messageListItem.textRevision, Emoji.emojify(Functions.getMessageText(myMessage, false, page.myUserId, false), Theme.fontSizeMedium))
                     font.pixelSize: Theme.fontSizeSmall
                     font.family: messageListItem.textFontFamily
                     color: messageListItem.textColor
                     wrapMode: Text.Wrap
                     textFormat: Text.StyledText
                     onLinkActivated: {
+                        if (link === Functions.SPOILER_LINK) {
+                            Functions.revealSpoilers(myMessage);
+                            refreshMessageText();
+                            return;
+                        }
                         var chatCommand = Functions.handleLink(link);
                         if(chatCommand) {
                             tdLibWrapper.sendTextMessage(chatInformation.id, chatCommand);
@@ -769,7 +796,7 @@ ListItem {
                     height: ( ( chatPage.isChannel && messageViewCount > 0 ) || reactions.length > 0 ) ? ( Theme.fontSizeExtraSmall + Theme.paddingSmall ) : 0
                     sourceComponent: Component {
                         Label {
-                            text: getInteractionText(messageViewCount, reactions, font.pixelSize, Theme.highlightColor)
+                            text: (messageListItem.textRevision, getInteractionText(messageViewCount, reactions, font.pixelSize, Theme.highlightColor))
                             width: parent.width
                             font.pixelSize: Theme.fontSizeTiny
                             font.family: messageListItem.textFontFamily
@@ -847,7 +874,9 @@ ListItem {
 
                             Image {
                                 id: emojiPicture
-                                source: Emoji.getEmojiPath(modelData)
+                                readonly property string customEmojiId: Functions.getCustomEmojiId(modelData)
+                                source: customEmojiId ? (messageListItem.textRevision, customEmojiManager.getSource(customEmojiId, Theme.primaryColor)) : Emoji.getEmojiPath(modelData)
+                                fillMode: Image.PreserveAspectFit
                                 width: status === Image.Ready ? Theme.fontSizeExtraLarge : 0
                                 height: Theme.fontSizeExtraLarge
                             }
@@ -859,7 +888,7 @@ ListItem {
                             onClicked: {
                                 for (var i = 0; i < reactions.length; i++) {
                                     var reaction = reactions[i]
-                                    var reactionText = reaction.reaction ? reaction.reaction : (reaction.type && reaction.type.emoji) ? reaction.type.emoji : ""
+                                    var reactionText = Functions.getReactionKey(reaction)
                                     if (reactionText === modelData) {
                                         if (reaction.is_chosen) {
                                             // Reaction is already selected
