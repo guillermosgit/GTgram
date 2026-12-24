@@ -40,6 +40,7 @@ SOURCES += src/harbour-gtgram.cpp \
     src/appsettings.cpp \
     src/boolfiltermodel.cpp \
     src/chatpermissionfiltermodel.cpp \
+    src/chatfoldermodel.cpp \
     src/chatlistmodel.cpp \
     src/chatmodel.cpp \
     src/contactsmodel.cpp \
@@ -344,6 +345,7 @@ HEADERS += \
     src/appsettings.h \
     src/boolfiltermodel.h \
     src/chatpermissionfiltermodel.h \
+    src/chatfoldermodel.h \
     src/chatlistmodel.h \
     src/chatmodel.h \
     src/contactsmodel.h \

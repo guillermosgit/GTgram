@@ -42,6 +42,7 @@
 #include "tdlibfile.h"
 #include "tdlibwrapper.h"
 #include "chatpermissionfiltermodel.h"
+#include "chatfoldermodel.h"
 #include "chatlistmodel.h"
 #include "chatmodel.h"
 #include "namedaction.h"
@@ -166,6 +167,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<TDLibFile>(uri, 1, 0, "TDLibFile");
     qmlRegisterType<NamedAction>(uri, 1, 0, "NamedAction");
     qmlRegisterType<TextFilterModel>(uri, 1, 0, "TextFilterModel");
+    qmlRegisterType<ChatFolderModel>(uri, 1, 0, "ChatFolderModel");
     qmlRegisterType<BoolFilterModel>(uri, 1, 0, "BoolFilterModel");
     qmlRegisterType<ChatPermissionFilterModel>(uri, 1, 0, "ChatPermissionFilterModel");
     qmlRegisterSingletonType<DebugLogJS>(uri, 1, 0, "DebugLog", DebugLogJS::createSingleton);

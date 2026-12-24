@@ -51,6 +51,11 @@ signals:
     void chatLastMessageUpdated(const QString &chatId, const QString &order, const QVariantMap &lastMessage);
     void chatOrderUpdated(const QString &chatId, const QString &order);
     void chatPinnedUpdated(qlonglong chatId, bool isPinned);
+    void chatPositionsUpdated(qlonglong chatId, const QVariantList &positions);
+    void chatPositionUpdated(qlonglong chatId, const QVariantMap &position);
+    void chatAddedToList(qlonglong chatId, const QVariantMap &chatList);
+    void chatRemovedFromList(qlonglong chatId, const QVariantMap &chatList);
+    void chatFoldersUpdated(const QVariantList &chatFolders, int mainChatListPosition);
     void chatReadInboxUpdated(const QString &chatId, const QString &lastReadInboxMessageId, int unreadCount);
     void chatReadOutboxUpdated(const QString &chatId, const QString &lastReadOutboxMessageId);
     void chatAvailableReactionsUpdated(const qlonglong &chatId, const QVariantMap &availableReactions);
@@ -146,6 +151,9 @@ private:
     void processUpdateChatLastMessage(const QVariantMap &receivedInformation);
     void processUpdateChatOrder(const QVariantMap &receivedInformation);
     void processUpdateChatPosition(const QVariantMap &receivedInformation);
+    void processUpdateChatAddedToList(const QVariantMap &receivedInformation);
+    void processUpdateChatRemovedFromList(const QVariantMap &receivedInformation);
+    void processUpdateChatFolders(const QVariantMap &receivedInformation);
     void processUpdateChatReadInbox(const QVariantMap &receivedInformation);
     void processUpdateChatReadOutbox(const QVariantMap &receivedInformation);
     void processUpdateChatAvailableReactions(const QVariantMap &receivedInformation);

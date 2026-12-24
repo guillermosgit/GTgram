@@ -608,10 +608,11 @@ Page {
         }
         // Walk the chat list onwards from the current chat and wrap around. This is
         // the full list, not the overview's filtered view, so it also finds unread
-        // chats outside the category currently selected there.
+        // chats outside the category currently selected there. Archived chats don't
+        // count, like in the overview.
         for (i = 1; i <= chatCount; i++) {
             var chat = chatListModel.get((currentIndex + i) % chatCount);
-            if (String(chat.chat_id) !== currentChatId
+            if (String(chat.chat_id) !== currentChatId && !chat.is_archived
                     && (chat.unread_count > 0 || chat.is_marked_as_unread)) {
                 return chat;
             }

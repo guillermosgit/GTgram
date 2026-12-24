@@ -81,7 +81,12 @@ namespace {
         }
         return state;
     }
+    const QString CHAT_LIST("chat_list");
     const QString CHAT_LIST_MAIN("chatListMain");
+    const QString CHAT_LIST_ARCHIVE("chatListArchive");
+    const QString CHAT_LIST_FOLDER("chatListFolder");
+    const QString CHAT_FOLDER_ID("chat_folder_id");
+    const QString LOAD_CHAT_LIST("loadChatList");
     const QString CHAT_AVAILABLE_REACTIONS("available_reactions");
     const QString CHAT_AVAILABLE_REACTIONS_ALL("chatAvailableReactionsAll");
     const QString CHAT_AVAILABLE_REACTIONS_SOME("chatAvailableReactionsSome");
@@ -128,6 +133,7 @@ TDLibWrapper::TDLibWrapper(AppSettings *settings, MceInterface *mce, QObject *pa
     , mceInterface(mce)
     , exitAfterClose(false)
     , authorizationState(AuthorizationState::Closed)
+    , mainChatListPosition(0)
     , versionNumber(0)
     , joinChatRequested(false)
     , isLoggingOut(false)
@@ -232,6 +238,11 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(chatPhotoUpdated(qlonglong, QVariantMap)), this, SIGNAL(chatPhotoUpdated(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(chatTitleUpdated(QString, QString)), this, SIGNAL(chatTitleUpdated(QString, QString)));
     connect(this->tdLibReceiver, SIGNAL(chatPinnedUpdated(qlonglong, bool)), this, SIGNAL(chatPinnedUpdated(qlonglong, bool)));
+    connect(this->tdLibReceiver, SIGNAL(chatPositionsUpdated(qlonglong, QVariantList)), this, SIGNAL(chatPositionsUpdated(qlonglong, QVariantList)));
+    connect(this->tdLibReceiver, SIGNAL(chatPositionUpdated(qlonglong, QVariantMap)), this, SIGNAL(chatPositionUpdated(qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(chatAddedToList(qlonglong, QVariantMap)), this, SIGNAL(chatAddedToList(qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(chatRemovedFromList(qlonglong, QVariantMap)), this, SIGNAL(chatRemovedFromList(qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(chatFoldersUpdated(QVariantList, int)), this, SLOT(handleChatFoldersUpdated(QVariantList, int)));
     connect(this->tdLibReceiver, SIGNAL(chatPinnedMessageUpdated(qlonglong, qlonglong)), this, SIGNAL(chatPinnedMessageUpdated(qlonglong, qlonglong)));
     connect(this->tdLibReceiver, SIGNAL(messageIsPinnedUpdated(qlonglong, qlonglong, bool)), this, SLOT(handleMessageIsPinnedUpdated(qlonglong, qlonglong, bool)));
     connect(this->tdLibReceiver, SIGNAL(usersReceived(QString, QVariantList, int)), this, SIGNAL(usersReceived(QString, QVariantList, int)));
@@ -246,7 +257,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(userPrivacySettingRules(QVariantMap)), this, SLOT(handleUserPrivacySettingRules(QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(userPrivacySettingRulesUpdated(QVariantMap)), this, SLOT(handleUpdatedUserPrivacySettingRules(QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(messageInteractionInfoUpdated(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageInteractionInfoUpdated(qlonglong, qlonglong, QVariantMap)));
-    connect(this->tdLibReceiver, SIGNAL(okReceived(QString)), this, SIGNAL(okReceived(QString)));
+    connect(this->tdLibReceiver, SIGNAL(okReceived(QString)), this, SLOT(handleOkReceived(QString)));
     connect(this->tdLibReceiver, SIGNAL(sessionsReceived(int, QVariantList)), this, SIGNAL(sessionsReceived(int, QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(availableReactionsReceived(qlonglong, QStringList)), this, SIGNAL(availableReactionsReceived(qlonglong, QStringList)));
     connect(this->tdLibReceiver, SIGNAL(chatUnreadMentionCountUpdated(qlonglong, int)), this, SIGNAL(chatUnreadMentionCountUpdated(qlonglong, int)));
@@ -347,6 +358,35 @@ void TDLibWrapper::getChats()
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "loadChats");
     requestObject.insert("limit", 5);
+    this->sendRequest(requestObject);
+}
+
+// Loads the given chat list to its end, page by page: every "ok" asks for the
+// next page (see handleOkReceived), until TDLib answers with a 404 error.
+void TDLibWrapper::loadChatList(int chatList)
+{
+    if (this->loadingChatLists.contains(chatList) || this->loadedChatLists.contains(chatList)) {
+        return;
+    }
+    LOG("Loading chat list" << chatList);
+    this->loadingChatLists.insert(chatList);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "loadChats");
+    requestObject.insert(CHAT_LIST, chatListToMap(chatList));
+    requestObject.insert("limit", 100);
+    requestObject.insert(_EXTRA, LOAD_CHAT_LIST + ":" + QString::number(chatList));
+    this->sendRequest(requestObject);
+}
+
+// A chat is either in the main list or in the archive, so adding it to one of
+// them takes it out of the other.
+void TDLibWrapper::addChatToList(qlonglong chatId, int chatList)
+{
+    LOG("Adding chat" << chatId << "to list" << chatList);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "addChatToList");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(CHAT_LIST, chatListToMap(chatList));
     this->sendRequest(requestObject);
 }
 
@@ -1319,14 +1359,12 @@ void TDLibWrapper::toggleChatIsMarkedAsUnread(qlonglong chatId, bool isMarkedAsU
     this->sendRequest(requestObject);
 }
 
-void TDLibWrapper::toggleChatIsPinned(qlonglong chatId, bool isPinned)
+void TDLibWrapper::toggleChatIsPinned(qlonglong chatId, bool isPinned, int chatList)
 {
-    LOG("Toggle chat is pinned" << chatId << isPinned);
+    LOG("Toggle chat is pinned" << chatId << isPinned << "in list" << chatList);
     QVariantMap requestObject;
     requestObject.insert(_TYPE, "toggleChatIsPinned");
-    QVariantMap chatListMap;
-    chatListMap.insert(_TYPE, CHAT_LIST_MAIN);
-    requestObject.insert("chat_list", chatListMap);
+    requestObject.insert(CHAT_LIST, chatListToMap(chatList));
     requestObject.insert(CHAT_ID, chatId);
     requestObject.insert("is_pinned", isPinned);
     requestObject.insert("is_marked_as_unread", isPinned);
@@ -2101,6 +2139,11 @@ void TDLibWrapper::handleAuthorizationStateChanged(const QString &authorizationS
         this->superGroups.clear();
         this->usersById.clear();
         this->usersByName.clear();
+        this->loadingChatLists.clear();
+        this->loadedChatLists.clear();
+        this->chatListUnreadCounts.clear();
+        emit chatListUnreadCountsUpdated();
+        this->handleChatFoldersUpdated(QVariantList(), 0);
         this->tdLibReceiver->setActive(false);
         while (this->tdLibReceiver->isRunning()) {
             QCoreApplication::processEvents(QEventLoop::AllEvents, 1000);
@@ -2243,10 +2286,89 @@ void TDLibWrapper::handleUnreadMessageCountUpdated(const QVariantMap &messageCou
 
 void TDLibWrapper::handleUnreadChatCountUpdated(const QVariantMap &chatCountInformation)
 {
+    const int chatList = chatListFromMap(chatCountInformation.value(CHAT_LIST).toMap());
+    if (chatList != ChatListUnknown) {
+        this->chatListUnreadCounts.insert(QString::number(chatList), chatCountInformation.value("unread_count"));
+        emit chatListUnreadCountsUpdated();
+    }
     if (chatCountInformation.value(CHAT_LIST_TYPE).toString() == CHAT_LIST_MAIN) {
         this->unreadChatInformation = chatCountInformation;
         emit unreadChatCountUpdated(chatCountInformation);
     }
+}
+
+void TDLibWrapper::handleChatFoldersUpdated(const QVariantList &updatedChatFolders, int updatedMainChatListPosition)
+{
+    this->chatFolders = updatedChatFolders;
+    this->mainChatListPosition = updatedMainChatListPosition;
+    // A changed folder can have chats that were not loaded yet
+    const bool archiveLoaded = this->loadedChatLists.contains(ChatListArchive);
+    this->loadedChatLists.clear();
+    if (archiveLoaded) {
+        this->loadedChatLists.insert(ChatListArchive);
+    }
+    emit chatFoldersUpdated();
+}
+
+void TDLibWrapper::handleOkReceived(const QString &request)
+{
+    if (request.startsWith(LOAD_CHAT_LIST + ":")) {
+        const int chatList = request.mid(LOAD_CHAT_LIST.length() + 1).toInt();
+        // Not in the set anymore if TDLib was restarted in the meantime
+        if (this->loadingChatLists.remove(chatList)) {
+            this->loadChatList(chatList);
+        }
+        return;
+    }
+    emit okReceived(request);
+}
+
+QVariantList TDLibWrapper::getChatFolders() const
+{
+    return this->chatFolders;
+}
+
+int TDLibWrapper::getMainChatListPosition() const
+{
+    return this->mainChatListPosition;
+}
+
+QVariantMap TDLibWrapper::getChatListUnreadCounts() const
+{
+    return this->chatListUnreadCounts;
+}
+
+int TDLibWrapper::chatListFromMap(const QVariantMap &chatList)
+{
+    const QString type(chatList.value(_TYPE).toString());
+    if (type == CHAT_LIST_MAIN) {
+        return ChatListMain;
+    }
+    if (type == CHAT_LIST_ARCHIVE) {
+        return ChatListArchive;
+    }
+    if (type == CHAT_LIST_FOLDER) {
+        return chatList.value(CHAT_FOLDER_ID).toInt();
+    }
+    return ChatListUnknown;
+}
+
+QVariantMap TDLibWrapper::chatListToMap(int chatList)
+{
+    QVariantMap chatListMap;
+    switch (chatList) {
+    case ChatListMain:
+        chatListMap.insert(_TYPE, CHAT_LIST_MAIN);
+        break;
+    case ChatListArchive:
+        chatListMap.insert(_TYPE, CHAT_LIST_ARCHIVE);
+        break;
+    default:
+        chatListMap.insert(_TYPE, CHAT_LIST_FOLDER);
+        chatListMap.insert(CHAT_FOLDER_ID, chatList);
+        break;
+    }
+    return chatListMap;
 }
 
 void TDLibWrapper::handleAvailableReactionsUpdated(qlonglong chatId, const QVariantMap &availableReactions)
@@ -2337,6 +2459,15 @@ void TDLibWrapper::handleErrorReceived(int code, const QString &message, const Q
         } else if (parts.size() == 2 && parts.at(0) == QStringLiteral("getChatPinnedMessages")) {
             LOG("Could not get pinned messages" << parts.at(1) << code << message);
             emit pinnedMessagesReceived(parts.at(1).toLongLong(), QVariantList());
+            return;
+        } else if (parts.size() == 2 && parts.at(0) == LOAD_CHAT_LIST) {
+            // 404 is the regular end of the list, anything else is retried the
+            // next time the list is opened
+            const int chatList = parts.at(1).toInt();
+            LOG("Finished loading chat list" << chatList << code << message);
+            if (this->loadingChatLists.remove(chatList) && code == 404) {
+                this->loadedChatLists.insert(chatList);
+            }
             return;
         }
     }

@@ -33,6 +33,9 @@ namespace {
     const QString PHOTO("photo");
     const QString SMALL("small");
     const QString ORDER("order");
+    const QString LIST("list");
+    const QString POSITIONS("positions");
+    const QString CHAT_LISTS("chat_lists");
     const QString CHAT_ID("chat_id");
     const QString CONTENT("content");
     const QString LAST_MESSAGE("last_message");
@@ -64,7 +67,19 @@ public:
 
     ChatData(TDLibWrapper *tdLibWrapper, const QVariantMap &data);
 
+    struct Position {
+        Position() : order(0), isPinned(false) {}
+        qlonglong order;
+        bool isPinned;
+    };
+
     int compareTo(const ChatData *chat) const;
+    int compareInChatList(const ChatData *chat, int chatListId) const;
+    bool isArchived() const;
+    bool isInChatList(int chatListId) const;
+    bool isPinnedInChatList(int chatListId) const;
+    void setPosition(const QVariantMap &position);
+    void setPositions(const QVariantList &positionList);
     bool setOrder(const QString &order);
     const QVariant lastMessage(const QString &key) const;
     QString title() const;
@@ -102,6 +117,8 @@ public:
     TDLibWrapper::ChatType chatType;
     TDLibWrapper::ChatMemberStatus memberStatus;
     TDLibWrapper::SecretChatState secretChatState;
+    QHash<int,Position> positions; // By chat list, see TDLibWrapper::ChatList
+    QSet<int> chatLists;
 
 };
 
@@ -128,15 +145,83 @@ ChatListModel::ChatData::ChatData(TDLibWrapper *tdLibWrapper, const QVariantMap 
     case TDLibWrapper::ChatTypeSecret:
         break;
     }
+    setPositions(data.value(POSITIONS).toList());
+    const QVariantList chatListMaps(data.value(CHAT_LISTS).toList());
+    for (int i = 0; i < chatListMaps.count(); i++) {
+        chatLists.insert(TDLibWrapper::chatListFromMap(chatListMaps.at(i).toMap()));
+    }
 }
 
 int ChatListModel::ChatData::compareTo(const ChatData *other) const
 {
+    // Archived chats have no order in the main chat list. They follow all the
+    // other chats, in the order of the archive.
+    if (isArchived() != other->isArchived()) {
+        return isArchived() ? 1 : -1;
+    }
+    if (isArchived()) {
+        return compareInChatList(other, TDLibWrapper::ChatListArchive);
+    }
     if (order == other->order) {
         return (chatId < other->chatId) ? 1 : -1;
     } else {
         // This puts most recent ones to the top of the list
         return (order < other->order) ? 1 : -1;
+    }
+}
+
+int ChatListModel::ChatData::compareInChatList(const ChatData *other, int chatListId) const
+{
+    const qlonglong listOrder = positions.value(chatListId).order;
+    const qlonglong otherListOrder = other->positions.value(chatListId).order;
+    if (listOrder == otherListOrder) {
+        return (chatId < other->chatId) ? 1 : -1;
+    }
+    return (listOrder < otherListOrder) ? 1 : -1;
+}
+
+bool ChatListModel::ChatData::isArchived() const
+{
+    return chatLists.contains(TDLibWrapper::ChatListArchive);
+}
+
+bool ChatListModel::ChatData::isInChatList(int chatListId) const
+{
+    switch (chatListId) {
+    case TDLibWrapper::ChatListMain:
+        // Not every chat shown in the main list has a position there
+        return !isArchived();
+    case TDLibWrapper::ChatListArchive:
+        return isArchived();
+    default:
+        return positions.contains(chatListId);
+    }
+}
+
+bool ChatListModel::ChatData::isPinnedInChatList(int chatListId) const
+{
+    return (chatListId == TDLibWrapper::ChatListMain) ? isPinned() : positions.value(chatListId).isPinned;
+}
+
+void ChatListModel::ChatData::setPosition(const QVariantMap &positionMap)
+{
+    const int chatListId = TDLibWrapper::chatListFromMap(positionMap.value(LIST).toMap());
+    Position position;
+    position.order = positionMap.value(ORDER).toLongLong();
+    position.isPinned = positionMap.value(IS_PINNED).toBool();
+    if (position.order) {
+        positions.insert(chatListId, position);
+    } else {
+        // That's how TDLib removes a chat from a list
+        positions.remove(chatListId);
+    }
+}
+
+void ChatListModel::ChatData::setPositions(const QVariantList &positionList)
+{
+    positions.clear();
+    for (int i = 0; i < positionList.count(); i++) {
+        setPosition(positionList.at(i).toMap());
     }
 }
 
@@ -384,7 +469,7 @@ QVector<int> ChatListModel::ChatData::updateSecretChat(const QVariantMap &secret
     return changedRoles;
 }
 
-ChatListModel::ChatListModel(TDLibWrapper *tdLibWrapper, AppSettings *appSettings) : showHiddenChats(false)
+ChatListModel::ChatListModel(TDLibWrapper *tdLibWrapper, AppSettings *appSettings) : showHiddenChats(false), archivedChatsFound(false)
 {
     this->tdLibWrapper = tdLibWrapper;
     this->appSettings = appSettings;
@@ -404,6 +489,10 @@ ChatListModel::ChatListModel(TDLibWrapper *tdLibWrapper, AppSettings *appSetting
     connect(tdLibWrapper, SIGNAL(chatTitleUpdated(QString, QString)), this, SLOT(handleChatTitleUpdated(QString, QString)));
     connect(tdLibWrapper, SIGNAL(chatIsMarkedAsUnreadUpdated(qlonglong, bool)), this, SLOT(handleChatIsMarkedAsUnreadUpdated(qlonglong, bool)));
     connect(tdLibWrapper, SIGNAL(chatPinnedUpdated(qlonglong, bool)), this, SLOT(handleChatPinnedUpdated(qlonglong, bool)));
+    connect(tdLibWrapper, SIGNAL(chatPositionsUpdated(qlonglong, QVariantList)), this, SLOT(handleChatPositionsUpdated(qlonglong, QVariantList)));
+    connect(tdLibWrapper, SIGNAL(chatPositionUpdated(qlonglong, QVariantMap)), this, SLOT(handleChatPositionUpdated(qlonglong, QVariantMap)));
+    connect(tdLibWrapper, SIGNAL(chatAddedToList(qlonglong, QVariantMap)), this, SLOT(handleChatAddedToList(qlonglong, QVariantMap)));
+    connect(tdLibWrapper, SIGNAL(chatRemovedFromList(qlonglong, QVariantMap)), this, SLOT(handleChatRemovedFromList(qlonglong, QVariantMap)));
     connect(tdLibWrapper, SIGNAL(chatDraftMessageUpdated(qlonglong, QVariantMap, QString)), this, SLOT(handleChatDraftMessageUpdated(qlonglong, QVariantMap, QString)));
     connect(tdLibWrapper, SIGNAL(chatUnreadMentionCountUpdated(qlonglong, int)), this, SLOT(handleChatUnreadMentionCountUpdated(qlonglong, int)));
     connect(tdLibWrapper, SIGNAL(chatUnreadReactionCountUpdated(qlonglong, int)), this, SLOT(handleChatUnreadReactionCountUpdated(qlonglong, int)));
@@ -417,6 +506,11 @@ ChatListModel::ChatListModel(TDLibWrapper *tdLibWrapper, AppSettings *appSetting
     connect(this, SIGNAL(rowsInserted(QModelIndex,int,int)), SIGNAL(countChanged()));
     connect(this, SIGNAL(rowsRemoved(QModelIndex,int,int)), SIGNAL(countChanged()));
     connect(this, SIGNAL(modelReset()), SIGNAL(countChanged()));
+    // Archived chats are at the end, so these cover every way the first one can
+    // appear or the last one can go
+    connect(this, &QAbstractItemModel::rowsInserted, this, &ChatListModel::updateHasArchivedChats);
+    connect(this, &QAbstractItemModel::rowsRemoved, this, &ChatListModel::updateHasArchivedChats);
+    connect(this, &QAbstractItemModel::modelReset, this, &ChatListModel::updateHasArchivedChats);
 }
 
 ChatListModel::~ChatListModel()
@@ -428,8 +522,13 @@ ChatListModel::~ChatListModel()
 
 void ChatListModel::reset()
 {
+    beginResetModel();
+    qDeleteAll(chatList);
+    qDeleteAll(hiddenChats);
     chatList.clear();
+    chatIndexMap.clear();
     hiddenChats.clear();
+    endResetModel();
 }
 
 QHash<int,QByteArray> ChatListModel::roleNames() const
@@ -460,6 +559,8 @@ QHash<int,QByteArray> ChatListModel::roleNames() const
     roles.insert(ChatListModel::RoleDraftMessageDate, "draft_message_date");
     roles.insert(ChatListModel::RoleDraftMessageText, "draft_message_text");
     roles.insert(ChatListModel::RoleChatCategory, "chatcategory");
+    roles.insert(ChatListModel::RoleIsArchived, "is_archived");
+    roles.insert(ChatListModel::RoleChatLists, "chat_lists");
     return roles;
 }
 
@@ -504,6 +605,14 @@ QVariant ChatListModel::data(const QModelIndex &index, int role) const
             case TDLibWrapper::ChatTypeSecret:
             default: return QStringLiteral("private");
             }
+        case ChatListModel::RoleIsArchived: return data->isArchived();
+        case ChatListModel::RoleChatLists: {
+            QVariantList chatListIds;
+            foreach (int chatListId, data->positions.keys()) {
+                chatListIds.append(chatListId);
+            }
+            return chatListIds;
+        }
         case ChatListModel::RoleDraftMessageText: return data->draftMessageText();
         case ChatListModel::RoleDraftMessageDate: return data->draftMessageDate();
         }
@@ -598,6 +707,9 @@ void ChatListModel::calculateUnreadState()
         QListIterator<ChatData*> chatIterator(this->chatList);
         while (chatIterator.hasNext()) {
             ChatData *currentChat = chatIterator.next();
+            if (currentChat->isArchived()) {
+                continue;
+            }
             int unreadCount = currentChat->unreadCount();
             if (unreadCount > 0) {
                 unreadChats++;
@@ -641,6 +753,7 @@ void ChatListModel::updateChatVisibility(const TDLibWrapper::Group *group)
             LOG("Hiding chat" << chat->chatId << "at" << i);
             beginRemoveRows(QModelIndex(), i, i);
             chatList.removeAt(i);
+            chatIndexMap.remove(chat->chatId);
             // Update damaged part of the map
             const int n = chatList.size();
             for (int pos = i; pos < n; pos++) {
@@ -685,6 +798,7 @@ void ChatListModel::updateSecretChatVisibility(const QVariantMap secretChatDetai
             LOG("Hiding chat" << chat->chatId << "at" << i);
             beginRemoveRows(QModelIndex(), i, i);
             chatList.removeAt(i);
+            chatIndexMap.remove(chat->chatId);
             // Update damaged part of the map
             const int n = chatList.size();
             for (int pos = i; pos < n; pos++) {
@@ -712,6 +826,36 @@ void ChatListModel::setShowAllChats(bool showAll)
         updateChatVisibility(Q_NULLPTR);
         emit showAllChatsChanged();
     }
+}
+
+bool ChatListModel::hasArchivedChats() const
+{
+    return archivedChatsFound;
+}
+
+void ChatListModel::updateHasArchivedChats()
+{
+    // Archived chats are always at the end of the list
+    const bool found = !chatList.isEmpty() && chatList.last()->isArchived();
+    if (archivedChatsFound != found) {
+        archivedChatsFound = found;
+        emit hasArchivedChatsChanged();
+    }
+}
+
+bool ChatListModel::isInChatList(int row, int chatListId) const
+{
+    return row >= 0 && row < chatList.size() && chatList.at(row)->isInChatList(chatListId);
+}
+
+bool ChatListModel::isPinnedInChatList(int row, int chatListId) const
+{
+    return row >= 0 && row < chatList.size() && chatList.at(row)->isPinnedInChatList(chatListId);
+}
+
+bool ChatListModel::isBeforeInChatList(int row, int otherRow, int chatListId) const
+{
+    return row != otherRow && chatList.at(row)->compareInChatList(chatList.at(otherRow), chatListId) < 0;
 }
 
 void ChatListModel::handleChatDiscovered(const QString &, const QVariantMap &chatToBeAdded)
@@ -973,6 +1117,62 @@ void ChatListModel::handleChatPinnedUpdated(qlonglong chatId, bool chatIsPinned)
             LOG("Updating chat is pinned for hidden chat" << chatId);
             chat->chatData.insert(IS_PINNED, chatIsPinned);
         }
+    }
+}
+
+ChatListModel::ChatData *ChatListModel::findChat(qlonglong chatId) const
+{
+    return chatIndexMap.contains(chatId) ? chatList.at(chatIndexMap.value(chatId)) : hiddenChats.value(chatId);
+}
+
+void ChatListModel::handleChatListsChanged(qlonglong chatId)
+{
+    if (chatIndexMap.contains(chatId)) {
+        const QModelIndex modelIndex(index(updateChatOrder(chatIndexMap.value(chatId))));
+        QVector<int> changedRoles;
+        changedRoles.append(ChatListModel::RoleIsArchived);
+        changedRoles.append(ChatListModel::RoleChatLists);
+        changedRoles.append(ChatListModel::RoleIsPinned);
+        emit dataChanged(modelIndex, modelIndex, changedRoles);
+        updateHasArchivedChats();
+    }
+}
+
+void ChatListModel::handleChatPositionsUpdated(qlonglong chatId, const QVariantList &positions)
+{
+    ChatData *chat = findChat(chatId);
+    if (chat) {
+        LOG("Updating positions of" << chatId);
+        chat->setPositions(positions);
+        handleChatListsChanged(chatId);
+    }
+}
+
+void ChatListModel::handleChatPositionUpdated(qlonglong chatId, const QVariantMap &position)
+{
+    ChatData *chat = findChat(chatId);
+    if (chat) {
+        LOG("Updating position of" << chatId);
+        chat->setPosition(position);
+        handleChatListsChanged(chatId);
+    }
+}
+
+void ChatListModel::handleChatAddedToList(qlonglong chatId, const QVariantMap &chatListMap)
+{
+    ChatData *chat = findChat(chatId);
+    if (chat) {
+        chat->chatLists.insert(TDLibWrapper::chatListFromMap(chatListMap));
+        handleChatListsChanged(chatId);
+    }
+}
+
+void ChatListModel::handleChatRemovedFromList(qlonglong chatId, const QVariantMap &chatListMap)
+{
+    ChatData *chat = findChat(chatId);
+    if (chat) {
+        chat->chatLists.remove(TDLibWrapper::chatListFromMap(chatListMap));
+        handleChatListsChanged(chatId);
     }
 }
 

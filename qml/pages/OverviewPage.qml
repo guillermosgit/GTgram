@@ -91,6 +91,8 @@ Page {
         interval: 600
         onTriggered: {
             chatListModel.calculateUnreadState();
+            // Tells whether there is an archive to show a tab for
+            tdLibWrapper.loadChatList(TelegramAPI.ChatListArchive);
             tdLibWrapper.getRecentStickers();
             tdLibWrapper.getInstalledStickerSets();
             tdLibWrapper.getContacts();
@@ -103,29 +105,70 @@ Page {
         }
     }
 
+    // The selected tab: a chat list (TelegramAPI.ChatListMain, ChatListArchive or
+    // the ID of a Telegram folder) and, within the main list, a chat category
+    property int currentChatList: TelegramAPI.ChatListMain
     property string categoryFilter: ""
 
-    TextFilterModel {
-        id: chatCategoryModel
-        // Tried keeping this always active (an empty filterText already
-        // matches every row) to avoid the view's model-object swap when
-        // switching tabs - but chatListModel does frequent endMoveRows()
-        // during initial sync/reordering, and routing those through this
-        // proxy even while on "All" made QQmlDelegateModel re-incubate
-        // delegates on every reorder instead of cheaply repositioning them,
-        // hanging the whole app during chat-list load. Back to nulling
-        // sourceModel for "All" so it bypasses this proxy entirely and gets
-        // ListView's native (cheap) row-move handling straight from
-        // chatListModel - the tab-switch cost this reintroduces is a much
-        // smaller problem than an unresponsive app.
-        sourceModel: overviewPage.categoryFilter === "" ? null : chatListModel
-        filterRoleName: "chatcategory"
-        filterText: overviewPage.categoryFilter
+    // Telegram's own folders around the main list, in the order chosen there, then
+    // the fixed categories and the archive
+    property var chatTabs: {
+        var tabs = [];
+        var folders = tdLibWrapper.chatFolders;
+        for (var i = 0; i < folders.length; i++) {
+            tabs.push({ chatList: folders[i].id, category: "", label: folders[i].title });
+        }
+        tabs.splice(Math.min(tdLibWrapper.mainChatListPosition, tabs.length), 0,
+                    { chatList: TelegramAPI.ChatListMain, category: "", label: qsTr("All") });
+        tabs.push({ chatList: TelegramAPI.ChatListMain, category: "private", label: qsTr("Private") });
+        tabs.push({ chatList: TelegramAPI.ChatListMain, category: "group", label: qsTr("Groups") });
+        tabs.push({ chatList: TelegramAPI.ChatListMain, category: "channel", label: qsTr("Channels") });
+        if (chatListModel.hasArchivedChats) {
+            tabs.push({ chatList: TelegramAPI.ChatListArchive, category: "", label: qsTr("Archive") });
+        }
+        return tabs;
+    }
+
+    onChatTabsChanged: {
+        for (var i = 0; i < chatTabs.length; i++) {
+            if (isCurrentTab(chatTabs[i])) {
+                // The folder may have been changed, get chats that are new in it
+                loadCurrentChatList();
+                return;
+            }
+        }
+        // The folder was deleted or the last chat has left the archive
+        selectTab({ chatList: TelegramAPI.ChatListMain, category: "" });
+    }
+
+    function isCurrentTab(tab) {
+        return tab.chatList === currentChatList && tab.category === categoryFilter;
+    }
+
+    function selectTab(tab) {
+        currentChatList = tab.chatList;
+        categoryFilter = tab.category;
+        loadCurrentChatList();
+        chatListView.positionViewAtBeginning();
+    }
+
+    function loadCurrentChatList() {
+        // TDLib loads the main list on its own
+        if (currentChatList !== TelegramAPI.ChatListMain) {
+            tdLibWrapper.loadChatList(currentChatList);
+        }
+    }
+
+    ChatFolderModel {
+        id: chatFolderModel
+        sourceModel: chatListModel
+        chatList: overviewPage.currentChatList
+        category: overviewPage.categoryFilter
     }
 
     TextFilterModel {
         id: chatListProxyModel
-        sourceModel: (chatSearchField.opacity > 0) ? (chatCategoryModel.sourceModel ? chatCategoryModel : chatListModel) : null
+        sourceModel: (chatSearchField.opacity > 0) ? chatFolderModel : null
         filterRoleName: "filter"
         filterText: chatSearchField.text
     }
@@ -242,6 +285,7 @@ Page {
             updateSecondaryContentTimer.stop();
             loadingBusyIndicator.text = qsTr("Logging out")
             overviewPage.logoutLoading = true;
+            overviewPage.selectTab({ chatList: TelegramAPI.ChatListMain, category: "" });
             chatListModel.reset();
             break;
         default:
@@ -410,7 +454,7 @@ Page {
             }
         }
 
-        Row {
+        ListView {
             id: categoryTabs
             anchors {
                 top: pageHeader.bottom
@@ -421,33 +465,60 @@ Page {
             visible: overviewPage.chatListCreated && !overviewPage.logoutLoading
             opacity: visible ? 1 : 0
             Behavior on opacity { FadeAnimation {} }
-            property var tabs: [
-                { key: "", label: qsTr("All") },
-                { key: "private", label: qsTr("Private") },
-                { key: "group", label: qsTr("Groups") },
-                { key: "channel", label: qsTr("Channels") }
-            ]
-            Repeater {
-                model: categoryTabs.tabs
-                delegate: BackgroundItem {
-                    width: categoryTabs.width / categoryTabs.tabs.length
-                    height: categoryTabs.height
-                    onClicked: overviewPage.categoryFilter = modelData.key
+            orientation: ListView.Horizontal
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            model: overviewPage.chatTabs
+            onModelChanged: showCurrentTab()
+
+            function showCurrentTab() {
+                for (var i = 0; i < overviewPage.chatTabs.length; i++) {
+                    if (overviewPage.isCurrentTab(overviewPage.chatTabs[i])) {
+                        positionViewAtIndex(i, ListView.Contain);
+                    }
+                }
+            }
+
+            delegate: BackgroundItem {
+                id: tabItem
+                property bool isCurrent: overviewPage.isCurrentTab(modelData)
+                // Unread chats, only for the lists that have no other hint in the app
+                property int unreadChats: modelData.chatList === TelegramAPI.ChatListMain
+                                          ? 0 : (tdLibWrapper.chatListUnreadCounts[modelData.chatList] || 0)
+                // Tabs share the width while they fit, and scroll once they don't
+                width: Math.max(categoryTabs.width / overviewPage.chatTabs.length, tabContent.width + 2 * Theme.paddingLarge)
+                height: categoryTabs.height
+                onClicked: {
+                    overviewPage.selectTab(modelData);
+                    categoryTabs.positionViewAtIndex(index, ListView.Contain);
+                }
+                Row {
+                    id: tabContent
+                    anchors.centerIn: parent
+                    spacing: Theme.paddingSmall
                     Label {
-                        anchors.centerIn: parent
-                        text: modelData.label
+                        id: tabLabel
+                        text: Emoji.emojify(Functions.enhanceHtmlEntities(modelData.label), font.pixelSize)
+                        textFormat: Text.StyledText
                         font.pixelSize: Theme.fontSizeSmall
-                        color: overviewPage.categoryFilter === modelData.key
+                        color: tabItem.isCurrent
                                ? Theme.highlightColor
-                               : (highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor)
+                               : (tabItem.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor)
                     }
-                    Rectangle {
-                        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-                        width: parent.width * 0.55
-                        height: 3
+                    Label {
+                        anchors.verticalCenter: tabLabel.verticalCenter
+                        visible: tabItem.unreadChats > 0
+                        text: Functions.formatUnreadCount(tabItem.unreadChats)
+                        font.pixelSize: Theme.fontSizeExtraSmall
                         color: Theme.highlightColor
-                        visible: overviewPage.categoryFilter === modelData.key
                     }
+                }
+                Rectangle {
+                    anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+                    width: parent.width * 0.55
+                    height: 3
+                    color: Theme.highlightColor
+                    visible: tabItem.isCurrent
                 }
             }
         }
@@ -463,8 +534,7 @@ Page {
             clip: true
             opacity: (overviewPage.chatListCreated && !overviewPage.logoutLoading) ? 1 : 0
             Behavior on opacity { FadeAnimation {} }
-            model: chatListProxyModel.sourceModel ? chatListProxyModel
-                 : (chatCategoryModel.sourceModel ? chatCategoryModel : chatListModel)
+            model: chatListProxyModel.sourceModel ? chatListProxyModel : chatFolderModel
             move: Transition {
                 NumberAnimation { properties: "y"; duration: 200; easing.type: Easing.InOutCubic }
             }
@@ -473,6 +543,7 @@ Page {
             }
             delegate: ChatListViewItem {
                 ownUserId: overviewPage.ownUserId
+                chatList: overviewPage.currentChatList
                 isVerified: is_verified
                 onClicked: {
                     pageStack.push(Qt.resolvedUrl("../pages/ChatPage.qml"), {
@@ -485,7 +556,8 @@ Page {
             ViewPlaceholder {
                 enabled: chatListView.count === 0
                 text: chatListModel.count === 0 ? qsTr("You don't have any chats yet.") : qsTr("No matching chats found.")
-                hintText: qsTr("You can search public chats or create a new chat via the pull-down menu.")
+                hintText: overviewPage.currentChatList === TelegramAPI.ChatListMain
+                          ? qsTr("You can search public chats or create a new chat via the pull-down menu.") : ""
             }
 
             VerticalScrollDecorator {}
