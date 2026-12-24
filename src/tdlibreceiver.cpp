@@ -185,6 +185,7 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("importedContacts", &TDLibReceiver::processImportedContacts);
     handlers.insert("updateMessageEdited", &TDLibReceiver::processUpdateMessageEdited);
     handlers.insert("updateChatIsMarkedAsUnread", &TDLibReceiver::processUpdateChatIsMarkedAsUnread);
+    handlers.insert("updateChatDefaultDisableNotification", &TDLibReceiver::processUpdateChatDefaultDisableNotification);
     handlers.insert("updateChatDraftMessage", &TDLibReceiver::processUpdateChatDraftMessage);
     handlers.insert("inlineQueryResults", &TDLibReceiver::processInlineQueryResults);
     handlers.insert("callbackQueryAnswer", &TDLibReceiver::processCallbackQueryAnswer);
@@ -869,6 +870,12 @@ void TDLibReceiver::processUpdateChatIsMarkedAsUnread(const QVariantMap &receive
 {
     LOG("The unread state of a chat was updated");
     emit chatIsMarkedAsUnreadUpdated(receivedInformation.value(CHAT_ID).toLongLong(), receivedInformation.value("is_marked_as_unread").toBool());
+}
+
+void TDLibReceiver::processUpdateChatDefaultDisableNotification(const QVariantMap &receivedInformation)
+{
+    LOG("The silent sending default of a chat was updated");
+    emit chatDefaultDisableNotificationUpdated(receivedInformation.value(CHAT_ID).toLongLong(), receivedInformation.value("default_disable_notification").toBool());
 }
 
 void TDLibReceiver::processUpdateChatDraftMessage(const QVariantMap &receivedInformation)

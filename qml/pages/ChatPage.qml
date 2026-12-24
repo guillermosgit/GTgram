@@ -98,6 +98,8 @@ Page {
             && partner.type["@type"] === "userTypeRegular"
             && (partner.status["@type"] === "userStatusOnline" || partner.status["@type"] === "userStatusOffline");
     }
+    // Everything sent to this chat arrives without a notification sound
+    property bool silentByDefault: false
     readonly property bool showScheduledMessagesMenuItem: scheduledMessagesCount > 0
     // With "send by Enter" the send button, and so its long-press, isn't there
     readonly property bool showSendOptionsMenuItems: appSettings.sendByEnter && newMessageColumn.isNeeded
@@ -195,6 +197,7 @@ Page {
         Debug.log("[ChatPage] Initializing chat page...");
         chatView.currentIndex = -1;
         chatView.lastReadSentIndex = -1;
+        silentByDefault = tdLibWrapper.isChatSilentByDefault(chatInformation.id);
         var chatType = chatInformation.type['@type'];
         isPrivateChat = chatType === "chatTypePrivate";
         isSecretChat = chatType === "chatTypeSecret";
@@ -867,6 +870,11 @@ Page {
                 pinnedMessageItem.pinnedMessagesList = messages;
             }
         }
+        onChatSilentByDefaultUpdated: {
+            if (String(chatId) === String(chatPage.chatInformation.id)) {
+                chatPage.silentByDefault = silent;
+            }
+        }
         onChatHasScheduledMessagesUpdated: {
             if (chatId === String(chatPage.chatInformation.id) && !chatPage.isSecretChat && chatPage.canSendMessages) {
                 tdLibWrapper.getChatScheduledMessages(chatPage.chatInformation.id);
@@ -1386,6 +1394,12 @@ Page {
                 }
 
                 MenuItem {
+                    visible: chatPage.canSendMessages && !chatPage.isDeletedUser && chatInformation.id !== chatPage.myUserId
+                    onClicked: tdLibWrapper.setChatSilentByDefault(chatInformation.id, !chatPage.silentByDefault)
+                    text: chatPage.silentByDefault ? qsTr("Send with sound") : qsTr("Always send silently")
+                }
+
+                MenuItem {
                     id: searchInChatMenuItem
                     visible: !chatPage.isSecretChat && chatOverviewItem.visible && chatInformation.id !== chatPage.myUserId
                     onClicked: {
@@ -1415,7 +1429,7 @@ Page {
                 }
 
                 MenuItem {
-                    visible: chatPage.showSendOptionsMenuItems
+                    visible: chatPage.showSendOptionsMenuItems && !chatPage.silentByDefault
                     text: qsTr("Send silently")
                     onClicked: chatPage.sendMessageWithOptions({ "silent": true })
                 }
@@ -2730,7 +2744,7 @@ Page {
                             anchors.verticalCenter: parent.verticalCenter
                             font.pixelSize: Theme.fontSizeSmall
                             font.family: IrisTheme.active ? IrisTheme.fontFamily : Theme.fontFamily
-                            placeholderText: qsTr("Your message")
+                            placeholderText: chatPage.silentByDefault ? qsTr("Your message (silent)") : qsTr("Your message")
                             labelVisible: false
                             textLeftMargin: 0
                             textTopMargin: 0
@@ -2878,6 +2892,7 @@ Page {
                         BackgroundItem {
                             width: parent.width
                             height: Theme.itemSizeExtraSmall
+                            visible: !chatPage.silentByDefault
                             onClicked: chatPage.sendMessageWithOptions({ "silent": true })
                             Label {
                                 anchors.centerIn: parent

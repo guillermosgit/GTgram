@@ -107,6 +107,7 @@ signals:
     void secretChatUpdated(qlonglong secretChatId, const QVariantMap &secretChat);
     void contactsImported(const QVariantList &importerCount, const QVariantList &userIds);
     void chatIsMarkedAsUnreadUpdated(qlonglong chatId, bool chatIsMarkedAsUnread);
+    void chatDefaultDisableNotificationUpdated(qlonglong chatId, bool defaultDisableNotification);
     void chatDraftMessageUpdated(qlonglong chatId, const QVariantMap &draftMessage, const QString &order);
     void inlineQueryResults(const QString &inlineQueryId, const QString &nextOffset, const QVariantList &results, const QString &switchPmText, const QString &switchPmParameter, const QString &extra);
     void callbackQueryAnswer(const QString &text, bool alert, const QString &url);
@@ -205,6 +206,7 @@ private:
     void processUpdateMessageEdited(const QVariantMap &receivedInformation);
     void processImportedContacts(const QVariantMap &receivedInformation);
     void processUpdateChatIsMarkedAsUnread(const QVariantMap &receivedInformation);
+    void processUpdateChatDefaultDisableNotification(const QVariantMap &receivedInformation);
     void processUpdateChatDraftMessage(const QVariantMap &receivedInformation);
     void processInlineQueryResults(const QVariantMap &receivedInformation);
     void processCallbackQueryAnswer(const QVariantMap &receivedInformation);
