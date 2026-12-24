@@ -24,7 +24,8 @@ GTgram builds with the Sailfish OS SDK's `mb2` for Sailfish OS 5.2, for example 
 Before building:
 
 - Check out the submodules: `git submodule update --init`.
-- Provide a compiled [TDLib](https://github.com/tdlib/td) (GTgram currently bundles 1.8.68) in
+- Provide a compiled [TDLib](https://github.com/tdlib/td) (GTgram currently bundles 1.8.71, built from tdlib/td master at
+  `d18edaa`, which also carries the late-November 2026 hardening commits) in
   `tdlib/<architecture>/lib`, containing at least `libtdjson.so` - for example `tdlib/aarch64/lib`.
 - Create `src/tdlibsecrets.h` with your own Telegram API ID and hash, which you get by
   registering an application on [my.telegram.org](https://my.telegram.org):
@@ -53,6 +54,11 @@ source plus a per-architecture prebuilt static library:
 - `bundledlibs/aarch64/` - the codec `.so`s (`libopus`, `libvpx`, ffmpeg's `libavcodec`/
   `libavutil`, and their transitive deps) that `libtg_owt.a` was linked against, shipped
   alongside `libtdjson.so` since Sailfish OS target sonames drift across releases.
+- Apply `patches/tgcalls/0001-Fix-camera-rotation.patch` to `vendor/tgcalls/`
+  (`patch -d vendor/tgcalls -p1 < patches/tgcalls/0001-Fix-camera-rotation.patch`). It is
+  upstream tgcalls `a6ea40e`, which fixes an out-of-bounds read when a call peer sends a
+  `MediaState` message without `videoState` (the Telegram for Android call RCE, fixed there in
+  12.10.4). `qmake` stops with an error if a vendored tgcalls without the fix is found.
 
 To build without voice calls (any architecture, no extra dependencies), pass
 `CONFIG-=gtgram_voicecalls` to `mb2`/`qmake`.

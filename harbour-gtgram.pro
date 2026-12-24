@@ -262,6 +262,12 @@ gtgram_voicecalls {
         include(vendor/tg_owt/abseil-cpp.pri)
         include(vendor/tg_owt/tg_owt.pri)
         include(vendor/tgcalls/tgcalls.pri)
+        # Stop the build if the vendored tgcalls still has the MediaState
+        # out-of-bounds read (fixed upstream in tgcalls a6ea40e); see
+        # tools/check-tgcalls.sh and patches/tgcalls/.
+        !system($$PWD/tools/check-tgcalls.sh $$PWD/vendor/tgcalls) {
+            error(vendor/tgcalls is unpatched: run patch -d vendor/tgcalls -p1 < patches/tgcalls/0001-Fix-camera-rotation.patch)
+        }
         # libtg_owt.a was built against OpenSSL 1.1 (references versioned
         # symbols like SSL_get_peer_certificate@@OPENSSL_1_1_0), so it must
         # link that exact soname rather than the SDK's default OpenSSL 3.x.

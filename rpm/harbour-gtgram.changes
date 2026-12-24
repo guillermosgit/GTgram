@@ -21,6 +21,12 @@
   bio, birthdate and call settings, from Fernschreiber
 - Ship the licenses of the bundled call libraries
 
+* Tue Dec 08 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-65
+- Update the bundled TDLib to 1.8.71 (tdlib/td master d18edaa), which adds
+  hardening of server responses, update processing and the local database
+- Patch tgcalls against the voice/video call MediaState out-of-bounds read
+  (upstream tgcalls a6ea40e), and refuse to build calls without the patch
+
 * Sun Sep 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-60
 - Fix reaction notifications: build them from TDLib's unread reactions
   (TDLib has no push reaction notification without a push service)
