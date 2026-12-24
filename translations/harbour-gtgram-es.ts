@@ -618,9 +618,19 @@
         <source>Send silently</source>
         <translation>Enviar en silencio</translation>
     </message>
-    <message>
-        <source>Only the first shared file has been prepared.</source>
-        <translation>Solo se ha preparado el primer archivo compartido.</translation>
+    <message numerus="yes">
+        <source>%Ln photos</source>
+        <translation>
+            <numerusform>%Ln foto</numerusform>
+            <numerusform>%Ln fotos</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files</source>
+        <translation>
+            <numerusform>%Ln archivo</numerusform>
+            <numerusform>%Ln archivos</numerusform>
+        </translation>
     </message>
 </context>
 <context>

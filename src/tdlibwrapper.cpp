@@ -572,6 +572,82 @@ void TDLibWrapper::sendPhotoMessage(qlonglong chatId, const QString &filePath, c
     this->sendRequest(requestObject);
 }
 
+void TDLibWrapper::sendFiles(qlonglong chatId, const QVariantList &files, const QString &message, qlonglong replyToMessageId, const QVariantMap &sendOptions)
+{
+    LOG("Sending files" << chatId << files << message << replyToMessageId);
+    // Photos and videos can share an album, everything else goes out one by one.
+    QVariantList media;
+    QStringList documents;
+    for (const QVariant &file : files) {
+        const QVariantMap fileMap(file.toMap());
+        if (fileMap.value(TYPE).toString() == QStringLiteral("document")) {
+            documents.append(fileMap.value("filePath").toString());
+        } else {
+            media.append(fileMap);
+        }
+    }
+
+    // Telegram groups 2 to 10 items per album, so longer selections go out as
+    // several albums in a row. Only the very first message carries the caption
+    // and the reply, like in the official apps.
+    QString caption(message);
+    qlonglong replyTo = replyToMessageId;
+    const int maxAlbumSize = 10;
+    for (int start = 0; start < media.size(); start += maxAlbumSize) {
+        const QVariantList chunk(media.mid(start, maxAlbumSize));
+        if (chunk.size() == 1) {
+            const QVariantMap file(chunk.first().toMap());
+            const QString filePath(file.value("filePath").toString());
+            if (file.value(TYPE).toString() == QStringLiteral("video")) {
+                sendVideoMessage(chatId, filePath, caption, replyTo, sendOptions);
+            } else {
+                sendPhotoMessage(chatId, filePath, caption, replyTo, sendOptions);
+            }
+        } else {
+            sendMediaAlbum(chatId, chunk, caption, replyTo, sendOptions);
+        }
+        caption.clear();
+        replyTo = 0;
+    }
+    for (const QString &filePath : documents) {
+        sendDocumentMessage(chatId, filePath, caption, replyTo, sendOptions);
+        caption.clear();
+        replyTo = 0;
+    }
+}
+
+void TDLibWrapper::sendMediaAlbum(qlonglong chatId, const QVariantList &media, const QString &caption, qlonglong replyToMessageId, const QVariantMap &sendOptions)
+{
+    QVariantMap requestObject(newSendMessageRequest(chatId, replyToMessageId, sendOptions));
+    requestObject.insert(_TYPE, "sendMessageAlbum");
+    QVariantList inputMessageContents;
+    for (int i = 0; i < media.size(); i++) {
+        const QVariantMap file(media.at(i).toMap());
+        const bool isVideo = file.value(TYPE).toString() == QStringLiteral("video");
+        QVariantMap inputMessageContent;
+        inputMessageContent.insert(_TYPE, isVideo ? "inputMessageVideo" : "inputMessagePhoto");
+        QVariantMap formattedText;
+        formattedText.insert("text", i == 0 ? caption : QString());
+        formattedText.insert(_TYPE, "formattedText");
+        inputMessageContent.insert("caption", formattedText);
+        QVariantMap inputFile;
+        inputFile.insert(_TYPE, "inputFileLocal");
+        inputFile.insert("path", file.value("filePath").toString());
+        const QString mediaKey(isVideo ? "video" : "photo");
+        QVariantMap mediaWrapper;
+        mediaWrapper.insert(_TYPE, isVideo ? "inputVideo" : "inputPhoto");
+        mediaWrapper.insert(mediaKey, inputFile);
+        inputMessageContent.insert(mediaKey, mediaWrapper);
+        inputMessageContents.append(inputMessageContent);
+    }
+    requestObject.insert("input_message_contents", inputMessageContents);
+    // TDLib answers with a plain "messages" object, just like for chat history; the
+    // extra keeps the receiver from mistaking it for history (the new messages
+    // themselves arrive as updateNewMessage)
+    requestObject.insert(_EXTRA, QString("sendMessageAlbum:%1").arg(chatId));
+    this->sendRequest(requestObject);
+}
+
 void TDLibWrapper::sendVideoMessage(qlonglong chatId, const QString &filePath, const QString &message, qlonglong replyToMessageId, const QVariantMap &sendOptions)
 {
     LOG("Sending video message" << chatId << filePath << message << replyToMessageId);

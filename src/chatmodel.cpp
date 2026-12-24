@@ -717,15 +717,25 @@ void ChatModel::handleMessageSendSucceeded(qlonglong messageId, qlonglong oldMes
         const int pos = messageIndexMap.take(oldMessageId);
         MessageData* oldMessage = messages.at(pos);
         MessageData* newMessage = new MessageData(message, messageId);
+        // Keep the album state of the pending message until the album is rebuilt below,
+        // otherwise every photo of a just-sent album pops up as a separate (empty) bubble
+        newMessage->albumEntryFilter = oldMessage->albumEntryFilter;
+        newMessage->albumMessageIds = oldMessage->albumMessageIds;
+        const qlonglong oldAlbumId = oldMessage->messageData.value(MEDIA_ALBUM_ID).toLongLong();
         messages.replace(pos, newMessage);
         messageIndexMap.remove(oldMessageId);
         messageIndexMap.insert(messageId, pos);
-        // TODO when we support sending album messages, handle ID change in albumMessageMap
         const QVector<int> changedRoles(newMessage->diff(oldMessage));
         delete oldMessage;
         LOG("Message was replaced at index" << pos);
         const QModelIndex messageIndex(index(pos));
         emit dataChanged(messageIndex, messageIndex, changedRoles);
+        // The album now knows the message by its new ID (and TDLib may also have
+        // given it the server's album ID), so drop the old ID and regroup
+        setMessagesAlbum(newMessage);
+        if (oldAlbumId != 0) {
+            updateAlbumMessages(oldAlbumId, true);
+        }
         emit lastReadSentMessageUpdated(calculateLastReadSentMessageId());
         tdLibWrapper->viewMessage(this->chatId, messageId, false);
     }

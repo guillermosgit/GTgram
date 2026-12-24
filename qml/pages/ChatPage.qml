@@ -267,6 +267,7 @@ Page {
         attachmentPreviewRow.voiceNoteDurationSeconds = 0;
         attachmentPreviewRow.isLocation = false;
         attachmentPreviewRow.fileProperties = null;
+        attachmentPreviewRow.files = [];
         attachmentPreviewRow.locationData = null;
         attachmentPreviewRow.attachmentDescription = "";
         gtgramUtils.stopGeoLocationUpdates();
@@ -307,41 +308,53 @@ Page {
         return /\.(mp4|m4v|mov|mkv|webm|avi|3gp|mpeg|mpg)$/i.test(filePath);
     }
 
+    function getSharedFileType(filePath) {
+        return isSharedPicture(filePath) ? "photo" : isSharedVideo(filePath) ? "video" : "document";
+    }
+
     // Pre-fills the attachment preview (the same one the photo/video/document
     // pickers use) rather than sending immediately, so the user can add a
     // caption or back out - matches how attaching a file already works.
-    function prepareSharedAttachment(filePath) {
-        var normalizedPath = normalizeSharedFilePath(filePath);
-        if (normalizedPath === "") {
-            return false;
+    function prepareSharedAttachments(filePaths) {
+        var files = [];
+        for (var i = 0; i < filePaths.length; i += 1) {
+            var normalizedPath = normalizeSharedFilePath(filePaths[i]);
+            if (normalizedPath !== "") {
+                files.push({ type: getSharedFileType(normalizedPath), filePath: normalizedPath });
+            }
+        }
+        if (files.length === 0) {
+            return;
+        }
+        // The preview shows a thumbnail, so prefer a photo or video for it
+        var previewFile = files[0];
+        for (var j = 0; j < files.length; j += 1) {
+            if (files[j].type !== "document") {
+                previewFile = files[j];
+                break;
+            }
         }
         clearAttachmentPreviewRow();
         attachmentPreviewRow.fileProperties = {
-            filePath: normalizedPath,
-            fileName: getSharedFileName(normalizedPath),
+            filePath: previewFile.filePath,
+            fileName: getSharedFileName(previewFile.filePath),
             mimeType: "",
-            url: "file://" + encodeURI(normalizedPath)
+            url: "file://" + encodeURI(previewFile.filePath)
         };
-        if (isSharedPicture(normalizedPath)) {
-            attachmentPreviewRow.isPicture = true;
-        } else if (isSharedVideo(normalizedPath)) {
-            attachmentPreviewRow.isVideo = true;
-        } else {
-            attachmentPreviewRow.isDocument = true;
-        }
-        return true;
+        attachmentPreviewRow.files = files;
+        attachmentPreviewRow.isPicture = previewFile.type === "photo";
+        attachmentPreviewRow.isVideo = previewFile.type === "video";
+        attachmentPreviewRow.isDocument = previewFile.type === "document";
     }
 
-    // Only the first shared file is prepared as an attachment (GTgram's
-    // composer, like Telegram's own, sends one attachment at a time); any
-    // shared text is dropped straight into the message field.
+    // Shared files are prepared as attachments, shared text is dropped
+    // straight into the message field.
     function handleSharedResources(resources) {
         if (!resources || resources.length === 0) {
             return;
         }
         var sharedTextParts = [];
-        var sharedFilePath = "";
-        var extraFilesCount = 0;
+        var sharedFilePaths = [];
         for (var i = 0; i < resources.length; i += 1) {
             var resource = resources[i];
             if (!resource || !resource.type) {
@@ -352,25 +365,14 @@ Page {
                 if (textData !== "") {
                     sharedTextParts.push(textData);
                 }
-            } else if (resource.type === "file") {
-                var currentPath = resource.filePath ? resource.filePath.toString() : "";
-                if (currentPath !== "") {
-                    if (sharedFilePath === "") {
-                        sharedFilePath = currentPath;
-                    } else {
-                        extraFilesCount += 1;
-                    }
-                }
+            } else if (resource.type === "file" && resource.filePath) {
+                sharedFilePaths.push(resource.filePath);
             }
         }
         if (sharedTextParts.length > 0) {
             setMessageText(sharedTextParts.join("\n"), false);
         }
-        if (sharedFilePath !== "") {
-            if (prepareSharedAttachment(sharedFilePath) && extraFilesCount > 0) {
-                appNotification.show(qsTr("Only the first shared file has been prepared."));
-            }
-        }
+        prepareSharedAttachments(sharedFilePaths);
         controlSendButton();
     }
 
@@ -393,13 +395,13 @@ Page {
             tdLibWrapper.editMessageText(chatInformation.id, newMessageColumn.editMessageId, newMessageTextField.text);
         } else {
             if (attachmentPreviewRow.visible) {
-                if (attachmentPreviewRow.isPicture) {
+                if (attachmentPreviewRow.hasSeveralFiles) {
+                    tdLibWrapper.sendFiles(chatInformation.id, attachmentPreviewRow.files, newMessageTextField.text, newMessageColumn.replyToMessageId, options);
+                } else if (attachmentPreviewRow.isPicture) {
                     tdLibWrapper.sendPhotoMessage(chatInformation.id, attachmentPreviewRow.fileProperties.filePath, newMessageTextField.text, newMessageColumn.replyToMessageId, options);
-                }
-                if (attachmentPreviewRow.isVideo) {
+                } else if (attachmentPreviewRow.isVideo) {
                     tdLibWrapper.sendVideoMessage(chatInformation.id, attachmentPreviewRow.fileProperties.filePath, newMessageTextField.text, newMessageColumn.replyToMessageId, options);
-                }
-                if (attachmentPreviewRow.isDocument) {
+                } else if (attachmentPreviewRow.isDocument) {
                     tdLibWrapper.sendDocumentMessage(chatInformation.id, attachmentPreviewRow.fileProperties.filePath, newMessageTextField.text, newMessageColumn.replyToMessageId, options);
                 }
                 if (attachmentPreviewRow.isVoiceNote) {
@@ -2135,13 +2137,36 @@ Page {
                                 visible: chatPage.hasSendPrivilege("can_send_photos")
                                 icon.source: "image://theme/icon-m-image"
                                 onClicked: {
-                                    var picker = pageStack.push("Sailfish.Pickers.ImagePickerPage", {
+                                    // Multi-select picker: tap several photos, then accept.
+                                    // Two or more are sent together as an album.
+                                    var picker = pageStack.push("Sailfish.Pickers.MultiImagePickerDialog", {
                                         allowedOrientations: chatPage.allowedOrientations
                                     })
-                                    picker.selectedContentPropertiesChanged.connect(function(){
+                                    picker.accepted.connect(function(){
+                                        var selectedPictures = [];
+                                        var selectedPaths = [];
+                                        for (var i = 0; i < picker.selectedContent.count; i += 1) {
+                                            var item = picker.selectedContent.get(i);
+                                            var itemPath = item.filePath ? item.filePath.toString() : chatPage.normalizeSharedFilePath(item.url);
+                                            if (itemPath !== "") {
+                                                selectedPictures.push(item);
+                                                selectedPaths.push(itemPath);
+                                            }
+                                        }
+                                        if (selectedPaths.length === 0) {
+                                            return;
+                                        }
+                                        Debug.log("Selected pictures: ", selectedPaths.join(", "));
+                                        clearAttachmentPreviewRow();
                                         attachmentOptionsFlickable.isNeeded = false;
-                                        Debug.log("Selected document: ", picker.selectedContentProperties.filePath );
-                                        attachmentPreviewRow.fileProperties = picker.selectedContentProperties;
+                                        var first = selectedPictures[0];
+                                        attachmentPreviewRow.fileProperties = {
+                                            filePath: selectedPaths[0],
+                                            fileName: first.fileName || chatPage.getSharedFileName(selectedPaths[0]),
+                                            mimeType: first.mimeType || "",
+                                            url: first.url ? first.url.toString() : "file://" + encodeURI(selectedPaths[0])
+                                        };
+                                        attachmentPreviewRow.files = selectedPaths.map(function(path) { return { type: "photo", filePath: path }; });
                                         attachmentPreviewRow.isPicture = true;
                                         controlSendButton();
                                     })
@@ -2156,6 +2181,7 @@ Page {
                                     })
                                     picker.selectedContentPropertiesChanged.connect(function(){
                                         attachmentOptionsFlickable.isNeeded = false;
+                                        clearAttachmentPreviewRow();
                                         Debug.log("Selected video: ", picker.selectedContentProperties.filePath );
                                         attachmentPreviewRow.fileProperties = picker.selectedContentProperties;
                                         attachmentPreviewRow.isVideo = true;
@@ -2186,6 +2212,7 @@ Page {
                                     })
                                     picker.selectedContentPropertiesChanged.connect(function(){
                                         attachmentOptionsFlickable.isNeeded = false;
+                                        clearAttachmentPreviewRow();
                                         Debug.log("Selected document: ", picker.selectedContentProperties.filePath );
                                         attachmentPreviewRow.fileProperties = picker.selectedContentProperties;
                                         attachmentPreviewRow.isDocument = true;
@@ -2271,6 +2298,10 @@ Page {
                         property var locationData: null;
                         property var geocodedAddress: qsTr("Unknown address")
                         property var fileProperties: null;
+                        // Every chosen file as { type, filePath }, see TDLibWrapper::sendFiles
+                        property var files: [];
+                        readonly property bool hasSeveralFiles: files.length > 1
+                        readonly property bool onlyPhotos: files.every(function(file) { return file.type === "photo"; })
                         property string attachmentDescription: "";
 
                         function getLocationDescription() {
@@ -2319,15 +2350,20 @@ Page {
                         Label {
                             id: attachmentPreviewText
                             font.pixelSize: Theme.fontSizeSmall
-                            text: ( attachmentPreviewRow.isVoiceNote || attachmentPreviewRow.isLocation ) ? attachmentPreviewRow.attachmentDescription : ( !!attachmentPreviewRow.fileProperties ? attachmentPreviewRow.fileProperties.fileName || "" : "" );
+                            text: ( attachmentPreviewRow.isVoiceNote || attachmentPreviewRow.isLocation ) ? attachmentPreviewRow.attachmentDescription
+                                  : attachmentPreviewRow.hasSeveralFiles ? ( attachmentPreviewRow.onlyPhotos
+                                        ? qsTr("%Ln photos", "", attachmentPreviewRow.files.length)
+                                        : qsTr("%Ln files", "", attachmentPreviewRow.files.length) )
+                                  : ( !!attachmentPreviewRow.fileProperties ? attachmentPreviewRow.fileProperties.fileName || "" : "" );
                             anchors.verticalCenter: parent.verticalCenter
 
-                            width: parent.width - removeAttachmentsIconButton.width - Theme.paddingMedium
+                            width: parent.width - removeAttachmentsIconButton.width - Theme.paddingMedium - (attachmentPreviewImage.visible ? attachmentPreviewImage.width + Theme.paddingMedium : 0)
                             maximumLineCount: 2
                             wrapMode: Text.Wrap
                             truncationMode: TruncationMode.Fade
                             color: Theme.secondaryColor
                             visible: attachmentPreviewRow.isDocument || attachmentPreviewRow.isVoiceNote || attachmentPreviewRow.isLocation
+                                     || attachmentPreviewRow.hasSeveralFiles
                         }
                     }
 
