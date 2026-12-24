@@ -142,7 +142,7 @@ ChatInformationTabItemBase {
                     Label {
                         anchors.centerIn: parent
                         text: tabBase.getDomain(linkItem.mainLink).charAt(0).toUpperCase()
-                        font.pixelSize: Theme.fontSizeLarge
+                        font.pixelSize: TextSize.large
                         color: linkItem.highlighted ? Theme.highlightColor : Theme.primaryColor
                     }
                 }
@@ -168,7 +168,7 @@ ChatInformationTabItemBase {
                     width: parent.width
                     text: Emoji.emojify(Functions.enhanceHtmlEntities(linkItem.titleText), font.pixelSize)
                     textFormat: Text.StyledText
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: TextSize.small
                     truncationMode: TruncationMode.Fade
                     color: linkItem.highlighted ? Theme.highlightColor : Theme.primaryColor
                 }
@@ -177,7 +177,7 @@ ChatInformationTabItemBase {
                     visible: text.length > 0
                     text: Emoji.emojify(Functions.enhanceHtmlEntities(linkItem.descriptionText.replace(/\s+/g, " ")), font.pixelSize)
                     textFormat: Text.StyledText
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
@@ -186,14 +186,14 @@ ChatInformationTabItemBase {
                 Label {
                     width: parent.width
                     text: linkItem.mainLink + (linkItem.links.length > 1 ? "  +" + (linkItem.links.length - 1) : "")
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     truncationMode: TruncationMode.Fade
                     color: Theme.highlightColor
                 }
                 Label {
                     width: parent.width
                     text: Format.formatDate(new Date(linkItem.message.date * 1000), Formatter.DateMedium)
-                    font.pixelSize: Theme.fontSizeTiny
+                    font.pixelSize: TextSize.tiny
                     color: linkItem.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
                 }
             }

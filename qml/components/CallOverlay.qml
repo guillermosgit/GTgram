@@ -22,6 +22,7 @@ import QtQuick 2.6
 import QtMultimedia 5.6
 import Sailfish.Silica 1.0
 import "../js/functions.js" as Functions
+import "."
 
 // Full-screen call overlay, shown/driven from harbour-gtgram.qml's global
 // Connections to tdLibWrapper.onCallUpdated - this component only holds the
@@ -196,7 +197,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             text: callOverlay.callerName
             color: Theme.highlightColor
-            font.pixelSize: Theme.fontSizeHuge
+            font.pixelSize: TextSize.huge
             truncationMode: TruncationMode.Fade
         }
 
@@ -204,7 +205,7 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             color: Theme.secondaryHighlightColor
-            font.pixelSize: Theme.fontSizeLarge
+            font.pixelSize: TextSize.large
             text: callOverlay.statusText()
         }
 
@@ -220,7 +221,7 @@ Rectangle {
                     model: callOverlay.verifyEmojis
                     Label {
                         text: modelData
-                        font.pixelSize: Theme.fontSizeExtraLarge * 1.4
+                        font.pixelSize: TextSize.extraLarge * 1.4
                     }
                 }
             }
@@ -230,7 +231,7 @@ Rectangle {
                 wrapMode: Text.Wrap
                 text: qsTr("If these emoji match your contact's, the call is end-to-end encrypted")
                 color: Theme.secondaryColor
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
             }
         }
 

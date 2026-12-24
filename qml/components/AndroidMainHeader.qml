@@ -69,7 +69,7 @@ Item {
             right: searchButton.left
             verticalCenter: menuButton.verticalCenter
         }
-        font.pixelSize: Theme.fontSizeLarge
+        font.pixelSize: TextSize.large
         font.family: AndroidTheme.fontFamily
         font.bold: true
         color: AndroidTheme.headerInk

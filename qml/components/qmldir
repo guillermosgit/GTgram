@@ -4,3 +4,4 @@
 # before and must NOT be listed here.
 singleton IrisTheme 1.0 IrisTheme.qml
 singleton AndroidTheme 1.0 AndroidTheme.qml
+singleton TextSize 1.0 TextSize.qml

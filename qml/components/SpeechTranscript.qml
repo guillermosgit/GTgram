@@ -20,6 +20,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../js/functions.js" as Functions
 import "../js/translation.js" as Translation
+import "."
 
 // Below a voice or video message: converts it to text and shows that text. Telegram
 // keeps the text, so it is there right away the next time the message is shown.
@@ -108,7 +109,7 @@ Item {
         // What was said must not be taken for markup
         textFormat: Text.PlainText
         font.family: speechTranscript.fontFamily
-        font.pixelSize: isAction ? Theme.fontSizeExtraSmall : Theme.fontSizeSmall
+        font.pixelSize: isAction ? TextSize.extraSmall : TextSize.small
         font.italic: speechTranscript.resultType === "speechRecognitionResultText" && speechTranscript.result.text === ""
         color: isAction ? speechTranscript.actionColor
                         : (speechTranscript.isPending ? speechTranscript.metaColor : speechTranscript.textColor)

@@ -20,11 +20,13 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "../js/twemoji.js" as Emoji
+import "."
 
 // Combination of maximumLineCount and TruncationMode.Elide (or Fade) breaks
 // Emoji image alignment, pushing the image down. This one aligns the image
 // correctly on its line.
 Label {
+    font.pixelSize: TextSize.medium
     property string rawText
     property int maxLineCount
 

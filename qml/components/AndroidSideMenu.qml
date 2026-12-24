@@ -103,7 +103,7 @@ Item {
                             width: parent.width
                             text: Emoji.emojify(Functions.getUserName(androidSideMenu.userInformation), font.pixelSize)
                             textFormat: Text.StyledText
-                            font.pixelSize: Theme.fontSizeMedium
+                            font.pixelSize: TextSize.medium
                             font.family: AndroidTheme.fontFamily
                             font.bold: true
                             color: AndroidTheme.headerInk
@@ -114,7 +114,7 @@ Item {
                             width: parent.width
                             text: androidSideMenu.userInformation.phone_number ? "+" + androidSideMenu.userInformation.phone_number : ""
                             visible: text !== ""
-                            font.pixelSize: Theme.fontSizeExtraSmall
+                            font.pixelSize: TextSize.extraSmall
                             font.family: AndroidTheme.fontFamily
                             color: AndroidTheme.headerInkDimmed
                             truncationMode: TruncationMode.Fade
@@ -154,7 +154,7 @@ Item {
                                 verticalCenter: parent.verticalCenter
                             }
                             text: modelData.text
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: TextSize.small
                             font.family: AndroidTheme.fontFamily
                             color: AndroidTheme.ink
                             truncationMode: TruncationMode.Fade

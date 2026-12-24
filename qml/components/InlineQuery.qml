@@ -21,6 +21,7 @@ import Sailfish.Silica 1.0
 import "../js/debug.js" as Debug
 import "../js/twemoji.js" as Emoji
 import "../js/functions.js" as Functions
+import "."
 
 Loader {
     id: inlineQueryLoader
@@ -280,8 +281,8 @@ Loader {
                                 verticalAlignment: Text.AlignVCenter
 
                                 fontSizeMode: Text.Fit;
-                                minimumPixelSize: Theme.fontSizeTiny;
-                                font.pixelSize: Theme.fontSizeSmall
+                                minimumPixelSize: TextSize.tiny;
+                                font.pixelSize: TextSize.small
 
                                 color: customButton.pressed ? Theme.highlightColor : Theme.primaryColor
                                 text: Emoji.emojify(inlineQueryComponent.switchPmText, font.pixelSize)// + "we are gonna make this a bit longer"
@@ -373,6 +374,7 @@ Loader {
                 active: inlineQueryComponent.showInlineQueryPlaceholder
                 sourceComponent: Component {
                     Label {
+                        font.pixelSize: TextSize.medium
                         text: Emoji.emojify(inlineQueryComponent.inlineQueryPlaceholder, font.pixelSize);
                         parent: textField
                         anchors.fill: parent

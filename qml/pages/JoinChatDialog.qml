@@ -18,6 +18,7 @@
 */
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../components"
 
 // Asks before joining a chat from an invite link, so that a tapped link (or
 // one that a web page or another app opens) can't make the account join a
@@ -38,6 +39,7 @@ Dialog {
         }
 
         Label {
+            font.pixelSize: TextSize.medium
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.Wrap
@@ -50,7 +52,7 @@ Dialog {
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.WrapAnywhere
             textFormat: Text.PlainText
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: TextSize.small
             color: Theme.secondaryHighlightColor
             text: joinChatDialog.inviteLink
         }

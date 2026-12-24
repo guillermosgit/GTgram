@@ -86,7 +86,7 @@ Row {
                 id: inReplyToUserText
 
                 width: parent.width
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 font.weight: Font.ExtraBold
                 font.family: AndroidTheme.active ? AndroidTheme.fontFamily : Theme.fontFamily
                 maximumLineCount: 1
@@ -98,7 +98,7 @@ Row {
             Label {
                 id: inReplyToMessageText
                 font.family: AndroidTheme.active ? AndroidTheme.fontFamily : Theme.fontFamily
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 width: parent.width
                 textFormat: Text.StyledText
                 truncationMode: TruncationMode.Fade

@@ -147,7 +147,7 @@ Video {
                     bottom: parent.bottom
                     topMargin: Theme.paddingSmall
                 }
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 text: file.isDownloadingCompleted
                       ? Format.formatDuration((parent.maximumValue - parent.value)/1000, Formatter.Duration)
                       : (video.videoData.duration

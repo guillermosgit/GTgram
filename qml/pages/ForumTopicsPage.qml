@@ -475,7 +475,7 @@ Page {
                 replacementColor: Functions.getForumTopicColor(topic.info)
                 highlighted: topicItem.highlighted && !topicItem.menuOpen
             }
-            primaryText.text: Emoji.emojify(Functions.enhanceHtmlEntities(topic.info.name) + (topic.info.is_closed ? " 🔒" : ""), Theme.fontSizeMedium)
+            primaryText.text: Emoji.emojify(Functions.enhanceHtmlEntities(topic.info.name) + (topic.info.is_closed ? " 🔒" : ""), TextSize.medium)
             prologSecondaryText.text: {
                 if (showDraft) {
                     return "<i>" + qsTr("Draft") + "</i>";
@@ -485,11 +485,11 @@ Page {
                 }
                 return String(lastMessage.sender_id.user_id) === String(forumTopicsPage.myUserId)
                         ? qsTr("You")
-                        : Emoji.emojify(Functions.enhanceHtmlEntities(Functions.getUserName(tdLibWrapper.getUserInformation(lastMessage.sender_id.user_id))), Theme.fontSizeExtraSmall);
+                        : Emoji.emojify(Functions.enhanceHtmlEntities(Functions.getUserName(tdLibWrapper.getUserInformation(lastMessage.sender_id.user_id))), TextSize.extraSmall);
             }
             secondaryText.text: {
                 var text = showDraft ? draftText : (lastMessage ? Functions.getMessageText(lastMessage, true, forumTopicsPage.myUserId, false) : "");
-                return text !== "" ? Emoji.emojify(Functions.enhanceHtmlEntities(text), Theme.fontSizeExtraSmall)
+                return text !== "" ? Emoji.emojify(Functions.enhanceHtmlEntities(text), TextSize.extraSmall)
                                    : "<i>" + qsTr("No message in this topic.") + "</i>";
             }
             isChatListEntry: true

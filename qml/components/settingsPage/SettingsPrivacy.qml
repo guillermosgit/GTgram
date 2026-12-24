@@ -20,6 +20,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import WerkWolf.GTgram 1.0
+import ".."
 
 AccordionItem {
     text: qsTr("Privacy")
@@ -97,7 +98,7 @@ AccordionItem {
                 topPadding: Theme.paddingMedium
                 bottomPadding: Theme.paddingMedium
                 text: qsTr("Exceptions for single users or chats, e.g. made in other Telegram apps, are kept.")
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 color: Theme.secondaryColor
                 wrapMode: Text.Wrap
             }

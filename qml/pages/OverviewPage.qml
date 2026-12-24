@@ -551,7 +551,7 @@ Page {
                         id: tabLabel
                         text: Emoji.emojify(Functions.enhanceHtmlEntities(modelData.label), font.pixelSize)
                         textFormat: Text.StyledText
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: TextSize.small
                         font.family: AndroidTheme.active ? AndroidTheme.fontFamily : Theme.fontFamily
                         font.bold: AndroidTheme.active
                         color: AndroidTheme.active ? (tabItem.isCurrent ? AndroidTheme.tabIndicator : AndroidTheme.headerInkDimmed)
@@ -563,7 +563,7 @@ Page {
                         anchors.verticalCenter: tabLabel.verticalCenter
                         visible: tabItem.unreadChats > 0
                         text: Functions.formatUnreadCount(tabItem.unreadChats)
-                        font.pixelSize: Theme.fontSizeExtraSmall
+                        font.pixelSize: TextSize.extraSmall
                         color: AndroidTheme.active ? AndroidTheme.tabIndicator : Theme.highlightColor
                     }
                 }

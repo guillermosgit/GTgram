@@ -277,7 +277,7 @@ MessageContentBase {
         visible: false
         width: parent.width
         color: Theme.primaryColor
-        font.pixelSize: Theme.fontSizeExtraSmall
+        font.pixelSize: TextSize.extraSmall
         horizontalAlignment: Text.AlignHCenter
         anchors {
             verticalCenter: parent.verticalCenter
@@ -528,7 +528,7 @@ MessageContentBase {
                     id: positionText
                     visible: messageVideo.visible && messageVideo.duration === 0
                     color: videoMessageComponent.highlighted ? Theme.secondaryColor : Theme.primaryColor
-                    font.pixelSize: videoMessageComponent.fullscreen ? Theme.fontSizeSmall : Theme.fontSizeTiny
+                    font.pixelSize: videoMessageComponent.fullscreen ? TextSize.small : TextSize.tiny
                     anchors {
                         bottom: parent.bottom
                         bottomMargin: Theme.paddingSmall

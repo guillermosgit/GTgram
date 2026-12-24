@@ -102,6 +102,17 @@ AccordionItem {
 
             TextSwitch {
                 width: parent.columnWidth
+                checked: appSettings.smallerText
+                text: qsTr("Smaller text")
+                description: qsTr("Shows chats and messages in slightly smaller text than the system's text size")
+                automaticCheck: false
+                onClicked: {
+                    appSettings.smallerText = !checked
+                }
+            }
+
+            TextSwitch {
+                width: parent.columnWidth
                 checked: appSettings.showStickersAsEmojis
                 text: qsTr("Show stickers as emojis")
                 description: qsTr("Only display emojis instead of the actual stickers")

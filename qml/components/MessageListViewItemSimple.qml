@@ -48,7 +48,7 @@ Item {
         anchors.centerIn: parent
         color: messageListItem.contentColor
         horizontalAlignment: Text.AlignHCenter
-        font.pixelSize: Theme.fontSizeExtraSmall
+        font.pixelSize: TextSize.extraSmall
         property string messageContentText: Functions.getMessageText(messageListItem.myMessage, false, chatPage.myUserId, false)
         text: (messageListItem.senderIsUser
                ? "<a style=\"text-decoration: none; font-weight: bold; color:"+messageListItem.nameColor+"\" href=\"userId://" + messageListItem.userInformation.id + "\">" + (!messageListItem.isOwnMessage ? Emoji.emojify(Functions.getUserName(messageListItem.userInformation), font.pixelSize) : qsTr("You")) + "</a> "

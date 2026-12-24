@@ -116,7 +116,7 @@ ChatInformationTabItemBase {
                             bottom: parent.bottom
                             margins: Theme.paddingSmall
                         }
-                        font.pixelSize: Theme.fontSizeTiny
+                        font.pixelSize: TextSize.tiny
                         color: "white"
                         text: "▶ " + Format.formatDuration(tile.message.content.video.duration,
                                                            tile.message.content.video.duration >= 3600 ? Formatter.DurationLong : Formatter.DurationShort)

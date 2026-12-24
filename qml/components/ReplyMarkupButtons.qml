@@ -21,6 +21,7 @@ import Sailfish.Silica 1.0
 import "../js/twemoji.js" as Emoji
 import "../js/functions.js" as Functions
 import "../js/debug.js" as Debug
+import "."
 
 Column {
     id: replyMarkupButtons
@@ -92,10 +93,10 @@ Column {
                         Label {
                             width: Math.min(parent.width - Theme.paddingSmall*2, contentWidth)
                             truncationMode: TruncationMode.Fade
-                            text: Emoji.emojify(modelData.text, Theme.fontSizeSmall)
+                            text: Emoji.emojify(modelData.text, TextSize.small)
                             color: parent.parent.pressed ? Theme.highlightColor : Theme.primaryColor
                             anchors.centerIn: parent
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: TextSize.small
                         }
                         Icon {
                             property var sources: ({

@@ -18,6 +18,7 @@
 */
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "."
 
 Item {
     id: profilePictureListItem
@@ -66,7 +67,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         property var baseString: new Array(bigProfilePictureList.count+1).join(" ○ ")
         text: (baseString.substring(0,bigProfilePictureList.currentIndex*3) + " ● " + baseString.substring((bigProfilePictureList.currentIndex+1)*3)).trim()
-        font.pixelSize: Theme.fontSizeTiny
+        font.pixelSize: TextSize.tiny
         color: Theme.primaryColor
         style: Text.Raised
         styleColor: Theme.highlightDimmerColor

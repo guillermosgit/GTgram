@@ -19,6 +19,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../js/functions.js" as Functions
+import "."
 
 // Hides a photo, video or animation sent as a spoiler. Whatever handles the
 // taps on the media has to call reveal() while this is covering it.
@@ -47,7 +48,7 @@ Rectangle {
         width: parent.width - 2 * Theme.paddingSmall
         horizontalAlignment: Text.AlignHCenter
         truncationMode: TruncationMode.Fade
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: TextSize.small
         color: "white"
         text: qsTr("Spoiler: tap to show")
     }

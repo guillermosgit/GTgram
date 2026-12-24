@@ -22,6 +22,7 @@ import "./messageContent"
 import "../js/functions.js" as Functions
 import "../js/twemoji.js" as Emoji
 import "../js/debug.js" as Debug
+import "."
 
 Flickable {
     id: messageOverlayFlickable
@@ -118,7 +119,7 @@ Flickable {
                 width: parent.width - overlayMessagePictureThumbnail.width
                 anchors.verticalCenter: parent.verticalCenter
                 text: messageOverlayFlickable.isOwnMessage ? qsTr("You") : Emoji.emojify(messageOverlayFlickable.isAnonymous ? chatPage.chatInformation.title : Functions.getUserName(messageOverlayFlickable.userInformation), font.pixelSize)
-                font.pixelSize: Theme.fontSizeExtraLarge
+                font.pixelSize: TextSize.extraLarge
                 font.weight: Font.ExtraBold
                 maximumLineCount: 1
                 truncationMode: TruncationMode.Fade
@@ -134,7 +135,7 @@ Flickable {
             id: overlayForwardedInfoText
             width: parent.width
             visible: typeof overlayMessage.forward_info !== "undefined"
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: TextSize.small
             font.italic: true
             textFormat: Text.StyledText
             color: Theme.secondaryColor
@@ -147,7 +148,7 @@ Flickable {
             width: parent.width
             property int textRevision: 0
             text: (textRevision, Emoji.emojify(Functions.getMessageText(overlayMessage, false, tdLibWrapper.getUserInformation().id, false), font.pixelSize))
-            font.pixelSize: Theme.fontSizeMedium
+            font.pixelSize: TextSize.medium
             color: Theme.primaryColor
             wrapMode: Text.Wrap
             textFormat: Text.StyledText
@@ -217,7 +218,7 @@ Flickable {
             property bool useElapsed: true
 
             id: overlayMessageDateText
-            font.pixelSize: Theme.fontSizeExtraSmall
+            font.pixelSize: TextSize.extraSmall
             color: Theme.secondaryColor
             text: ( useElapsed ? Functions.getDateTimeElapsed(overlayMessage.date) : Functions.getDateTimeTranslated(overlayMessage.date) )
             MouseArea {
@@ -232,7 +233,7 @@ Flickable {
         Label {
             id: separatorLabel
             width: parent.width
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: TextSize.small
         }
 
     }

@@ -22,6 +22,7 @@ import Sailfish.Silica 1.0
 
 import "../js/twemoji.js" as Emoji
 import "../js/functions.js" as Functions
+import "."
 
 Column {
     id: textItem
@@ -48,10 +49,10 @@ Column {
         id: labelComponent
         Label {
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-            font.pixelSize: Theme.fontSizeMedium
+            font.pixelSize: TextSize.medium
             textFormat: Text.StyledText
             color: Theme.primaryColor
-            text: Emoji.emojify( Functions.replaceUrlsWithLinks(textItem.text).replace(/\n/g, "<br>"), Theme.fontSizeExtraSmall)
+            text: Emoji.emojify( Functions.replaceUrlsWithLinks(textItem.text).replace(/\n/g, "<br>"), TextSize.extraSmall)
             linkColor: Theme.highlightColor
             visible: text !== ""
             onLinkActivated: {
@@ -63,7 +64,7 @@ Column {
         id: linkedLabelComponent
         LinkedLabel {
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: TextSize.small
             textFormat: Text.StyledText
             color: Theme.highlightColor
             plainText: textItem.text

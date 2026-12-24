@@ -18,6 +18,7 @@
 */
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "."
 
 Item {
 
@@ -53,7 +54,7 @@ Item {
         id: notificationText
         color: Theme.primaryColor
         text: notificationItem.text
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: TextSize.small
         font.bold: true
         width: parent.width - 2 * Theme.paddingMedium
         anchors.verticalCenter: parent.verticalCenter

@@ -140,9 +140,9 @@ Item {
     //        maximumLineCount: expanded ? 0 : 3
             color: Theme.primaryColor
 //            text: model.modelData.content.caption.text
-            text: Emoji.emojify(Functions.enhanceMessageText(shownCaption, false), Theme.fontSizeExtraSmall)
+            text: Emoji.emojify(Functions.enhanceMessageText(shownCaption, false), TextSize.extraSmall)
             onTextChanged: expanded = false
-            font.pixelSize: Theme.fontSizeExtraSmall
+            font.pixelSize: TextSize.extraSmall
             wrapMode: Text.WrapAnywhere
             bottomPadding: expanded ? Theme.paddingLarge : 0
             anchors {

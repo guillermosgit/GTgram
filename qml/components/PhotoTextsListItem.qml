@@ -58,8 +58,8 @@ ListItem {
             Rectangle {
                 id: chatPinnedBackground
                 color: Theme.rgba(Theme.overlayBackgroundColor, Theme.opacityFaint)
-                width: Theme.fontSizeLarge
-                height: Theme.fontSizeLarge
+                width: TextSize.large
+                height: TextSize.large
                 anchors.top: parent.top
                 radius: parent.width / 2
                 visible: chatListViewItem.isPinned && !chatListViewItem.androidChat
@@ -78,8 +78,8 @@ ListItem {
             Rectangle {
                 id: chatSecretBackground
                 color: Theme.rgba(Theme.overlayBackgroundColor, Theme.opacityFaint)
-                width: Theme.fontSizeLarge
-                height: Theme.fontSizeLarge
+                width: TextSize.large
+                height: TextSize.large
                 anchors.bottom: parent.bottom
                 radius: parent.width / 2
                 visible: chatListViewItem.isSecret
@@ -97,8 +97,8 @@ ListItem {
             Rectangle {
                 id: chatUnreadMessagesCountBackground
                 color: isMuted ? ((Theme.colorScheme === Theme.DarkOnLight) ? "lightgray" : "dimgray") : (chatListViewItem.iris ? IrisTheme.attention : Theme.highlightBackgroundColor)
-                width: Theme.fontSizeLarge
-                height: Theme.fontSizeLarge
+                width: TextSize.large
+                height: TextSize.large
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 radius: parent.width / 2
@@ -107,7 +107,7 @@ ListItem {
 
             Text {
                 id: chatUnreadMessagesCount
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 font.bold: true
                 font.family: chatListViewItem.android ? AndroidTheme.fontFamily : (chatListViewItem.iris ? IrisTheme.fontFamily : Theme.fontFamily)
                 color: chatListViewItem.iris ? IrisTheme.onAttention : Theme.primaryColor
@@ -119,8 +119,8 @@ ListItem {
 
             Rectangle {
                 color: isMuted ? ((Theme.colorScheme === Theme.DarkOnLight) ? "lightgray" : "dimgray") : (chatListViewItem.iris ? IrisTheme.attention : Theme.highlightBackgroundColor)
-                width: Theme.fontSizeLarge
-                height: Theme.fontSizeLarge
+                width: TextSize.large
+                height: TextSize.large
                 anchors.right: parent.right
                 anchors.top: parent.top
                 radius: parent.width / 2
@@ -168,7 +168,7 @@ ListItem {
             Label {
                 id: primaryText
                 textFormat: Text.StyledText
-                font.pixelSize: Theme.fontSizeMedium
+                font.pixelSize: TextSize.medium
                 font.family: chatListViewItem.android ? AndroidTheme.fontFamily : (chatListViewItem.iris ? IrisTheme.fontFamily : Theme.fontFamily)
                 truncationMode: TruncationMode.Fade
                 anchors.verticalCenter: parent.verticalCenter
@@ -204,7 +204,7 @@ ListItem {
             spacing: Theme.paddingSmall
             Label {
                 id: prologSecondaryText
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 font.family: chatListViewItem.android ? AndroidTheme.fontFamily : (chatListViewItem.iris ? IrisTheme.fontFamily : Theme.fontFamily)
                 width: Math.min(implicitWidth, parent.width)
                 color: chatListViewItem.android ? AndroidTheme.accent : (chatListViewItem.iris ? IrisTheme.accent : Theme.highlightColor)
@@ -213,7 +213,7 @@ ListItem {
             }
             Label {
                 id: secondaryText
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 font.family: chatListViewItem.android ? AndroidTheme.fontFamily : (chatListViewItem.iris ? IrisTheme.fontFamily : Theme.fontFamily)
                 color: chatListViewItem.android ? AndroidTheme.inkSecondary : (chatListViewItem.iris ? IrisTheme.inkSecondary : Theme.primaryColor)
                 width: parent.width - Theme.paddingMedium - prologSecondaryText.width
@@ -227,7 +227,7 @@ ListItem {
             id: tertiaryText
             visible: !chatListViewItem.androidChat
             width: parent.width
-            font.pixelSize: Theme.fontSizeTiny
+            font.pixelSize: TextSize.tiny
             font.family: chatListViewItem.android ? AndroidTheme.fontFamily : (chatListViewItem.iris ? IrisTheme.fontFamily : Theme.fontFamily)
             color: chatListViewItem.android ? AndroidTheme.inkSecondary : (chatListViewItem.iris ? IrisTheme.inkSecondary : Theme.secondaryColor)
             truncationMode: TruncationMode.Fade
@@ -246,7 +246,7 @@ ListItem {
         // Names of days come from Qt without a terminating zero, and the parser for
         // styled text would read on into the names of other days
         textFormat: text.indexOf("<") > -1 ? Text.StyledText : Text.PlainText
-        font.pixelSize: Theme.fontSizeTiny
+        font.pixelSize: TextSize.tiny
         font.family: AndroidTheme.fontFamily
         color: AndroidTheme.inkSecondary
     }
@@ -271,7 +271,7 @@ ListItem {
 
             Rectangle {
                 visible: modelData.shown
-                height: Math.round(Theme.fontSizeExtraSmall * 1.35)
+                height: Math.round(TextSize.extraSmall * 1.35)
                 width: Math.max(height, badgeText.width + Theme.paddingMedium)
                 radius: height / 2
                 color: chatListViewItem.androidBadgeColor
@@ -280,7 +280,7 @@ ListItem {
                     id: badgeText
                     anchors.centerIn: parent
                     text: modelData.text
-                    font.pixelSize: Theme.fontSizeTiny
+                    font.pixelSize: TextSize.tiny
                     font.family: AndroidTheme.fontFamily
                     font.bold: true
                     color: AndroidTheme.badgeInk

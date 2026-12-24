@@ -2038,6 +2038,14 @@
         <translation>Barra de título azul, menú lateral y burbujas de chat como en la aplicación de Android. Sigue el ambiente claro u oscuro.</translation>
     </message>
     <message>
+        <source>Smaller text</source>
+        <translation>Texto más pequeño</translation>
+    </message>
+    <message>
+        <source>Shows chats and messages in slightly smaller text than the system's text size</source>
+        <translation>Muestra los chats y mensajes con un texto un poco más pequeño que el del sistema</translation>
+    </message>
+    <message>
         <source>Appearance</source>
         <translation>Apariencia</translation>
     </message>

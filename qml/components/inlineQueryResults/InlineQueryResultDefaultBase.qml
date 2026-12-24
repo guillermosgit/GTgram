@@ -77,7 +77,7 @@ InlineQueryResult {
         Label {
             id: titleLabel
             width: parent.width
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: TextSize.small
             color: highlighted || !queryResultItem.enabled ? Theme.highlightColor : Theme.primaryColor
             visible: text.length > 0
             truncationMode: TruncationMode.Fade
@@ -85,7 +85,7 @@ InlineQueryResult {
         Label {
             id: descriptionLabel
             width: parent.width
-            font.pixelSize: Theme.fontSizeTiny
+            font.pixelSize: TextSize.tiny
             color: highlighted || !queryResultItem.enabled ? Theme.secondaryColor : Theme.secondaryHighlightColor
             visible: text.length > 0
             truncationMode: TruncationMode.Fade
@@ -94,7 +94,7 @@ InlineQueryResult {
         Label {
             id: extraTextLabel
             width: parent.width
-            font.pixelSize: Theme.fontSizeTiny
+            font.pixelSize: TextSize.tiny
             color: highlighted || !queryResultItem.enabled ? Theme.secondaryHighlightColor : Theme.secondaryColor
             visible: text.length > 0
             truncationMode: TruncationMode.Fade
