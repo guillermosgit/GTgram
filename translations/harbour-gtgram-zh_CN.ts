@@ -110,6 +110,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Ringing…</source>
+        <translation>正在响铃…</translation>
+    </message>
+    <message>
         <source>Incoming voice call</source>
         <translation type="unfinished"></translation>
     </message>

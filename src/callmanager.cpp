@@ -24,6 +24,7 @@
 #include "mceinterface.h"
 #include "systemcallbridge.h"
 #include "videocalls/callvideorenderer.h"
+#include <QProximitySensor>
 #include <QTimer>
 
 #define DEBUG_MODULE CallManager
@@ -67,6 +68,8 @@ CallManager::CallManager(TDLibWrapper *tdLibWrapper, MceInterface *mceInterface,
     , m_pulseMainloop(nullptr)
     , m_pulseContext(nullptr)
     , m_speakerOn(false)
+    , m_proximitySensor(new QProximitySensor(this))
+    , m_proximityStopTimer(new QTimer(this))
 {
     Q_UNUSED(RegisterLegacyInstance);
     Q_UNUSED(RegisterV2Instance);
@@ -92,6 +95,14 @@ CallManager::CallManager(TDLibWrapper *tdLibWrapper, MceInterface *mceInterface,
     // connects - retry routing it every 500ms until found, then stop.
     m_audioUnmuteTimer->setInterval(500);
     connect(m_audioUnmuteTimer, &QTimer::timeout, this, [this]() {
+        if (m_ringbackTone.isPlaying()) {
+            const uint32_t index = m_ringbackTone.streamIndex();
+            if (index != PA_INVALID_INDEX) {
+                routeStreamToCallSink(index, 1);
+                m_audioUnmuteTimer->stop();
+            }
+            return;
+        }
         if (routeWebrtcToCallSink()) {
             setSpeakerphoneOn(m_speakerOn);
             m_audioUnmuteTimer->stop();
@@ -106,6 +117,15 @@ CallManager::CallManager(TDLibWrapper *tdLibWrapper, MceInterface *mceInterface,
             this->mceInterface->displayBlankingPause();
         }
     });
+
+    // Without this the sensor stops together with the display, and we would
+    // never learn that the phone was taken away from the ear.
+    m_proximitySensor->setAlwaysOn(true);
+    connect(m_proximitySensor, &QProximitySensor::readingChanged, this, &CallManager::handleProximityReading);
+    // After a call the phone may go straight into a pocket: don't watch forever.
+    m_proximityStopTimer->setSingleShot(true);
+    m_proximityStopTimer->setInterval(30000);
+    connect(m_proximityStopTimer, &QTimer::timeout, this, &CallManager::stopProximityWatch);
 }
 
 CallManager::~CallManager()
@@ -138,6 +158,11 @@ bool CallManager::remoteVideoActive() const
     return m_remoteVideoActive;
 }
 
+bool CallManager::nearEar() const
+{
+    return m_nearEar;
+}
+
 void CallManager::handleCallUpdated(const QVariantMap &call)
 {
     const qlonglong callId = call.value("id").toLongLong();
@@ -146,6 +171,11 @@ void CallManager::handleCallUpdated(const QVariantMap &call)
         return;
     }
 
+    if (callId != currentCallId) {
+        // A new call starts on the earpiece (video: loudspeaker), whatever the
+        // previous one ended with.
+        m_speakerOn = call.value("is_video").toBool();
+    }
     currentCallId = callId;
     currentUserId = call.value("user_id").toLongLong();
     currentIsOutgoing = call.value("is_outgoing").toBool();
@@ -172,7 +202,7 @@ void CallManager::handleCallUpdated(const QVariantMap &call)
             // screen explicitly, and only then lift the touch lock - MCE
             // refuses that while the display is still off, and screen
             // wake-ups are asynchronous, so it needs the "wait for it" variant.
-            mceInterface->callStateChange(QStringLiteral("ringing"));
+            declareCallToMce(QStringLiteral("ringing"));
             mceInterface->displayOn();
             mceInterface->tklockUnlockWhenDisplayOn();
             mceInterface->ledPatternActivate(QStringLiteral("PatternIncomingCall"));
@@ -180,14 +210,33 @@ void CallManager::handleCallUpdated(const QVariantMap &call)
         startKeepDisplayOn();
     }
 
+    if (callStateType == "callStatePending" && currentIsOutgoing) {
+        if (!currentIsVideo) {
+            // The system plugin only knows about incoming calls, so MCE has to
+            // hear about this one from us. Otherwise it locks the phone as soon
+            // as the display goes off at the ear.
+            declareCallToMce(QStringLiteral("active"));
+            m_callAtEar = true;
+            updateProximityWatch();
+        }
+        // is_received: the other side's phone is really ringing now.
+        if (callState.value("is_received").toBool()) {
+            startRingbackTone();
+        }
+    } else {
+        m_ringbackTone.stop();
+    }
+
     if (callStateType == "callStateReady") {
+        m_callAtEar = !currentIsVideo;
+        updateProximityWatch();
         // Connected. With the plugin, the system sets the call state; without
         // it, we do ("active" is what brings proximity.so into play - the
         // screen off when the phone is held to the ear).
         if (systemCallBridge && systemCallBridge->isAvailable()) {
             systemCallBridge->setCallActive();
         } else if (mceInterface) {
-            mceInterface->callStateChange(QStringLiteral("active"));
+            declareCallToMce(QStringLiteral("active"));
         }
         if (mceInterface) {
             mceInterface->ledPatternDeactivate(QStringLiteral("PatternIncomingCall"));
@@ -393,11 +442,12 @@ void sinkInputInfoCb(pa_context * /*c*/, const pa_sink_input_info *info, int eol
     }
 }
 
-// Reads a sink's current volume by name, to save it before the WebRTC-stream
-// volume forcing (below) and restore it once the call ends.
+// Reads a sink's current volume and port by name, to save them before we change
+// them and restore them once the call ends.
 struct SinkVolumeScan {
     pa_threaded_mainloop *ml = nullptr;
     pa_cvolume volume;
+    QString port;
     bool found = false;
 };
 
@@ -412,6 +462,9 @@ void sinkVolumeInfoCb(pa_context * /*c*/, const pa_sink_info *info, int eol, voi
         return;
     }
     scan->volume = info->volume;
+    if (info->active_port && info->active_port->name) {
+        scan->port = QString::fromUtf8(info->active_port->name);
+    }
     scan->found = true;
 }
 } // namespace
@@ -477,6 +530,7 @@ void CallManager::ensurePulseConnection()
 void CallManager::setSpeakerphoneOn(bool on)
 {
     m_speakerOn = on;
+    updateProximityWatch();
     ensurePulseConnection();
     pa_context *ctx = static_cast<pa_context *>(m_pulseContext);
     pa_threaded_mainloop *ml = static_cast<pa_threaded_mainloop *>(m_pulseMainloop);
@@ -484,6 +538,7 @@ void CallManager::setSpeakerphoneOn(bool on)
         WARN("Voice call: PulseAudio not ready, cannot route speakerphone");
         return;
     }
+    saveCallSink();
     const QString port = on ? m_speakerPort : m_earpiecePort;
     pa_threaded_mainloop_lock(ml);
     pa_operation *op = pa_context_set_sink_port_by_name(ctx, m_audioSink.toUtf8().constData(),
@@ -518,62 +573,203 @@ bool CallManager::routeWebrtcToCallSink()
         }
         pa_operation_unref(op);
     }
-    if (scan.found) {
-        // Move the WebRTC stream onto the call sink so that sink's
-        // speaker/earpiece ports actually route it (as they do for a regular
-        // voice call).
-        if (!m_audioSink.isEmpty()) {
-            pa_operation *om = pa_context_move_sink_input_by_name(
-                ctx, scan.index, m_audioSink.toUtf8().constData(), nullptr, nullptr);
-            if (om) {
-                pa_operation_unref(om);
-            }
-        }
-        // And unmute it (it's born muted on Halium).
-        pa_operation *o2 = pa_context_set_sink_input_mute(ctx, scan.index, 0, nullptr, nullptr);
-        if (o2) {
-            pa_operation_unref(o2);
-        }
-        // SFOS's flat-volumes couples the WebRTC stream's volume to the
-        // system sink's volume, so forcing the stream up drags the sink up
-        // with it and it stays there after the call. Save the sink's
-        // "clean" volume once, before forcing - the stream starts at 0% and
-        // flat-volumes doesn't lower the sink for that, so the value here is
-        // still whatever the user had chosen. Restored in stopInstance().
-        if (!m_sinkVolumeSaved && !m_audioSink.isEmpty()) {
-            SinkVolumeScan vscan;
-            vscan.ml = ml;
-            pa_operation *ov = pa_context_get_sink_info_by_name(
-                ctx, m_audioSink.toUtf8().constData(), &sinkVolumeInfoCb, &vscan);
-            if (ov) {
-                while (pa_operation_get_state(ov) == PA_OPERATION_RUNNING) {
-                    pa_threaded_mainloop_wait(ml);
-                }
-                pa_operation_unref(ov);
-            }
-            if (vscan.found) {
-                m_savedSinkVolume = vscan.volume;
-                m_sinkVolumeSaved = true;
-                LOG("Call: saved system sink volume before WEBRTC boost, avg"
-                    << pa_cvolume_avg(&m_savedSinkVolume));
-            }
-        }
-        // Bring it up to 90% (not 100%) once - the stream starts at 0% (-inf
-        // dB) and needs to reach an audible level. Not re-forced afterwards
-        // (the timer stops as soon as the stream is found), so the user's
-        // own volume adjustments during the call aren't overridden.
-        pa_cvolume cv;
-        pa_cvolume_set(&cv, scan.channels, (PA_VOLUME_NORM * 9) / 10);
-        pa_operation *o3 = pa_context_set_sink_input_volume(ctx, scan.index, &cv, nullptr, nullptr);
-        if (o3) {
-            pa_operation_unref(o3);
-        }
-    }
     pa_threaded_mainloop_unlock(ml);
     if (scan.found) {
+        routeStreamToCallSink(scan.index, scan.channels);
         LOG("Call: routed WebRTC playout to" << m_audioSink << "and unmuted, idx" << scan.index);
     }
     return scan.found;
+}
+
+void CallManager::routeStreamToCallSink(uint32_t index, uint8_t channels)
+{
+    ensurePulseConnection();
+    pa_context *ctx = static_cast<pa_context *>(m_pulseContext);
+    pa_threaded_mainloop *ml = static_cast<pa_threaded_mainloop *>(m_pulseMainloop);
+    if (!ctx || !ml || pa_context_get_state(ctx) != PA_CONTEXT_READY) {
+        return;
+    }
+    // SFOS's flat-volumes couples the stream's volume to the system sink's
+    // volume, so forcing the stream up drags the sink up with it and it stays
+    // there after the call. Save the sink's "clean" volume before forcing - the
+    // stream starts at 0% and flat-volumes doesn't lower the sink for that, so
+    // the value here is still whatever the user had chosen.
+    saveCallSink();
+    pa_threaded_mainloop_lock(ml);
+    // Move the stream onto the call sink so that sink's speaker/earpiece ports
+    // actually route it (as they do for a regular voice call).
+    if (!m_audioSink.isEmpty()) {
+        pa_operation *om = pa_context_move_sink_input_by_name(
+            ctx, index, m_audioSink.toUtf8().constData(), nullptr, nullptr);
+        if (om) {
+            pa_operation_unref(om);
+        }
+    }
+    // And unmute it (it's born muted on Halium).
+    pa_operation *o2 = pa_context_set_sink_input_mute(ctx, index, 0, nullptr, nullptr);
+    if (o2) {
+        pa_operation_unref(o2);
+    }
+    // Bring it up to 90% (not 100%) once - the stream starts at 0% (-inf
+    // dB) and needs to reach an audible level. Not re-forced afterwards
+    // (the timer stops as soon as the stream is found), so the user's
+    // own volume adjustments during the call aren't overridden.
+    pa_cvolume cv;
+    pa_cvolume_set(&cv, channels, (PA_VOLUME_NORM * 9) / 10);
+    pa_operation *o3 = pa_context_set_sink_input_volume(ctx, index, &cv, nullptr, nullptr);
+    if (o3) {
+        pa_operation_unref(o3);
+    }
+    pa_threaded_mainloop_unlock(ml);
+}
+
+void CallManager::saveCallSink()
+{
+    pa_context *ctx = static_cast<pa_context *>(m_pulseContext);
+    pa_threaded_mainloop *ml = static_cast<pa_threaded_mainloop *>(m_pulseMainloop);
+    if (m_sinkVolumeSaved || !ctx || !ml || m_audioSink.isEmpty()
+            || pa_context_get_state(ctx) != PA_CONTEXT_READY) {
+        return;
+    }
+    SinkVolumeScan scan;
+    scan.ml = ml;
+    pa_threaded_mainloop_lock(ml);
+    pa_operation *op = pa_context_get_sink_info_by_name(
+        ctx, m_audioSink.toUtf8().constData(), &sinkVolumeInfoCb, &scan);
+    if (op) {
+        while (pa_operation_get_state(op) == PA_OPERATION_RUNNING) {
+            pa_threaded_mainloop_wait(ml);
+        }
+        pa_operation_unref(op);
+    }
+    pa_threaded_mainloop_unlock(ml);
+    if (scan.found) {
+        m_savedSinkVolume = scan.volume;
+        m_savedSinkPort = scan.port;
+        m_sinkVolumeSaved = true;
+        LOG("Call: saved sink volume, avg" << pa_cvolume_avg(&m_savedSinkVolume) << "and port" << m_savedSinkPort);
+    }
+}
+
+void CallManager::restoreCallSink()
+{
+    if (!m_sinkVolumeSaved) {
+        return;
+    }
+    m_sinkVolumeSaved = false;
+    pa_context *ctx = static_cast<pa_context *>(m_pulseContext);
+    pa_threaded_mainloop *ml = static_cast<pa_threaded_mainloop *>(m_pulseMainloop);
+    if (!ctx || !ml || m_audioSink.isEmpty() || pa_context_get_state(ctx) != PA_CONTEXT_READY) {
+        return;
+    }
+    const QByteArray sink = m_audioSink.toUtf8();
+    pa_threaded_mainloop_lock(ml);
+    pa_operation *o = pa_context_set_sink_volume_by_name(ctx, sink.constData(), &m_savedSinkVolume, nullptr, nullptr);
+    if (o) {
+        pa_operation_unref(o);
+    }
+    if (!m_savedSinkPort.isEmpty()) {
+        o = pa_context_set_sink_port_by_name(ctx, sink.constData(), m_savedSinkPort.toUtf8().constData(), nullptr, nullptr);
+        if (o) {
+            pa_operation_unref(o);
+        }
+    }
+    pa_threaded_mainloop_unlock(ml);
+    LOG("Call ended: restored volume and port of" << m_audioSink);
+}
+
+void CallManager::startRingbackTone()
+{
+    if (m_ringbackTone.isPlaying()) {
+        return;
+    }
+    setSpeakerphoneOn(m_speakerOn);
+    pa_context *ctx = static_cast<pa_context *>(m_pulseContext);
+    pa_threaded_mainloop *ml = static_cast<pa_threaded_mainloop *>(m_pulseMainloop);
+    if (!ctx || !ml || pa_context_get_state(ctx) != PA_CONTEXT_READY) {
+        return;
+    }
+    if (m_ringbackTone.start(ml, ctx, m_audioSink)) {
+        m_audioUnmuteTimer->start();
+    }
+}
+
+void CallManager::declareCallToMce(const QString &state)
+{
+    const QString newState = state == QLatin1String("none") ? QString() : state;
+    if (mceInterface && newState != m_mceCallState) {
+        mceInterface->callStateChange(state);
+    }
+    m_mceCallState = newState;
+}
+
+// ---- Phone at the ear -------------------------------------------------------
+// MCE turns the display off at the ear by itself only while the system's audio
+// routing says "earpiece". We set the earpiece port directly, behind the back
+// of that routing (it still says "speaker"), so we have to do it here.
+void CallManager::updateProximityWatch()
+{
+    if (m_callAtEar && !m_speakerOn) {
+        m_proximityStopTimer->stop();
+        if (!m_proximitySensor->isActive() && !m_proximitySensor->start()) {
+            WARN("Voice call: no proximity sensor, the display stays on at the ear");
+        }
+    } else if (!m_proximitySensor->isActive()) {
+        return;
+    } else if (m_callAtEar || !m_nearEar) {
+        setNearEar(false);
+        stopProximityWatch();
+    } else if (!m_proximityStopTimer->isActive()) {
+        // The other side hung up and the phone is still at the ear: go on
+        // ignoring touches until it's taken away.
+        m_proximityStopTimer->start();
+    }
+}
+
+void CallManager::stopProximityWatch()
+{
+    m_proximityStopTimer->stop();
+    m_proximitySensor->stop();
+    if (m_nearEar) {
+        // Gave up waiting (see m_proximityStopTimer): leave the display alone.
+        m_nearEar = false;
+        emit nearEarChanged();
+    }
+}
+
+void CallManager::handleProximityReading()
+{
+    const QProximityReading *reading = m_proximitySensor->reading();
+    if (!reading) {
+        return;
+    }
+    setNearEar(reading->close());
+    updateProximityWatch();
+}
+
+void CallManager::setNearEar(bool near)
+{
+    if (m_nearEar == near) {
+        return;
+    }
+    m_nearEar = near;
+    emit nearEarChanged();
+    LOG("Voice call: phone at the ear =" << near);
+    if (!mceInterface) {
+        return;
+    }
+    if (near) {
+        mceInterface->displayOff();
+        // MCE watches the same sensor, and with the routing at "speaker" it may
+        // turn the display on again if it handles our request first.
+        QTimer::singleShot(1000, this, [this]() {
+            if (m_nearEar && m_callAtEar) {
+                mceInterface->displayOff();
+            }
+        });
+    } else {
+        mceInterface->displayOn();
+    }
 }
 
 void CallManager::startKeepDisplayOn()
@@ -602,26 +798,13 @@ void CallManager::stopInstance()
     if (systemCallBridge) {
         systemCallBridge->endCall();
     }
-    if (!(systemCallBridge && systemCallBridge->isAvailable()) && mceInterface) {
-        mceInterface->callStateChange(QStringLiteral("none"));
-    }
-    // Restore the system sink volume saved before the WEBRTC boost - without
-    // this, the system volume stays elevated after the call ends.
-    if (m_sinkVolumeSaved) {
-        pa_context *ctx = static_cast<pa_context *>(m_pulseContext);
-        pa_threaded_mainloop *ml = static_cast<pa_threaded_mainloop *>(m_pulseMainloop);
-        if (ctx && ml && !m_audioSink.isEmpty() && pa_context_get_state(ctx) == PA_CONTEXT_READY) {
-            pa_threaded_mainloop_lock(ml);
-            pa_operation *o = pa_context_set_sink_volume_by_name(
-                ctx, m_audioSink.toUtf8().constData(), &m_savedSinkVolume, nullptr, nullptr);
-            if (o) {
-                pa_operation_unref(o);
-            }
-            pa_threaded_mainloop_unlock(ml);
-            LOG("Call ended: restored system sink volume on" << m_audioSink);
-        }
-        m_sinkVolumeSaved = false;
-    }
+    declareCallToMce(QStringLiteral("none"));
+    m_callAtEar = false;
+    updateProximityWatch();
+    m_ringbackTone.stop();
+    // Without this the volume we raised stays up after the call, and other
+    // sounds may keep coming out of the earpiece.
+    restoreCallSink();
     if (videoCapture) {
         videoCapture->setState(tgcalls::VideoState::Inactive);
         videoCapture.reset();

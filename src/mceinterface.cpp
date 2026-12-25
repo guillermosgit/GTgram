@@ -62,6 +62,12 @@ void MceInterface::displayOn()
     call(QStringLiteral("req_display_state_on"));
 }
 
+void MceInterface::displayOff()
+{
+    LOG("Turning display off");
+    call(QStringLiteral("req_display_state_off"));
+}
+
 void MceInterface::tklockUnlock()
 {
     LOG("Unlocking touchscreen lock");

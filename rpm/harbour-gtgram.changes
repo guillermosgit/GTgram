@@ -4,6 +4,12 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Fri Dec 25 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-90
+- Play a ringing tone, and show "Ringing", while the other side's phone rings
+- Turn the display off while the phone is at the ear in a voice call, and ignore
+  touches until it's taken away
+- Give other sounds their loudspeaker back after a call
+
 * Fri Dec 25 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-89
 - Fix silent calls: the call library was built without its audio backends. The
   build now stops if they are missing

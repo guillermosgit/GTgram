@@ -261,8 +261,10 @@ gtgram_voicecalls {
         # (not gnu++2a/20) since Qt 5.6's <QtCore/qfutureinterface.h> uses the
         # injected-class-name as a constructor name in a way C++20 rejects.
         QMAKE_CXXFLAGS += -std=gnu++17
-        HEADERS += src/callmanager.h src/systemcallbridge.h
-        SOURCES += src/callmanager.cpp src/systemcallbridge.cpp
+        # Proximity sensor, to turn the display off at the ear
+        QT += sensors
+        HEADERS += src/callmanager.h src/ringbacktone.h src/systemcallbridge.h
+        SOURCES += src/callmanager.cpp src/ringbacktone.cpp src/systemcallbridge.cpp
         # src/videocalls/ is tgcalls' PlatformInterface for Sailfish (camera
         # capture via QtMultimedia + VP8/VP9 video, replacing tgcalls' own
         # no-op platform/fake/FakeInterface, which must NOT be compiled
