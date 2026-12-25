@@ -647,22 +647,31 @@ Page {
     AndroidSideMenu {
         id: androidSideMenu
         entries: [
-            { icon: "icon-m-edit", text: qsTr("New Chat"), action: function() {
-                pageStack.push(Qt.resolvedUrl("../pages/NewChatPage.qml"));
-            } },
-            { icon: "icon-m-search", text: qsTr("Search Chats"), action: function() {
-                pageStack.push(Qt.resolvedUrl("../pages/SearchChatsPage.qml"));
-            } },
-            { icon: "icon-m-favorite", text: qsTr("Saved Messages"), action: function() {
-                tdLibWrapper.createPrivateChat(tdLibWrapper.getUserInformation().id, "openDirectly");
-            } },
-            { icon: "icon-m-setting", text: qsTr("Settings"), action: function() {
-                pageStack.push(Qt.resolvedUrl("../pages/SettingsPage.qml"));
-            } },
-            { icon: "icon-m-about", text: qsTr("About GTgram"), action: function() {
-                pageStack.push(Qt.resolvedUrl("../pages/AboutPage.qml"));
-            } }
+            { name: "newChat", icon: "icon-m-edit", text: qsTr("New Chat") },
+            { name: "searchChats", icon: "icon-m-search", text: qsTr("Search Chats") },
+            { name: "savedMessages", icon: "icon-m-favorite", text: qsTr("Saved Messages") },
+            { name: "settings", icon: "icon-m-setting", text: qsTr("Settings") },
+            { name: "about", icon: "icon-m-about", text: qsTr("About GTgram") }
         ]
+        onEntryClicked: {
+            switch (name) {
+            case "newChat":
+                pageStack.push(Qt.resolvedUrl("../pages/NewChatPage.qml"));
+                break;
+            case "searchChats":
+                pageStack.push(Qt.resolvedUrl("../pages/SearchChatsPage.qml"));
+                break;
+            case "savedMessages":
+                tdLibWrapper.createPrivateChat(tdLibWrapper.getUserInformation().id, "openDirectly");
+                break;
+            case "settings":
+                pageStack.push(Qt.resolvedUrl("../pages/SettingsPage.qml"));
+                break;
+            case "about":
+                pageStack.push(Qt.resolvedUrl("../pages/AboutPage.qml"));
+                break;
+            }
+        }
     }
 
     Timer {

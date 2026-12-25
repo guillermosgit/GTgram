@@ -4,6 +4,9 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Fri Dec 25 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-91
+- Fix the side menu of the Android look, its entries did nothing when tapped
+
 * Fri Dec 25 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-90
 - Play a ringing tone, and show "Ringing", while the other side's phone rings
 - Turn the display off while the phone is at the ear in a voice call, and ignore
