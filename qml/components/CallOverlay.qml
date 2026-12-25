@@ -35,6 +35,8 @@ Rectangle {
     property string callerName: ""
     property var callerPhoto: ({})
     property bool outgoing: false
+    // Outgoing call: the other side's phone is ringing (not just "calling").
+    property bool remoteRinging: false
     property string callState: ""
     property bool isVideo: false
     property bool videoEnabled: true
@@ -98,7 +100,7 @@ Rectangle {
         switch (callOverlay.callState) {
         case "callStatePending":
             return callOverlay.outgoing
-                ? qsTr("Calling…")
+                ? (callOverlay.remoteRinging ? qsTr("Ringing…") : qsTr("Calling…"))
                 : (callOverlay.isVideo ? qsTr("Incoming video call") : qsTr("Incoming voice call"));
         case "callStateExchangingKeys":
             return qsTr("Exchanging encryption keys…");
@@ -269,7 +271,8 @@ Rectangle {
             }
             Button {
                 text: callOverlay.speakerOn ? qsTr("Speaker off") : qsTr("Speaker")
-                enabled: callOverlay.connected
+                // Also for the ringing tone of an outgoing call
+                enabled: callOverlay.connected || callOverlay.outgoing
                 onClicked: callOverlay.toggleSpeaker()
             }
             Button {

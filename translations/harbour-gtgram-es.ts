@@ -110,6 +110,10 @@
         <translation>Llamando…</translation>
     </message>
     <message>
+        <source>Ringing…</source>
+        <translation>Sonando…</translation>
+    </message>
+    <message>
         <source>Incoming voice call</source>
         <translation>Llamada de voz entrante</translation>
     </message>

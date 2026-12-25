@@ -110,6 +110,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Ringing…</source>
+        <translation>Идёт вызов…</translation>
+    </message>
+    <message>
         <source>Incoming voice call</source>
         <translation type="unfinished"></translation>
     </message>

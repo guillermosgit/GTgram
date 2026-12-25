@@ -28,6 +28,7 @@
 #include <memory>
 #include <vector>
 #include <pulse/volume.h>   // pa_cvolume (saved system sink volume, for restore on hang-up)
+#include "ringbacktone.h"
 
 namespace tgcalls {
 class Instance;
@@ -37,6 +38,7 @@ class VideoCaptureInterface;
 class TDLibWrapper;
 class MceInterface;
 class SystemCallBridge;
+class QProximitySensor;
 class QTimer;
 class CallVideoRenderer;
 
@@ -68,6 +70,9 @@ class CallManager : public QObject
     Q_PROPERTY(QObject* localVideo READ localVideo CONSTANT)
     Q_PROPERTY(bool frontCamera READ frontCamera NOTIFY frontCameraChanged)
     Q_PROPERTY(bool remoteVideoActive READ remoteVideoActive NOTIFY remoteVideoActiveChanged)
+    // The phone is held to the ear during a voice call: the display is being
+    // turned off, and QML must ignore touches (it's a cheek, not a finger).
+    Q_PROPERTY(bool nearEar READ nearEar NOTIFY nearEarChanged)
 
 public:
     explicit CallManager(TDLibWrapper *tdLibWrapper, MceInterface *mceInterface, QObject *parent = nullptr);
@@ -78,6 +83,7 @@ public:
     QObject *localVideo() const;
     bool frontCamera() const;
     bool remoteVideoActive() const;
+    bool nearEar() const;
 
     // No-op if no call is in progress.
     Q_INVOKABLE void setMicrophoneMuted(bool muted);
@@ -89,6 +95,7 @@ public:
 signals:
     void frontCameraChanged();
     void remoteVideoActiveChanged();
+    void nearEarChanged();
 
 private slots:
     void handleCallUpdated(const QVariantMap &call);
@@ -104,6 +111,14 @@ private:
     void ensureInstanceForReadyCall(const QVariantMap &callState);
     void startKeepDisplayOn();
     void stopKeepDisplayOn();
+    void declareCallToMce(const QString &state);
+    // The tone a caller hears while the other side's phone rings.
+    void startRingbackTone();
+    // Watches the proximity sensor while a voice call uses the earpiece.
+    void updateProximityWatch();
+    void stopProximityWatch();
+    void handleProximityReading();
+    void setNearEar(bool near);
     QString callerDisplayName() const;
     std::vector<uint8_t> toByteVector(const QByteArray &data) const;
     QByteArray decodeTdlibBytes(const QString &data) const;
@@ -117,6 +132,12 @@ private:
     // unmutes it (Halium starts it muted, on the media sink). Returns true
     // once found and routed; called from a retry timer until it succeeds.
     bool routeWebrtcToCallSink();
+    // The part of it that works for any stream of ours (also the ringing tone).
+    void routeStreamToCallSink(uint32_t index, uint8_t channels);
+    // Remembers the call sink's volume and port once per call, before we change
+    // them; restoreCallSink() puts them back when the call is over.
+    void saveCallSink();
+    void restoreCallSink();
 
     TDLibWrapper *tdLibWrapper;
     MceInterface *mceInterface;
@@ -150,6 +171,16 @@ private:
     // before forcing it.
     pa_cvolume m_savedSinkVolume;
     bool m_sinkVolumeSaved = false;
+    QString m_savedSinkPort;
+
+    RingbackTone m_ringbackTone;
+    // The call state last sent to MCE by us, empty if none is in effect.
+    QString m_mceCallState;
+    // Outgoing call that is being set up, or any call that is connected.
+    bool m_callAtEar = false;
+    bool m_nearEar = false;
+    QProximitySensor *m_proximitySensor;
+    QTimer *m_proximityStopTimer;
 };
 
 #endif // CALLMANAGER_H

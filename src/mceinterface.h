@@ -34,6 +34,7 @@ public:
     // Turns the display on if it's off - unlike displayBlankingPause, which only
     // prevents it from turning off.
     void displayOn();
+    void displayOff();
     // Lifts the touch lock (the swipe lockscreen) so an incoming call's UI is
     // usable right away without unlocking first. Does not bypass any security
     // code (that's lipstick's job, not MCE's).

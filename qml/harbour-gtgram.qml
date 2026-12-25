@@ -240,6 +240,7 @@ ApplicationWindow
                     callOverlay.verifyEmojis = [];
                 }
                 callOverlay.callState = state;
+                callOverlay.remoteRinging = state === "callStatePending" && call.state.is_received === true;
                 if (state === "callStateReady" && callOverlay.connectedAt === 0) {
                     callOverlay.connectedAt = Date.now();
                     if (typeof callManager !== 'undefined') {
@@ -283,6 +284,19 @@ ApplicationWindow
 
     CallOverlay {
         id: callOverlay
+    }
+
+    // The phone is at the ear during a voice call: the display goes off, but
+    // until then (or if it doesn't) touches must not reach anything.
+    Rectangle {
+        anchors.fill: parent
+        z: callOverlay.z + 1
+        color: "black"
+        visible: appWindow.voiceCallsEnabled && typeof callManager !== 'undefined' && callManager.nearEar
+        MouseArea {
+            anchors.fill: parent
+            preventStealing: true
+        }
     }
 
     // With UnifiedPush a windowless instance quits when idle - but not during a call.
