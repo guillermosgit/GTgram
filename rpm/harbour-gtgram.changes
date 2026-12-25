@@ -4,6 +4,10 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Fri Dec 25 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-89
+- Fix silent calls: the call library was built without its audio backends. The
+  build now stops if they are missing
+
 * Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-88
 - Sort chats by the last message somebody else wrote, also in folders and the
   archive. Pinned chats stay on top, own messages don't move a chat any more

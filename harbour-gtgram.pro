@@ -291,6 +291,10 @@ gtgram_voicecalls {
         !system($$PWD/tools/check-tgcalls.sh $$PWD/vendor/tgcalls) {
             error(vendor/tgcalls is unpatched: apply patches/tgcalls/*.patch in order with patch -d vendor/tgcalls -p1)
         }
+        # Stop the build if libtg_owt.a was built without audio backends (tg_owt's
+        # default), which makes every call silent. Delete the binary then, so
+        # that a second make can't go on with it.
+        QMAKE_POST_LINK += $$PWD/tools/check-call-audio.sh $(TARGET) || (rm -f $(TARGET); false)
         # libtg_owt.a was built against OpenSSL 1.1 (references versioned
         # symbols like SSL_get_peer_certificate@@OPENSSL_1_1_0), so it must
         # link that exact soname rather than the SDK's default OpenSSL 3.x.
