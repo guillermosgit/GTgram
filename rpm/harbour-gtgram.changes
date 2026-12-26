@@ -4,6 +4,10 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Sat Dec 26 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-92
+- Don't end the call, nor leave the opened chat, when the display goes off
+- Keep the phone awake during a call while the display is off
+
 * Fri Dec 25 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-91
 - Fix the side menu of the Android look, its entries did nothing when tapped
 

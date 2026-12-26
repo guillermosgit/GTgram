@@ -49,6 +49,9 @@ public:
 signals:
     void windowClosed();
 
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 private slots:
     void updateQuitOnClose();
     void handleVisibleChanged(bool visible);

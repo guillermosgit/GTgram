@@ -112,6 +112,9 @@ private:
     void startKeepDisplayOn();
     void stopKeepDisplayOn();
     void declareCallToMce(const QString &state);
+    // Keeps the phone from suspending while the display is off during a call.
+    void startKeepAwake();
+    void stopKeepAwake();
     // The tone a caller hears while the other side's phone rings.
     void startRingbackTone();
     // Watches the proximity sensor while a voice call uses the earpiece.
@@ -144,6 +147,7 @@ private:
     SystemCallBridge *systemCallBridge;
     QTimer *m_audioUnmuteTimer;
     QTimer *m_displayOnTimer;
+    QTimer *m_keepAwakeTimer;
     std::unique_ptr<tgcalls::Instance> instance;
     qlonglong currentCallId;
     qlonglong currentUserId;

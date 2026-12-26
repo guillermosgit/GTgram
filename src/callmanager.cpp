@@ -57,6 +57,7 @@ CallManager::CallManager(TDLibWrapper *tdLibWrapper, MceInterface *mceInterface,
     , systemCallBridge(new SystemCallBridge(this))
     , m_audioUnmuteTimer(new QTimer(this))
     , m_displayOnTimer(new QTimer(this))
+    , m_keepAwakeTimer(new QTimer(this))
     , currentCallId(0)
     , currentUserId(0)
     , currentIsOutgoing(false)
@@ -115,6 +116,14 @@ CallManager::CallManager(TDLibWrapper *tdLibWrapper, MceInterface *mceInterface,
     connect(m_displayOnTimer, &QTimer::timeout, this, [this]() {
         if (this->mceInterface) {
             this->mceInterface->displayBlankingPause();
+        }
+    });
+
+    // MCE's CPU keepalive ends by itself after 60s, renew it well before that.
+    m_keepAwakeTimer->setInterval(30000);
+    connect(m_keepAwakeTimer, &QTimer::timeout, this, [this]() {
+        if (this->mceInterface) {
+            this->mceInterface->cpuKeepaliveStart();
         }
     });
 
@@ -208,6 +217,10 @@ void CallManager::handleCallUpdated(const QVariantMap &call)
             mceInterface->ledPatternActivate(QStringLiteral("PatternIncomingCall"));
         }
         startKeepDisplayOn();
+    }
+
+    if (callStateType != "callStateDiscarded" && callStateType != "callStateError") {
+        startKeepAwake();
     }
 
     if (callStateType == "callStatePending" && currentIsOutgoing) {
@@ -788,10 +801,33 @@ void CallManager::stopKeepDisplayOn()
     }
 }
 
+void CallManager::startKeepAwake()
+{
+    if (m_keepAwakeTimer->isActive()) {
+        return;
+    }
+    if (mceInterface) {
+        mceInterface->cpuKeepaliveStart();
+    }
+    m_keepAwakeTimer->start();
+}
+
+void CallManager::stopKeepAwake()
+{
+    if (!m_keepAwakeTimer->isActive()) {
+        return;
+    }
+    m_keepAwakeTimer->stop();
+    if (mceInterface) {
+        mceInterface->cpuKeepaliveStop();
+    }
+}
+
 void CallManager::stopInstance()
 {
     m_audioUnmuteTimer->stop();
     stopKeepDisplayOn();
+    stopKeepAwake();
     // Single funnel for end-of-call (both callStateDiscarded/Error and the
     // destructor land here): tell the system the call is over, otherwise it
     // would stay convinced one is still in progress.
