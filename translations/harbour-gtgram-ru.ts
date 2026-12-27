@@ -1109,6 +1109,15 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>делитесь геопозицией в реальном времени</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>делится геопозицией в реальном времени</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1314,6 +1323,25 @@
             <numerusform>набрал(а) %Ln очка в %2</numerusform>
             <numerusform>набрал(а) %Ln очков в %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Трансляция геопозиции завершена</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Трансляция геопозиции</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Трансляция геопозиции до: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Последнее обновление: %1</translation>
     </message>
 </context>
 <context>
@@ -2945,6 +2973,15 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>делитесь геопозицией в реальном времени</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>делится геопозицией в реальном времени</translation>
     </message>
 </context>
 <context>

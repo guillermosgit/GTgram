@@ -1106,6 +1106,15 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>zdieľate polohu naživo</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>zdieľa polohu naživo</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1311,6 +1320,25 @@
             <numerusform>získal %Ln body v %2</numerusform>
             <numerusform>získal %Ln bodov v %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Zdieľanie polohy naživo skončilo</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Poloha naživo</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Poloha naživo do: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Naposledy aktualizované: %1</translation>
     </message>
 </context>
 <context>
@@ -2942,6 +2970,15 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>zdieľate polohu naživo</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>zdieľa polohu naživo</translation>
     </message>
 </context>
 <context>

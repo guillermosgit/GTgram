@@ -1088,6 +1088,15 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>avez partagé une position en direct</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>a partagé une position en direct</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1291,6 +1300,25 @@
             <numerusform>a marqué %Ln point dans %2</numerusform>
             <numerusform>a marqué %Ln points dans %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Position en direct terminée</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Position en direct</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Position en direct jusqu&apos;à : %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Dernière mise à jour : %1</translation>
     </message>
 </context>
 <context>
@@ -2909,6 +2937,15 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>avez partagé une position en direct</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>a partagé une position en direct</translation>
     </message>
 </context>
 <context>

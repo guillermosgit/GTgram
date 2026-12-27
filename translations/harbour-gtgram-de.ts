@@ -1088,6 +1088,15 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>haben einen Live-Standort geteilt</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>hat einen Live-Standort geteilt</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1291,6 +1300,25 @@
             <numerusform>hat %Ln Punkt bei %2 erziehlt</numerusform>
             <numerusform>hat %Ln Punkte bei %2 erziehlt</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Live-Standort beendet</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Live-Standort</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Live-Standort bis %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Zuletzt aktualisiert: %1</translation>
     </message>
 </context>
 <context>
@@ -2909,6 +2937,15 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>haben einen Live-Standort geteilt</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>hat einen Live-Standort geteilt</translation>
     </message>
 </context>
 <context>

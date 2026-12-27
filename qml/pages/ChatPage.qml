@@ -274,6 +274,11 @@ Page {
         }
     }
 
+    function isEditedMessage(message) {
+        // A live location counts as edited with every new position
+        return message.edit_date > 0 && !(message.content && message.content['@type'] === "messageLiveLocation");
+    }
+
     function getMessageStatusText(message, listItemIndex, lastReadSentIndex, useElapsed) {
         Debug.log("Last read sent index: " + lastReadSentIndex);
         var messageStatusSuffix = "";
@@ -287,7 +292,7 @@ Page {
 
         if (AndroidTheme.active) {
             var messageDate = useElapsed ? AndroidTheme.formatMessageDate(message.date) : Functions.getDateTimeTranslated(message.date);
-            if (message.edit_date > 0) {
+            if (isEditedMessage(message)) {
                 messageDate = qsTr("edited") + " " + messageDate;
             }
             if (chatPage.myUserId !== message.sender_id.user_id) {
@@ -298,7 +303,7 @@ Page {
                 : message.sending_state['@type'] === "messageSendingStatePending" ? "🕙" : "❌", TextSize.tiny);
         }
 
-        if (message.edit_date > 0) {
+        if (isEditedMessage(message)) {
             messageStatusSuffix += " - " + qsTr("edited");
         }
 
@@ -2085,6 +2090,7 @@ Page {
                                 return Theme.itemSizeLarge + Theme.itemSizeExtraSmall;
                             case "messageGame":
                                 return parentWidth * 0.66666666 + Theme.itemSizeLarge; // 2 / 3;
+                            case "messageLiveLocation":
                             case "messageLocation":
                             case "messageVenue":
                                 return parentWidth * 0.66666666; // 2 / 3;
@@ -2120,6 +2126,7 @@ Page {
                             "messageDocument",
                             "messageGame",
                             // "messageInvoice",
+                            "messageLiveLocation",
                             "messageLocation",
                             // "messagePassportDataSent",
                             // "messagePaymentSuccessful",

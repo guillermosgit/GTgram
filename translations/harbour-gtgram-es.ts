@@ -1246,6 +1246,15 @@
         <source>showed the General topic again</source>
         <translation>volvió a mostrar el tema General</translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>compartió su ubicación en tiempo real</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>compartió su ubicación en tiempo real</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1465,6 +1474,25 @@
             <numerusform>punto %Ln anotado en %2</numerusform>
             <numerusform>puntos %Ln anotados en %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Ubicación en tiempo real finalizada</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Ubicación en tiempo real</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Ubicación en tiempo real hasta: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Última actualización: %1</translation>
     </message>
 </context>
 <context>
@@ -3360,6 +3388,15 @@
     <message>
         <source>showed the General topic again</source>
         <translation>volvió a mostrar el tema General</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>compartió su ubicación en tiempo real</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>compartió su ubicación en tiempo real</translation>
     </message>
 </context>
 <context>

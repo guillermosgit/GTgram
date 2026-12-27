@@ -1090,6 +1090,15 @@ messages</numerusform>
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>shared a live location</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>shared a live location</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1293,6 +1302,25 @@ messages</numerusform>
             <numerusform>scored %Ln point in %2</numerusform>
             <numerusform>scored %Ln points in %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Live location ended</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Live location</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Live location until %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Last updated: %1</translation>
     </message>
 </context>
 <context>
@@ -2911,6 +2939,15 @@ messages</numerusform>
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>shared a live location</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>shared a live location</translation>
     </message>
 </context>
 <context>

@@ -1106,6 +1106,15 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>udostępniłeś(-aś) lokalizację na żywo</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>udostępnił(a) lokalizację na żywo</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1311,6 +1320,25 @@
             <numerusform>zdobył %Ln punkty w %2</numerusform>
             <numerusform>zdobył %Ln punktów w %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Lokalizacja na żywo zakończona</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Lokalizacja na żywo</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Lokalizacja na żywo do: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Ostatnia aktualizacja: %1</translation>
     </message>
 </context>
 <context>
@@ -2942,6 +2970,15 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>udostępniłeś(-aś) lokalizację na żywo</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>udostępnił(a) lokalizację na żywo</translation>
     </message>
 </context>
 <context>

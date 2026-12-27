@@ -1072,6 +1072,15 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>élő helyzetet osztottál meg</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>élő helyzetet osztott meg</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1275,6 +1284,25 @@
         <translation>
             <numerusform>%Ln pontot ért el itt: %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Az élő helyzet véget ért</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Élő helyzet</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Élő helyzet eddig: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Utoljára frissítve: %1</translation>
     </message>
 </context>
 <context>
@@ -2881,6 +2909,15 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>élő helyzetet osztottál meg</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>élő helyzetet osztott meg</translation>
     </message>
 </context>
 <context>

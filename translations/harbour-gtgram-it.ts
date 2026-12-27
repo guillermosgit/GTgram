@@ -1088,6 +1088,15 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>hai condiviso una posizione in tempo reale</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>ha condiviso una posizione in tempo reale</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1291,6 +1300,25 @@
             <numerusform>ha raggiunto %Ln punto in %2</numerusform>
             <numerusform>ha raggiunto %Ln punti in %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Posizione in tempo reale terminata</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Posizione in tempo reale</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Posizione in tempo reale fino a: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Ultimo aggiornamento: %1</translation>
     </message>
 </context>
 <context>
@@ -2909,6 +2937,15 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>hai condiviso una posizione in tempo reale</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>ha condiviso una posizione in tempo reale</translation>
     </message>
 </context>
 <context>

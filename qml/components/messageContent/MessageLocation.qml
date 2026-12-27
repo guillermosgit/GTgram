@@ -27,6 +27,7 @@ MessageContentBase {
 
     property var locationData : rawMessage.content.location
     property string fileExtra;
+    readonly property bool mapAvailable: image.status === Image.Ready || shownMap.status === Image.Ready
 
     onClicked: {
         Qt.openUrlExternally("geo:" + locationData.latitude + "," + locationData.longitude);
@@ -36,7 +37,12 @@ MessageContentBase {
 
     function updatePicture() {
         if (locationData) {
-            fileExtra = "location:" + locationData.latitude + ":" + locationData.longitude + ":" + Math.round(contentItem.width) + ":" + Math.round(contentItem.height);
+            var newFileExtra = "location:" + locationData.latitude + ":" + locationData.longitude + ":" + Math.round(contentItem.width) + ":" + Math.round(contentItem.height);
+            if (newFileExtra === fileExtra) {
+                // Something else in the message was updated
+                return;
+            }
+            fileExtra = newFileExtra;
             tdLibWrapper.getMapThumbnailFile(rawMessage.chat_id, locationData.latitude, locationData.longitude, Math.round(contentItem.width), Math.round(contentItem.height), fileExtra);
         }
     }
@@ -55,34 +61,50 @@ MessageContentBase {
     AppNotification {
         id: imageNotification
     }
+    // Keeps the last map visible while the one for a new position is loading
+    Image {
+        id: shownMap
+        anchors.fill: parent
+        asynchronous: true
+        cache: false
+        fillMode: Image.PreserveAspectCrop
+        clip: true
+    }
     TDLibImage {
         id: image
         anchors.fill: parent
         cache: false
         highlighted: contentItem.highlighted
-        Item {
-            anchors.centerIn: parent
-            width: markerImage.width
-            height: markerImage.height * 1.75 // 0.875 (vertical pin point) * 2
-            Icon {
-                id: markerImage
-                source: 'image://theme/icon-m-location'
-            }
-
-            DropShadow {
-                anchors.fill: markerImage
-                horizontalOffset: 3
-                verticalOffset: 3
-                radius: 8.0
-                samples: 17
-                color: Theme.colorScheme ? Theme.lightPrimaryColor : Theme.darkPrimaryColor
-                source: markerImage
+        onOpacityChanged: {
+            if (opacity === 1.0) {
+                shownMap.source = source;
             }
         }
     }
 
+    Item {
+        anchors.centerIn: parent
+        width: markerImage.width
+        height: markerImage.height * 1.75 // 0.875 (vertical pin point) * 2
+        visible: contentItem.mapAvailable
+        Icon {
+            id: markerImage
+            source: 'image://theme/icon-m-location'
+        }
+
+        DropShadow {
+            anchors.fill: markerImage
+            horizontalOffset: 3
+            verticalOffset: 3
+            radius: 8.0
+            samples: 17
+            color: Theme.colorScheme ? Theme.lightPrimaryColor : Theme.darkPrimaryColor
+            source: markerImage
+        }
+    }
+
     BackgroundImage {
-        visible: image.status !== Image.Ready
+        visible: !contentItem.mapAvailable
     }
 
     Component.onCompleted: {

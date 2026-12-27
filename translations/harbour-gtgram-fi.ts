@@ -1089,6 +1089,15 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>jaoit reaaliaikaisen sijainnin</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>jakoi reaaliaikaisen sijainnin</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1292,6 +1301,25 @@
             <numerusform>sai %Ln pisteen %2 pisteestä</numerusform>
             <numerusform>sai %Ln pistettä %2 pisteestä</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Reaaliaikainen sijainti päättynyt</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Reaaliaikainen sijainti</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Reaaliaikainen sijainti, päättyy: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Viimeksi päivitetty: %1</translation>
     </message>
 </context>
 <context>
@@ -2910,6 +2938,15 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>jaoit reaaliaikaisen sijainnin</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>jakoi reaaliaikaisen sijainnin</translation>
     </message>
 </context>
 <context>

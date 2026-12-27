@@ -371,6 +371,8 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
         }
     case 'messageLocation':
         return simple ? (myself ? qsTr("sent a location", "myself") : qsTr("sent a location")) : "";
+    case 'messageLiveLocation':
+        return simple ? (myself ? qsTr("shared a live location", "myself") : qsTr("shared a live location")) : "";
     case 'messageVenue':
         return simple ? (myself ? qsTr("sent a venue", "myself") : qsTr("sent a venue")) : ( "<b>" + message.content.venue.title + "</b>, " + message.content.venue.address );
     case 'messageContact':

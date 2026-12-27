@@ -58,6 +58,7 @@ namespace {
     const QString MESSAGE_CONTENT_TYPE_VOICE_NOTE("messageVoiceNote");
     const QString MESSAGE_CONTENT_TYPE_DOCUMENT("messageDocument");
     const QString MESSAGE_CONTENT_TYPE_LOCATION("messageLocation");
+    const QString MESSAGE_CONTENT_TYPE_LIVE_LOCATION("messageLiveLocation");
     const QString MESSAGE_CONTENT_TYPE_VENUE("messageVenue");
 }
 
@@ -174,6 +175,9 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
     }
     if (contentType == MESSAGE_CONTENT_TYPE_LOCATION) {
         return myself ? tr("sent a location", "myself") : tr("sent a location");
+    }
+    if (contentType == MESSAGE_CONTENT_TYPE_LIVE_LOCATION) {
+        return myself ? tr("shared a live location", "myself") : tr("shared a live location");
     }
     if (contentType == MESSAGE_CONTENT_TYPE_VENUE) {
         return myself ? tr("sent a venue", "myself") : tr("sent a venue");

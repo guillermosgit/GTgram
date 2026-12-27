@@ -1071,6 +1071,15 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>分享了实时位置</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>分享了实时位置</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1272,6 +1281,25 @@
         <translation>
             <numerusform>已在 %2 取得 %Ln 分</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>实时位置共享已结束</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>实时位置</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>实时位置，截止：%1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>最后更新：%1</translation>
     </message>
 </context>
 <context>
@@ -2877,6 +2905,15 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>分享了实时位置</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>分享了实时位置</translation>
     </message>
 </context>
 <context>

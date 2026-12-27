@@ -147,6 +147,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/messageContent/MessageContentFileInfoBase.qml \
     qml/components/messageContent/MessageDocument.qml \
     qml/components/messageContent/MessageGame.qml \
+    qml/components/messageContent/MessageLiveLocation.qml \
     qml/components/messageContent/MessageLocation.qml \
     qml/components/messageContent/MessagePhoto.qml \
     qml/components/messageContent/MessagePhotoAlbum.qml \

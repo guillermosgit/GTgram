@@ -60,7 +60,8 @@ ListItem {
     readonly property bool isOwnMessage: page.myUserId === myMessage.sender_id.user_id
     readonly property var messageProperties: messagePropertiesLoader.properties
     readonly property bool canDeleteMessage: !!messageProperties.can_be_deleted_for_all_users || (!!messageProperties.can_be_deleted_only_for_self && myMessage.chat_id === page.myUserId)
-    readonly property bool canEditMessage: !!messageProperties.can_be_edited
+    // TDLib also calls it editable when a live location can be moved or stopped, which isn't possible here
+    readonly property bool canEditMessage: !!messageProperties.can_be_edited && !(myMessage.content && myMessage.content['@type'] === "messageLiveLocation")
     // Edit/delete stay hidden until TDLib confirms they are allowed; forwarding is
     // assumed allowed until it says otherwise, so a slow reply never hides a button
     // that used to be there unconditionally.
