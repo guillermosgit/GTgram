@@ -1098,6 +1098,46 @@
         <source>shared a live location</source>
         <translation>jakoi reaaliaikaisen sijainnin</translation>
     </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Peruttu puhelu</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Peruttu videopuhelu</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Vastaamaton puhelu</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Vastaamaton videopuhelu</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Hylätty puhelu</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Hylätty videopuhelu</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Lähtevä puhelu</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Lähtevä videopuhelu</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Saapuva puhelu</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Saapuva videopuhelu</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -2947,6 +2987,46 @@
     <message>
         <source>shared a live location</source>
         <translation>jakoi reaaliaikaisen sijainnin</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Peruttu puhelu</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Peruttu videopuhelu</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Vastaamaton puhelu</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Vastaamaton videopuhelu</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Hylätty puhelu</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Hylätty videopuhelu</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Lähtevä puhelu</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Lähtevä videopuhelu</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Saapuva puhelu</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Saapuva videopuhelu</translation>
     </message>
 </context>
 <context>

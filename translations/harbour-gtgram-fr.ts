@@ -1097,6 +1097,46 @@
         <source>shared a live location</source>
         <translation>a partagé une position en direct</translation>
     </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Appel annulé</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Appel vidéo annulé</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Appel manqué</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Appel vidéo manqué</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Appel refusé</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Appel vidéo refusé</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Appel sortant</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Appel vidéo sortant</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Appel entrant</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Appel vidéo entrant</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -2946,6 +2986,46 @@
     <message>
         <source>shared a live location</source>
         <translation>a partagé une position en direct</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Appel annulé</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Appel vidéo annulé</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Appel manqué</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Appel vidéo manqué</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Appel refusé</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Appel vidéo refusé</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Appel sortant</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Appel vidéo sortant</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Appel entrant</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Appel vidéo entrant</translation>
     </message>
 </context>
 <context>

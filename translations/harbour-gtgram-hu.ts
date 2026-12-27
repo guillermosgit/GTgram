@@ -1081,6 +1081,46 @@
         <source>shared a live location</source>
         <translation>élő helyzetet osztott meg</translation>
     </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Megszakított hívás</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Megszakított videohívás</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Nem fogadott hívás</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Nem fogadott videohívás</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Elutasított hívás</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Elutasított videohívás</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Kimenő hívás</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Kimenő videohívás</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Bejövő hívás</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Bejövő videohívás</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -2918,6 +2958,46 @@
     <message>
         <source>shared a live location</source>
         <translation>élő helyzetet osztott meg</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Megszakított hívás</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Megszakított videohívás</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Nem fogadott hívás</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Nem fogadott videohívás</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Elutasított hívás</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Elutasított videohívás</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Kimenő hívás</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Kimenő videohívás</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Bejövő hívás</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Bejövő videohívás</translation>
     </message>
 </context>
 <context>

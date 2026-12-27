@@ -1097,6 +1097,46 @@
         <source>shared a live location</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -2945,6 +2985,46 @@
     </message>
     <message>
         <source>shared a live location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

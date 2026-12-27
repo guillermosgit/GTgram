@@ -1097,6 +1097,46 @@
         <source>shared a live location</source>
         <translation>delade en liveplats</translation>
     </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Avbrutet samtal</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Avbrutet videosamtal</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Missat samtal</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Missat videosamtal</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Avvisat samtal</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Avvisat videosamtal</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Utgående samtal</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Utgående videosamtal</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Inkommande samtal</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Inkommande videosamtal</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -2946,6 +2986,46 @@
     <message>
         <source>shared a live location</source>
         <translation>delade en liveplats</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Avbrutet samtal</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Avbrutet videosamtal</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Missat samtal</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Missat videosamtal</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Avvisat samtal</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Avvisat videosamtal</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Utgående samtal</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Utgående videosamtal</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Inkommande samtal</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Inkommande videosamtal</translation>
     </message>
 </context>
 <context>

@@ -1115,6 +1115,46 @@
         <source>shared a live location</source>
         <translation>zdieľa polohu naživo</translation>
     </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Zrušený hovor</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Zrušený videohovor</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Zmeškaný hovor</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Zmeškaný videohovor</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Odmietnutý hovor</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Odmietnutý videohovor</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Odchádzajúci hovor</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Odchádzajúci videohovor</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Prichádzajúci hovor</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Prichádzajúci videohovor</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -2979,6 +3019,46 @@
     <message>
         <source>shared a live location</source>
         <translation>zdieľa polohu naživo</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Zrušený hovor</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Zrušený videohovor</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Zmeškaný hovor</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Zmeškaný videohovor</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Odmietnutý hovor</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Odmietnutý videohovor</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Odchádzajúci hovor</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Odchádzajúci videohovor</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Prichádzajúci hovor</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Prichádzajúci videohovor</translation>
     </message>
 </context>
 <context>

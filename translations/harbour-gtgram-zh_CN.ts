@@ -1080,6 +1080,46 @@
         <source>shared a live location</source>
         <translation>分享了实时位置</translation>
     </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>已取消的通话</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>已取消的视频通话</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>未接来电</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>未接视频通话</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>已拒绝的通话</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>已拒绝的视频通话</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>拨出的通话</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>拨出的视频通话</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>来电</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>视频来电</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -2914,6 +2954,46 @@
     <message>
         <source>shared a live location</source>
         <translation>分享了实时位置</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>已取消的通话</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>已取消的视频通话</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>未接来电</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>未接视频通话</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>已拒绝的通话</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>已拒绝的视频通话</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>拨出的通话</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>拨出的视频通话</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>来电</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>视频来电</translation>
     </message>
 </context>
 <context>

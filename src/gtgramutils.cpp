@@ -130,6 +130,39 @@ static QString hideSpoilers(const QVariantMap &formattedText)
     return text;
 }
 
+// The same texts are in functions.js (opened chat).
+// The sender of the message is the one who called.
+QString GTgramUtils::getCallText(const QVariantMap &call, const bool myself)
+{
+    const bool isVideo = call.value("is_video").toBool();
+    const QString discardReason(call.value("discard_reason").toMap().value(_TYPE).toString());
+    if (discardReason == "callDiscardReasonMissed") {
+        if (myself) {
+            return isVideo ? tr("Cancelled video call") : tr("Cancelled call");
+        }
+        return isVideo ? tr("Missed video call") : tr("Missed call");
+    }
+    if (discardReason == "callDiscardReasonDeclined") {
+        return isVideo ? tr("Declined video call") : tr("Declined call");
+    }
+
+    QString text;
+    if (myself) {
+        text = isVideo ? tr("Outgoing video call") : tr("Outgoing call");
+    } else {
+        text = isVideo ? tr("Incoming video call") : tr("Incoming call");
+    }
+    const int duration = call.value("duration").toInt();
+    if (duration > 0) {
+        const int hours = duration / 3600;
+        const QString minutes = QString::number((duration / 60) % 60);
+        text += QString(" (%1:%2)")
+                .arg(hours ? QString("%1:%2").arg(hours).arg(minutes, 2, QChar('0')) : minutes)
+                .arg(duration % 60, 2, 10, QChar('0'));
+    }
+    return text;
+}
+
 QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVariantMap &messageContent, const bool isChannel, const qlonglong currentUserId, const QVariantMap &messageSender)
 {
     if (messageContent.isEmpty()) {
@@ -284,6 +317,9 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
             return myself ? tr("hid the General topic", "myself") : tr("hid the General topic");
         }
         return myself ? tr("showed the General topic again", "myself") : tr("showed the General topic again");
+    }
+    if (contentType == "messageCall") {
+        return getCallText(messageContent, myself);
     }
     if (contentType == "messageUnsupported") {
         return myself ? tr("sent an unsupported message", "myself") : tr("sent an unsupported message");

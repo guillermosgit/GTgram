@@ -1118,6 +1118,46 @@
         <source>shared a live location</source>
         <translation>делится геопозицией в реальном времени</translation>
     </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Отменённый звонок</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Отменённый видеозвонок</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Пропущенный звонок</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Пропущенный видеозвонок</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Отклонённый звонок</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Отклонённый видеозвонок</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Исходящий звонок</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Исходящий видеозвонок</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Входящий звонок</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Входящий видеозвонок</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -2982,6 +3022,46 @@
     <message>
         <source>shared a live location</source>
         <translation>делится геопозицией в реальном времени</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Отменённый звонок</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Отменённый видеозвонок</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Пропущенный звонок</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Пропущенный видеозвонок</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Отклонённый звонок</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Отклонённый видеозвонок</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Исходящий звонок</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Исходящий видеозвонок</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Входящий звонок</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Входящий видеозвонок</translation>
     </message>
 </context>
 <context>

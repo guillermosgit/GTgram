@@ -1097,6 +1097,46 @@
         <source>shared a live location</source>
         <translation>ha condiviso una posizione in tempo reale</translation>
     </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Chiamata annullata</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Videochiamata annullata</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Chiamata persa</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Videochiamata persa</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Chiamata rifiutata</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Videochiamata rifiutata</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Chiamata in uscita</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Videochiamata in uscita</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Chiamata in arrivo</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Videochiamata in arrivo</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -2946,6 +2986,46 @@
     <message>
         <source>shared a live location</source>
         <translation>ha condiviso una posizione in tempo reale</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Chiamata annullata</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Videochiamata annullata</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Chiamata persa</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Videochiamata persa</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Chiamata rifiutata</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Videochiamata rifiutata</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Chiamata in uscita</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Videochiamata in uscita</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Chiamata in arrivo</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Videochiamata in arrivo</translation>
     </message>
 </context>
 <context>

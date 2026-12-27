@@ -1097,6 +1097,46 @@
         <source>shared a live location</source>
         <translation>hat einen Live-Standort geteilt</translation>
     </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Abgebrochener Anruf</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Abgebrochener Videoanruf</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Verpasster Anruf</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Verpasster Videoanruf</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Abgelehnter Anruf</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Abgelehnter Videoanruf</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Ausgehender Anruf</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Ausgehender Videoanruf</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Eingehender Anruf</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Eingehender Videoanruf</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -2946,6 +2986,46 @@
     <message>
         <source>shared a live location</source>
         <translation>hat einen Live-Standort geteilt</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Abgebrochener Anruf</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Abgebrochener Videoanruf</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Verpasster Anruf</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Verpasster Videoanruf</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Abgelehnter Anruf</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Abgelehnter Videoanruf</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Ausgehender Anruf</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Ausgehender Videoanruf</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Eingehender Anruf</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Eingehender Videoanruf</translation>
     </message>
 </context>
 <context>
