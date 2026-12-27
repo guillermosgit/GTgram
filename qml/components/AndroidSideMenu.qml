@@ -29,8 +29,11 @@ Item {
 
     property bool open: false
     property var userInformation: ({})
-    // Objects with icon, text and action
+    // Objects with name, icon and text. No functions: QML drops them from
+    // the objects a view gets as its modelData, so taps are signalled by name.
     property var entries: []
+
+    signal entryClicked(string name)
 
     anchors.fill: parent
     visible: panel.x > -panel.width
@@ -135,7 +138,7 @@ Item {
                         height: Theme.itemSizeSmall
                         onClicked: {
                             androidSideMenu.open = false;
-                            modelData.action();
+                            androidSideMenu.entryClicked(modelData.name);
                         }
 
                         Image {

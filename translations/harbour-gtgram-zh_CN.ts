@@ -110,6 +110,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Ringing…</source>
+        <translation>正在响铃…</translation>
+    </message>
+    <message>
         <source>Incoming voice call</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1067,6 +1071,55 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>分享了实时位置</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>分享了实时位置</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>已取消的通话</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>已取消的视频通话</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>未接来电</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>未接视频通话</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>已拒绝的通话</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>已拒绝的视频通话</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>拨出的通话</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>拨出的视频通话</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>来电</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>视频来电</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1268,6 +1321,25 @@
         <translation>
             <numerusform>已在 %2 取得 %Ln 分</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>实时位置共享已结束</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>实时位置</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>实时位置，截止：%1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>最后更新：%1</translation>
     </message>
 </context>
 <context>
@@ -2873,6 +2945,55 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>分享了实时位置</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>分享了实时位置</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>已取消的通话</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>已取消的视频通话</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>未接来电</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>未接视频通话</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>已拒绝的通话</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>已拒绝的视频通话</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>拨出的通话</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>拨出的视频通话</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>来电</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>视频来电</translation>
     </message>
 </context>
 <context>

@@ -351,7 +351,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(chatActionUpdated(qlonglong, int, QVariantMap, QString)), this, SLOT(handleChatActionUpdated(qlonglong, int, QVariantMap, QString)));
     connect(this->tdLibReceiver, SIGNAL(errorReceived(int, QString, QString)), this, SLOT(handleErrorReceived(int, QString, QString)));
     connect(this->tdLibReceiver, SIGNAL(contactsImported(QVariantList, QVariantList)), this, SIGNAL(contactsImported(QVariantList, QVariantList)));
-    connect(this->tdLibReceiver, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, int, QVariantMap)), this, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, int, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(chatIsMarkedAsUnreadUpdated(qlonglong, bool)), this, SIGNAL(chatIsMarkedAsUnreadUpdated(qlonglong, bool)));
     connect(this->tdLibReceiver, SIGNAL(chatDraftMessageUpdated(qlonglong, QVariantMap, QString)), this, SLOT(handleChatDraftMessageUpdated(qlonglong, QVariantMap, QString)));
     connect(this->tdLibReceiver, SIGNAL(chatDefaultDisableNotificationUpdated(qlonglong, bool)), this, SLOT(handleChatDefaultDisableNotificationUpdated(qlonglong, bool)));
@@ -708,6 +708,19 @@ void TDLibWrapper::insertOpenedTopic(QVariantMap &requestObject, qlonglong chatI
     if (topicId) {
         requestObject.insert(TOPIC_ID, forumMessageTopic(topicId));
     }
+}
+
+// Doesn't change what is marked as read in the chat. For a live location that somebody else
+// shares, TDLib then asks their app for the current position, and repeats that every minute
+// until the chat is closed.
+void TDLibWrapper::openMessageContent(qlonglong chatId, qlonglong messageId)
+{
+    LOG("Open message content" << chatId << messageId);
+    QVariantMap requestObject;
+    requestObject.insert(_TYPE, "openMessageContent");
+    requestObject.insert(CHAT_ID, chatId);
+    requestObject.insert(MESSAGE_ID, messageId);
+    this->sendRequest(requestObject);
 }
 
 void TDLibWrapper::viewMessage(qlonglong chatId, qlonglong messageId, bool force)

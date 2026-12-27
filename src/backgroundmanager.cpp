@@ -24,6 +24,7 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QGuiApplication>
+#include <QPlatformSurfaceEvent>
 #include <QTimer>
 
 #define DEBUG_MODULE BackgroundManager
@@ -62,6 +63,7 @@ void BackgroundManager::setView(QWindow *view)
 {
     this->view = view;
     connect(view, &QWindow::visibleChanged, this, &BackgroundManager::handleVisibleChanged);
+    view->installEventFilter(this);
 }
 
 void BackgroundManager::quit()
@@ -70,7 +72,8 @@ void BackgroundManager::quit()
     if (view) {
         view->hide();
     }
-    // After handleWindowClosed(): leaving a chat still saves its draft
+    // Leaving a chat saves its draft
+    emit windowClosed();
     QTimer::singleShot(200, tdLibWrapper, &TDLibWrapper::closeAndExit);
 }
 
@@ -85,16 +88,27 @@ void BackgroundManager::updateQuitOnClose()
 
 void BackgroundManager::handleVisibleChanged(bool visible)
 {
+    // Not visible isn't closed: the compositor also hides the window when the
+    // display goes off, during a call at the ear for example.
     tdLibWrapper->setWindowClosed(!visible);
-    if (!visible && !QGuiApplication::quitOnLastWindowClosed()) {
+}
+
+bool BackgroundManager::eventFilter(QObject *watched, QEvent *event)
+{
+    // Closing destroys the platform window, hiding keeps it
+    if (watched == view && event->type() == QEvent::PlatformSurface
+            && static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType()
+                == QPlatformSurfaceEvent::SurfaceAboutToBeDestroyed
+            && !QGuiApplication::quitOnLastWindowClosed()) {
         // Not while Qt is still busy closing the window
         QTimer::singleShot(0, this, &BackgroundManager::handleWindowClosed);
     }
+    return QObject::eventFilter(watched, event);
 }
 
 void BackgroundManager::handleWindowClosed()
 {
-    if (!view->isVisible()) {
+    if (!view->handle()) {
         LOG("Window closed, running on in the background");
         emit windowClosed();
     }

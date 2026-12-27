@@ -41,6 +41,7 @@ namespace {
     const QString MESSAGE_ID("message_id");
     const QString PINNED_MESSAGE_ID("pinned_message_id");
     const QString REPLY_MARKUP("reply_markup");
+    const QString EDIT_DATE("edit_date");
     const QString _TYPE("@type");
 
     // "interaction_info": {
@@ -116,7 +117,7 @@ public:
     uint updateMessageData(const QVariantMap &data);
     uint updateContent(const QVariantMap &content);
     uint updateContentType(const QVariantMap &content);
-    uint updateReplyMarkup(const QVariantMap &replyMarkup);
+    uint updateEdited(int editDate, const QVariantMap &replyMarkup);
     uint updateViewCount(const QVariantMap &interactionInfo);
     uint updateInteractionInfo(const QVariantMap &interactionInfo);
     uint updateReactions(const QVariantMap &interactionInfo);
@@ -126,7 +127,7 @@ public:
     QVector<int> diff(const MessageData *message) const;
     QVector<int> setMessageData(const QVariantMap &data);
     QVector<int> setContent(const QVariantMap &content);
-    QVector<int> setReplyMarkup(const QVariantMap &replyMarkup);
+    QVector<int> setEdited(int editDate, const QVariantMap &replyMarkup);
     QVector<int> setInteractionInfo(const QVariantMap &interactionInfo);
     QVector<int> setAlbumEntryFilter(bool isAlbumChild);
     QVector<int> setAlbumEntryMessageIds(const QVariantList &newAlbumMessageIds);
@@ -259,15 +260,16 @@ QVector<int> ChatModel::MessageData::setContent(const QVariantMap &content)
     return flagsToRoles(updateContent(content));
 }
 
-uint ChatModel::MessageData::updateReplyMarkup(const QVariantMap &replyMarkup)
+uint ChatModel::MessageData::updateEdited(int editDate, const QVariantMap &replyMarkup)
 {
+    messageData.insert(EDIT_DATE, editDate);
     messageData.insert(REPLY_MARKUP, replyMarkup);
     return RoleFlagDisplay;
 }
 
-QVector<int> ChatModel::MessageData::setReplyMarkup(const QVariantMap &replyMarkup)
+QVector<int> ChatModel::MessageData::setEdited(int editDate, const QVariantMap &replyMarkup)
 {
-    return flagsToRoles(updateReplyMarkup(replyMarkup));
+    return flagsToRoles(updateEdited(editDate, replyMarkup));
 }
 
 uint ChatModel::MessageData::updateViewCount(const QVariantMap &interactionInfo)
@@ -362,7 +364,7 @@ ChatModel::ChatModel(TDLibWrapper *tdLibWrapper) :
     connect(this->tdLibWrapper, SIGNAL(chatPhotoUpdated(qlonglong, QVariantMap)), this, SLOT(handleChatPhotoUpdated(qlonglong, QVariantMap)));
     connect(this->tdLibWrapper, SIGNAL(chatPinnedMessageUpdated(qlonglong, qlonglong)), this, SLOT(handleChatPinnedMessageUpdated(qlonglong, qlonglong)));
     connect(this->tdLibWrapper, SIGNAL(messageContentUpdated(qlonglong, qlonglong, QVariantMap)), this, SLOT(handleMessageContentUpdated(qlonglong, qlonglong, QVariantMap)));
-    connect(this->tdLibWrapper, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, QVariantMap)), this, SLOT(handleMessageEditedUpdated(qlonglong, qlonglong, QVariantMap)));
+    connect(this->tdLibWrapper, SIGNAL(messageEditedUpdated(qlonglong, qlonglong, int, QVariantMap)), this, SLOT(handleMessageEditedUpdated(qlonglong, qlonglong, int, QVariantMap)));
     connect(this->tdLibWrapper, SIGNAL(messageInteractionInfoUpdated(qlonglong, qlonglong, QVariantMap)), this, SLOT(handleMessageInteractionInfoUpdated(qlonglong, qlonglong, QVariantMap)));
     connect(this->tdLibWrapper, SIGNAL(messagesDeleted(qlonglong, QList<qlonglong>)), this, SLOT(handleMessagesDeleted(qlonglong, QList<qlonglong>)));
     connect(this->tdLibWrapper, SIGNAL(forumTopicUpdated(qlonglong, int, QVariantMap)), this, SLOT(handleForumTopicUpdated(qlonglong, int, QVariantMap)));
@@ -860,7 +862,7 @@ void ChatModel::handleMessageInteractionInfoUpdated(qlonglong chatId, qlonglong 
     }
 }
 
-void ChatModel::handleMessageEditedUpdated(qlonglong chatId, qlonglong messageId, const QVariantMap &replyMarkup)
+void ChatModel::handleMessageEditedUpdated(qlonglong chatId, qlonglong messageId, int editDate, const QVariantMap &replyMarkup)
 {
     LOG("Message edited updated" << chatId << messageId);
     if (chatId == this->chatId && messageIndexMap.contains(messageId)) {
@@ -868,7 +870,7 @@ void ChatModel::handleMessageEditedUpdated(qlonglong chatId, qlonglong messageId
         const int pos = messageIndexMap.value(messageId, -1);
         if (pos >= 0) {
             MessageData* messageData = messages.at(pos);
-            const QVector<int> changedRoles(messageData->setReplyMarkup(replyMarkup));
+            const QVector<int> changedRoles(messageData->setEdited(editDate, replyMarkup));
             LOG("Message was edited at index" << pos);
             const QModelIndex messageIndex(index(pos));
             emit dataChanged(messageIndex, messageIndex, changedRoles);

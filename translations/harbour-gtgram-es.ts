@@ -110,6 +110,10 @@
         <translation>Llamando…</translation>
     </message>
     <message>
+        <source>Ringing…</source>
+        <translation>Sonando…</translation>
+    </message>
+    <message>
         <source>Incoming voice call</source>
         <translation>Llamada de voz entrante</translation>
     </message>
@@ -1242,6 +1246,55 @@
         <source>showed the General topic again</source>
         <translation>volvió a mostrar el tema General</translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>compartió su ubicación en tiempo real</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>compartió su ubicación en tiempo real</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Llamada cancelada</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Videollamada cancelada</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Llamada perdida</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Videollamada perdida</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Llamada rechazada</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Videollamada rechazada</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Llamada saliente</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Videollamada saliente</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Llamada entrante</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Videollamada entrante</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1461,6 +1514,25 @@
             <numerusform>punto %Ln anotado en %2</numerusform>
             <numerusform>puntos %Ln anotados en %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Ubicación en tiempo real finalizada</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Ubicación en tiempo real</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Ubicación en tiempo real hasta: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Última actualización: %1</translation>
     </message>
 </context>
 <context>
@@ -3356,6 +3428,55 @@
     <message>
         <source>showed the General topic again</source>
         <translation>volvió a mostrar el tema General</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>compartió su ubicación en tiempo real</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>compartió su ubicación en tiempo real</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Llamada cancelada</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Videollamada cancelada</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Llamada perdida</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Videollamada perdida</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Llamada rechazada</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Videollamada rechazada</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Llamada saliente</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Videollamada saliente</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Llamada entrante</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Videollamada entrante</translation>
     </message>
 </context>
 <context>

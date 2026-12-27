@@ -110,6 +110,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Ringing…</source>
+        <translation>Sta squillando…</translation>
+    </message>
+    <message>
         <source>Incoming voice call</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1084,6 +1088,55 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>hai condiviso una posizione in tempo reale</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>ha condiviso una posizione in tempo reale</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Chiamata annullata</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Videochiamata annullata</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Chiamata persa</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Videochiamata persa</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Chiamata rifiutata</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Videochiamata rifiutata</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Chiamata in uscita</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Videochiamata in uscita</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Chiamata in arrivo</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Videochiamata in arrivo</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1287,6 +1340,25 @@
             <numerusform>ha raggiunto %Ln punto in %2</numerusform>
             <numerusform>ha raggiunto %Ln punti in %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Posizione in tempo reale terminata</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Posizione in tempo reale</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Posizione in tempo reale fino a: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Ultimo aggiornamento: %1</translation>
     </message>
 </context>
 <context>
@@ -2905,6 +2977,55 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>hai condiviso una posizione in tempo reale</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>ha condiviso una posizione in tempo reale</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Chiamata annullata</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Videochiamata annullata</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Chiamata persa</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Videochiamata persa</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Chiamata rifiutata</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Videochiamata rifiutata</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Chiamata in uscita</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Videochiamata in uscita</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Chiamata in arrivo</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Videochiamata in arrivo</translation>
     </message>
 </context>
 <context>

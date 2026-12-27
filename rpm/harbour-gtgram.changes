@@ -4,6 +4,31 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Sun Dec 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-94
+- Show calls as incoming, outgoing, missed, cancelled or declined, with their
+  duration, instead of "unsupported message"
+
+* Sun Dec 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-93
+- Show live locations instead of "unsupported message", and keep the map up to
+  date while the chat is open
+
+* Sat Dec 26 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-92
+- Don't end the call, nor leave the opened chat, when the display goes off
+- Keep the phone awake during a call while the display is off
+
+* Fri Dec 25 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-91
+- Fix the side menu of the Android look, its entries did nothing when tapped
+
+* Fri Dec 25 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-90
+- Play a ringing tone, and show "Ringing", while the other side's phone rings
+- Turn the display off while the phone is at the ear in a voice call, and ignore
+  touches until it's taken away
+- Give other sounds their loudspeaker back after a call
+
+* Fri Dec 25 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-89
+- Fix silent calls: the call library was built without its audio backends. The
+  build now stops if they are missing
+
 * Thu Dec 24 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-88
 - Sort chats by the last message somebody else wrote, also in folders and the
   archive. Pinned chats stay on top, own messages don't move a chat any more

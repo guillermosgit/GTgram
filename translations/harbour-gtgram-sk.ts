@@ -110,6 +110,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Ringing…</source>
+        <translation>Vyzváňa…</translation>
+    </message>
+    <message>
         <source>Incoming voice call</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1102,6 +1106,55 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>zdieľate polohu naživo</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>zdieľa polohu naživo</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Zrušený hovor</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Zrušený videohovor</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Zmeškaný hovor</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Zmeškaný videohovor</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Odmietnutý hovor</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Odmietnutý videohovor</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Odchádzajúci hovor</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Odchádzajúci videohovor</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Prichádzajúci hovor</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Prichádzajúci videohovor</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1307,6 +1360,25 @@
             <numerusform>získal %Ln body v %2</numerusform>
             <numerusform>získal %Ln bodov v %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Zdieľanie polohy naživo skončilo</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Poloha naživo</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Poloha naživo do: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Naposledy aktualizované: %1</translation>
     </message>
 </context>
 <context>
@@ -2938,6 +3010,55 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>zdieľate polohu naživo</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>zdieľa polohu naživo</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Zrušený hovor</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Zrušený videohovor</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Zmeškaný hovor</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Zmeškaný videohovor</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Odmietnutý hovor</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Odmietnutý videohovor</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Odchádzajúci hovor</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Odchádzajúci videohovor</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Prichádzajúci hovor</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Prichádzajúci videohovor</translation>
     </message>
 </context>
 <context>

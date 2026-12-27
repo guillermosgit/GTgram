@@ -296,6 +296,35 @@ function getChatActionSenderName(chatAction) {
     return userInformation.first_name || getUserName(userInformation);
 }
 
+function formatCallDuration(seconds) {
+    var hours = Math.floor(seconds / 3600);
+    var minutes = Math.floor(seconds / 60) % 60;
+    var twoDigits = function(number) { return (number < 10 ? "0" : "") + number; };
+    return (hours ? hours + ":" + twoDigits(minutes) : minutes) + ":" + twoDigits(seconds % 60);
+}
+
+// The same texts are in GTgramUtils::getCallText (chat list and notifications).
+// The sender of the message is the one who called.
+function getCallText(call, myself) {
+    var text;
+    switch (call.discard_reason ? call.discard_reason['@type'] : "") {
+    case 'callDiscardReasonMissed':
+        if (myself) {
+            return call.is_video ? qsTr("Cancelled video call") : qsTr("Cancelled call");
+        }
+        return call.is_video ? qsTr("Missed video call") : qsTr("Missed call");
+    case 'callDiscardReasonDeclined':
+        return call.is_video ? qsTr("Declined video call") : qsTr("Declined call");
+    default:
+        if (myself) {
+            text = call.is_video ? qsTr("Outgoing video call") : qsTr("Outgoing call");
+        } else {
+            text = call.is_video ? qsTr("Incoming video call") : qsTr("Incoming call");
+        }
+        return call.duration > 0 ? text + " (" + formatCallDuration(call.duration) + ")" : text;
+    }
+}
+
 function getMessageText(message, simple, currentUserId, ignoreEntities) {
 
     var myself = false;
@@ -371,6 +400,8 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
         }
     case 'messageLocation':
         return simple ? (myself ? qsTr("sent a location", "myself") : qsTr("sent a location")) : "";
+    case 'messageLiveLocation':
+        return simple ? (myself ? qsTr("shared a live location", "myself") : qsTr("shared a live location")) : "";
     case 'messageVenue':
         return simple ? (myself ? qsTr("sent a venue", "myself") : qsTr("sent a venue")) : ( "<b>" + message.content.venue.title + "</b>, " + message.content.venue.address );
     case 'messageContact':
@@ -455,6 +486,8 @@ function getMessageText(message, simple, currentUserId, ignoreEntities) {
             return myself ? qsTr("hid the General topic", "myself") : qsTr("hid the General topic");
         }
         return myself ? qsTr("showed the General topic again", "myself") : qsTr("showed the General topic again");
+    case 'messageCall':
+        return getCallText(message.content, myself);
     case 'messageUnsupported':
         return myself ? qsTr("sent an unsupported message", "myself") : qsTr("sent an unsupported message");
     default:

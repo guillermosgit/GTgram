@@ -110,6 +110,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Ringing…</source>
+        <translation>Hälyttää…</translation>
+    </message>
+    <message>
         <source>Incoming voice call</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1085,6 +1089,55 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>jaoit reaaliaikaisen sijainnin</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>jakoi reaaliaikaisen sijainnin</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Peruttu puhelu</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Peruttu videopuhelu</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Vastaamaton puhelu</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Vastaamaton videopuhelu</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Hylätty puhelu</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Hylätty videopuhelu</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Lähtevä puhelu</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Lähtevä videopuhelu</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Saapuva puhelu</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Saapuva videopuhelu</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1288,6 +1341,25 @@
             <numerusform>sai %Ln pisteen %2 pisteestä</numerusform>
             <numerusform>sai %Ln pistettä %2 pisteestä</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Reaaliaikainen sijainti päättynyt</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Reaaliaikainen sijainti</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Reaaliaikainen sijainti, päättyy: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Viimeksi päivitetty: %1</translation>
     </message>
 </context>
 <context>
@@ -2906,6 +2978,55 @@
     <message>
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>jaoit reaaliaikaisen sijainnin</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>jakoi reaaliaikaisen sijainnin</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Peruttu puhelu</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Peruttu videopuhelu</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Vastaamaton puhelu</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Vastaamaton videopuhelu</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Hylätty puhelu</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Hylätty videopuhelu</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Lähtevä puhelu</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Lähtevä videopuhelu</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Saapuva puhelu</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Saapuva videopuhelu</translation>
     </message>
 </context>
 <context>
