@@ -4,6 +4,10 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Wed Dec 30 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-95
+- Fix not getting back to the chat list after going from a topic of a group to
+  the next unread chat
+
 * Sun Dec 27 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-94
 - Show calls as incoming, outgoing, missed, cancelled or declined, with their
   duration, instead of "unsupported message"

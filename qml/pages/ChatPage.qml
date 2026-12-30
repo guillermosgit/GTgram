@@ -762,7 +762,7 @@ Page {
         var nextPageProperties = { "chatInformation": nextChat.display };
         if (forumTopicId > 0) {
             // The list of topics below has to go as well
-            pageStack.replaceAbove(pageStack.find( function(page){ return(page._depth === 0)} ), nextPage, nextPageProperties);
+            pageStack.replaceAbove(Functions.getFirstPage(), nextPage, nextPageProperties);
         } else {
             pageStack.replace(nextPage, nextPageProperties);
         }
