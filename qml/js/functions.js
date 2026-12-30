@@ -39,6 +39,19 @@ function setGlobals(globals) {
     customEmojiManager = globals.customEmojiManager;
 }
 
+// The page at the bottom of the page stack, i.e. the chat list. Don't look for
+// page._depth === 0 instead: that is a private property of Silica which is always
+// -1 in current Sailfish OS versions, so nothing is found. pop() copes with that,
+// but replaceAbove(null, ...) also removes the chat list, with no way back to it.
+function getFirstPage() {
+    var firstPage = null;
+    pageStack.find(function(page) {
+        firstPage = page;
+        return false;
+    });
+    return firstPage;
+}
+
 // A link's URL ends up inside a double-quoted href attribute of the message's
 // styled text. A quote in it would end the attribute early and let the rest
 // of the URL be read as markup, so percent-encode it as URLs do anyway.
