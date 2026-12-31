@@ -2026,6 +2026,14 @@ messages</numerusform>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Notify once per hour per person</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Further messages from the same person in the same chat arrive silently for an hour. If they are still unread 20 minutes after the last one, you get a reminder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Hide content in notifications</source>
         <translation type="unfinished"></translation>
     </message>

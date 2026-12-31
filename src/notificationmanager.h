@@ -21,6 +21,8 @@
 #define NOTIFICATIONMANAGER_H
 
 #include <QObject>
+#include <QSettings>
+#include <QTimer>
 #include <nemonotifications-qt5/notification.h>
 #include "tdlibwrapper.h"
 #include "appsettings.h"
@@ -33,11 +35,23 @@ class NotificationManager : public QObject
     Q_OBJECT
     class ChatInfo;
     class NotificationGroup;
+    // Some chat has unread messages to remind of later on
+    Q_PROPERTY(bool reminderPending READ isReminderPending NOTIFY reminderPendingChanged)
 
 public:
 
     NotificationManager(TDLibWrapper *tdLibWrapper, AppSettings *appSettings, MceInterface *mceInterface, ChatModel *chatModel);
     ~NotificationManager() override;
+
+    bool isReminderPending() const;
+    // Alerts again for the chats whose reminder is due. Besides our own timer,
+    // which stands still while the phone sleeps, the UI calls this from a
+    // background job that wakes the phone up.
+    Q_INVOKABLE void showDueReminders();
+
+signals:
+
+    void reminderPendingChanged();
 
 public slots:
 
@@ -55,6 +69,10 @@ public slots:
 
 private:
 
+    bool isShowingChat(const NotificationGroup *notificationGroup) const;
+    bool allowAlert(NotificationGroup *notificationGroup, const QVariantList &notifications);
+    void setReminder(NotificationGroup *notificationGroup, qint64 due);
+    void updateReminders();
     void publishNotification(const NotificationGroup *notificationGroup, bool needFeedback);
     void controlLedNotification(bool enabled);
     QString getReactionSenderName(qlonglong chatId, const QVariantMap &senderId) const;
@@ -79,6 +97,11 @@ private:
     // service, so they're built here from updateMessageUnreadReactions.
     QMap<QPair<qlonglong,qlonglong>,Notification*> reactionNotifications;
     QString reactionNotificationSource;
+    // When each sender last alerted. On disk, since a push wake-up can start a
+    // new process for every message.
+    QSettings alertTimes;
+    QTimer reminderTimer;
+    bool reminderPending;
 
 };
 

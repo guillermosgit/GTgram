@@ -46,6 +46,11 @@ ApplicationWindow
         }
     }
 
+    // In a file of its own, so that GTgram also starts without Nemo.KeepAlive
+    Loader {
+        source: Qt.resolvedUrl("components/NotificationReminderJob.qml")
+    }
+
     // The window was closed but GTgram keeps running for notifications: leave
     // everything that needs a window, so that no chat counts as open and
     // GTgram comes back with the chat list, like after a normal start.

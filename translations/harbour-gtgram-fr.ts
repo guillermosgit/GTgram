@@ -2024,6 +2024,14 @@
         <translation>Mettre en valeur les conversations avec des messages non-lus</translation>
     </message>
     <message>
+        <source>Notify once per hour per person</source>
+        <translation>Notifier une fois par heure et par personne</translation>
+    </message>
+    <message>
+        <source>Further messages from the same person in the same chat arrive silently for an hour. If they are still unread 20 minutes after the last one, you get a reminder.</source>
+        <translation>Les messages suivants de la même personne dans la même discussion arrivent en silence pendant une heure. S&apos;ils ne sont toujours pas lus 20 minutes après le dernier, vous recevez un rappel.</translation>
+    </message>
+    <message>
         <source>Hide content in notifications</source>
         <translation>Masquer le contenu dans les notifications</translation>
     </message>

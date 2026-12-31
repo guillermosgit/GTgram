@@ -2024,6 +2024,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Notify once per hour per person</source>
+        <translation>Notifica una volta all&apos;ora per persona</translation>
+    </message>
+    <message>
+        <source>Further messages from the same person in the same chat arrive silently for an hour. If they are still unread 20 minutes after the last one, you get a reminder.</source>
+        <translation>Gli altri messaggi della stessa persona nella stessa chat arrivano in silenzio per un&apos;ora. Se 20 minuti dopo l&apos;ultimo non sono ancora letti, ricevi un promemoria.</translation>
+    </message>
+    <message>
         <source>Hide content in notifications</source>
         <translation type="unfinished"></translation>
     </message>

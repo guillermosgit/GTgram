@@ -2024,6 +2024,14 @@
         <translation>Unterhaltungen mit ungelesenen Nachrichten hervorheben</translation>
     </message>
     <message>
+        <source>Notify once per hour per person</source>
+        <translation>Nur einmal pro Stunde und Person benachrichtigen</translation>
+    </message>
+    <message>
+        <source>Further messages from the same person in the same chat arrive silently for an hour. If they are still unread 20 minutes after the last one, you get a reminder.</source>
+        <translation>Weitere Nachrichten derselben Person im selben Chat kommen eine Stunde lang lautlos an. Sind sie 20 Minuten nach der letzten noch ungelesen, wirst du daran erinnert.</translation>
+    </message>
+    <message>
         <source>Hide content in notifications</source>
         <translation>Inhalte in Hinweisen verbergen</translation>
     </message>
