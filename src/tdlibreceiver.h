@@ -84,6 +84,7 @@ signals:
     void messageTranslated(int requestId, const QVariantMap &formattedText);
     void speechRecognitionTrialUpdated(const QVariantMap &trial);
     void messageSendSucceeded(qlonglong messageId, qlonglong oldMessageId, const QVariantMap &message);
+    void messageSendFailed(qlonglong messageId, qlonglong oldMessageId, const QVariantMap &message, const QString &errorMessage);
     void activeNotificationsUpdated(const QVariantList notificationGroups);
     void notificationGroupUpdated(const QVariantMap notificationGroupUpdate);
     void notificationUpdated(const QVariantMap updatedNotification);
@@ -189,6 +190,7 @@ private:
     void processFormattedText(const QVariantMap &receivedInformation);
     void processUpdateSpeechRecognitionTrial(const QVariantMap &receivedInformation);
     void processMessageSendSucceeded(const QVariantMap &receivedInformation);
+    void processMessageSendFailed(const QVariantMap &receivedInformation);
     void processUpdateActiveNotifications(const QVariantMap &receivedInformation);
     void processUpdateNotificationGroup(const QVariantMap &receivedInformation);
     void processUpdateNotification(const QVariantMap &receivedInformation);

@@ -3033,6 +3033,10 @@ messages</numerusform>
 <context>
     <name>harbour-gtgram</name>
     <message>
+        <source>Message not sent: %1</source>
+        <translation>Message not sent: %1</translation>
+    </message>
+    <message>
         <source>Unknown caller</source>
         <translation type="unfinished"></translation>
     </message>

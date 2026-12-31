@@ -46,7 +46,8 @@ MessageContentBase {
                }
            }
         }
-        return candidate.width / candidate.height;
+        // Unknown for photos that never reached the server
+        return candidate.width > 0 && candidate.height > 0 ? candidate.width / candidate.height : 1;
     }
     TDLibPhoto {
         id: photo

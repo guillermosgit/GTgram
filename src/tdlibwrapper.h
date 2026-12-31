@@ -387,6 +387,7 @@ signals:
     void forumTopicUpdated(qlonglong chatId, int topicId, const QVariantMap &update);
     void forumTopicInfoUpdated(qlonglong chatId, const QVariantMap &topicInfo);
     void messageSendSucceeded(qlonglong messageId, qlonglong oldMessageId, const QVariantMap &message);
+    void messageSendFailed(qlonglong messageId, qlonglong oldMessageId, const QVariantMap &message, const QString &errorMessage);
     void activeNotificationsUpdated(const QVariantList notificationGroups);
     void notificationGroupUpdated(const QVariantMap notificationGroupUpdate);
     void notificationUpdated(const QVariantMap updatedNotification);
@@ -490,6 +491,9 @@ private:
     void setLogVerbosityLevel();
     QVariantMap &fillTdlibParameters(QVariantMap &parameters);
     const Group *updateGroup(qlonglong groupId, const QVariantMap &groupInfo, QHash<qlonglong,Group*> *groups);
+    void sendPreparedFiles(qlonglong chatId, const QVariantList &files, const QString &message, qlonglong replyToMessageId, const QVariantMap &sendOptions);
+    void sendPreparedPhoto(qlonglong chatId, const QString &filePath, const QString &message, qlonglong replyToMessageId, const QVariantMap &sendOptions);
+    static QVariantMap newInputPhoto(const QString &filePath);
     void sendMediaAlbum(qlonglong chatId, const QVariantList &media, const QString &caption, qlonglong replyToMessageId, const QVariantMap &sendOptions);
     QVariantMap newSendMessageRequest(qlonglong chatId, qlonglong replyToMessageId, const QVariantMap &sendOptions = QVariantMap());
     int openedTopic(qlonglong chatId) const;
