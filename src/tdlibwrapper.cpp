@@ -19,6 +19,7 @@
 
 #include "tdlibwrapper.h"
 #include "tdlibsecrets.h"
+#include "photoconverter.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -307,6 +308,7 @@ void TDLibWrapper::initializeTDLibReceiver() {
     connect(this->tdLibReceiver, SIGNAL(forumTopicInfoUpdated(qlonglong, QVariantMap)), this, SIGNAL(forumTopicInfoUpdated(qlonglong, QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(chatViewAsTopicsUpdated(qlonglong, bool)), this, SLOT(handleChatViewAsTopicsUpdated(qlonglong, bool)));
     connect(this->tdLibReceiver, SIGNAL(messageSendSucceeded(qlonglong, qlonglong, QVariantMap)), this, SIGNAL(messageSendSucceeded(qlonglong, qlonglong, QVariantMap)));
+    connect(this->tdLibReceiver, SIGNAL(messageSendFailed(qlonglong, qlonglong, QVariantMap, QString)), this, SIGNAL(messageSendFailed(qlonglong, qlonglong, QVariantMap, QString)));
     connect(this->tdLibReceiver, SIGNAL(activeNotificationsUpdated(QVariantList)), this, SIGNAL(activeNotificationsUpdated(QVariantList)));
     connect(this->tdLibReceiver, SIGNAL(notificationGroupUpdated(QVariantMap)), this, SIGNAL(notificationGroupUpdated(QVariantMap)));
     connect(this->tdLibReceiver, SIGNAL(notificationUpdated(QVariantMap)), this, SIGNAL(notificationUpdated(QVariantMap)));
@@ -860,6 +862,14 @@ void TDLibWrapper::sendTextMessage(qlonglong chatId, const QString &message, qlo
 
 void TDLibWrapper::sendPhotoMessage(qlonglong chatId, const QString &filePath, const QString &message, qlonglong replyToMessageId, const QVariantMap &sendOptions)
 {
+    QVariantMap file;
+    file.insert(TYPE, "photo");
+    file.insert("filePath", filePath);
+    sendFiles(chatId, QVariantList() << file, message, replyToMessageId, sendOptions);
+}
+
+void TDLibWrapper::sendPreparedPhoto(qlonglong chatId, const QString &filePath, const QString &message, qlonglong replyToMessageId, const QVariantMap &sendOptions)
+{
     LOG("Sending photo message" << chatId << filePath << message << replyToMessageId);
     QVariantMap requestObject(newSendMessageRequest(chatId, replyToMessageId, sendOptions));
     QVariantMap inputMessageContent;
@@ -869,21 +879,72 @@ void TDLibWrapper::sendPhotoMessage(qlonglong chatId, const QString &filePath, c
     formattedText.insert("text", message);
     formattedText.insert(_TYPE, "formattedText");
     inputMessageContent.insert("caption", formattedText);
-    QVariantMap photoInputFile;
-    photoInputFile.insert(_TYPE, "inputFileLocal");
-    photoInputFile.insert("path", filePath);
-    QVariantMap photoWrapper;
-    photoWrapper.insert(_TYPE, "inputPhoto");
-    photoWrapper.insert("photo", photoInputFile);
-    inputMessageContent.insert("photo", photoWrapper);
+    inputMessageContent.insert("photo", newInputPhoto(filePath));
 
     requestObject.insert("input_message_content", inputMessageContent);
     this->sendRequest(requestObject);
 }
 
+QVariantMap TDLibWrapper::newInputPhoto(const QString &filePath)
+{
+    QVariantMap photoInputFile;
+    photoInputFile.insert(_TYPE, "inputFileLocal");
+    photoInputFile.insert("path", filePath);
+    QVariantMap inputPhoto;
+    inputPhoto.insert(_TYPE, "inputPhoto");
+    inputPhoto.insert("photo", photoInputFile);
+    // Without its size the photo is an empty message until the server has it
+    const QSize size(PhotoConverter::photoSize(filePath));
+    if (size.isValid()) {
+        inputPhoto.insert("width", size.width());
+        inputPhoto.insert("height", size.height());
+    }
+    return inputPhoto;
+}
+
 void TDLibWrapper::sendFiles(qlonglong chatId, const QVariantList &files, const QString &message, qlonglong replyToMessageId, const QVariantMap &sendOptions)
 {
     LOG("Sending files" << chatId << files << message << replyToMessageId);
+    QStringList unsuitablePhotos;
+    for (const QVariant &file : files) {
+        const QVariantMap fileMap(file.toMap());
+        const QString filePath(fileMap.value("filePath").toString());
+        if (fileMap.value(TYPE).toString() == QStringLiteral("photo") && PhotoConverter::needsConversion(filePath)) {
+            unsuitablePhotos.append(filePath);
+        }
+    }
+    if (unsuitablePhotos.isEmpty()) {
+        sendPreparedFiles(chatId, files, message, replyToMessageId, sendOptions);
+        return;
+    }
+
+    LOG("Making copies that Telegram accepts of" << unsuitablePhotos.size() << "photos");
+    PhotoConverter *converter = new PhotoConverter(unsuitablePhotos);
+    connect(converter, &QThread::finished, this, [=]() {
+        const QHash<QString, QString> convertedFiles(converter->convertedFiles());
+        QVariantList preparedFiles;
+        for (const QVariant &file : files) {
+            QVariantMap fileMap(file.toMap());
+            const QString filePath(fileMap.value("filePath").toString());
+            if (fileMap.value(TYPE).toString() == QStringLiteral("photo") && convertedFiles.contains(filePath)) {
+                const QString convertedPath(convertedFiles.value(filePath));
+                if (convertedPath.isEmpty()) {
+                    // Not readable here or too narrow: Telegram only takes it as a file
+                    fileMap.insert(TYPE, "document");
+                } else {
+                    fileMap.insert("filePath", convertedPath);
+                }
+            }
+            preparedFiles.append(fileMap);
+        }
+        sendPreparedFiles(chatId, preparedFiles, message, replyToMessageId, sendOptions);
+    });
+    connect(converter, &QThread::finished, converter, &QObject::deleteLater);
+    converter->start();
+}
+
+void TDLibWrapper::sendPreparedFiles(qlonglong chatId, const QVariantList &files, const QString &message, qlonglong replyToMessageId, const QVariantMap &sendOptions)
+{
     // Photos and videos can share an album, everything else goes out one by one.
     QVariantList media;
     QStringList documents;
@@ -910,7 +971,7 @@ void TDLibWrapper::sendFiles(qlonglong chatId, const QVariantList &files, const 
             if (file.value(TYPE).toString() == QStringLiteral("video")) {
                 sendVideoMessage(chatId, filePath, caption, replyTo, sendOptions);
             } else {
-                sendPhotoMessage(chatId, filePath, caption, replyTo, sendOptions);
+                sendPreparedPhoto(chatId, filePath, caption, replyTo, sendOptions);
             }
         } else {
             sendMediaAlbum(chatId, chunk, caption, replyTo, sendOptions);
@@ -939,14 +1000,18 @@ void TDLibWrapper::sendMediaAlbum(qlonglong chatId, const QVariantList &media, c
         formattedText.insert("text", i == 0 ? caption : QString());
         formattedText.insert(_TYPE, "formattedText");
         inputMessageContent.insert("caption", formattedText);
-        QVariantMap inputFile;
-        inputFile.insert(_TYPE, "inputFileLocal");
-        inputFile.insert("path", file.value("filePath").toString());
-        const QString mediaKey(isVideo ? "video" : "photo");
-        QVariantMap mediaWrapper;
-        mediaWrapper.insert(_TYPE, isVideo ? "inputVideo" : "inputPhoto");
-        mediaWrapper.insert(mediaKey, inputFile);
-        inputMessageContent.insert(mediaKey, mediaWrapper);
+        const QString filePath(file.value("filePath").toString());
+        if (isVideo) {
+            QVariantMap videoInputFile;
+            videoInputFile.insert(_TYPE, "inputFileLocal");
+            videoInputFile.insert("path", filePath);
+            QVariantMap videoWrapper;
+            videoWrapper.insert(_TYPE, "inputVideo");
+            videoWrapper.insert("video", videoInputFile);
+            inputMessageContent.insert("video", videoWrapper);
+        } else {
+            inputMessageContent.insert("photo", newInputPhoto(filePath));
+        }
         inputMessageContents.append(inputMessageContent);
     }
     requestObject.insert("input_message_contents", inputMessageContents);

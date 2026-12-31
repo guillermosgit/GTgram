@@ -52,6 +52,7 @@ SOURCES += src/harbour-gtgram.cpp \
     src/mceinterface.cpp \
     src/namedaction.cpp \
     src/notificationmanager.cpp \
+    src/photoconverter.cpp \
     src/processlauncher.cpp \
     src/stickermanager.cpp \
     src/customemojimanager.cpp \
@@ -400,6 +401,7 @@ HEADERS += \
     src/mceinterface.h \
     src/namedaction.h \
     src/notificationmanager.h \
+    src/photoconverter.h \
     src/processlauncher.h \
     src/stickermanager.h \
     src/customemojimanager.h \

@@ -152,6 +152,7 @@ TDLibReceiver::TDLibReceiver(void *tdLibClient, QObject *parent) : QThread(paren
     handlers.insert("formattedText", &TDLibReceiver::processFormattedText);
     handlers.insert("updateSpeechRecognitionTrial", &TDLibReceiver::processUpdateSpeechRecognitionTrial);
     handlers.insert("updateMessageSendSucceeded", &TDLibReceiver::processMessageSendSucceeded);
+    handlers.insert("updateMessageSendFailed", &TDLibReceiver::processMessageSendFailed);
     handlers.insert("updateActiveNotifications", &TDLibReceiver::processUpdateActiveNotifications);
     handlers.insert("updateNotificationGroup", &TDLibReceiver::processUpdateNotificationGroup);
     handlers.insert("updateNotification", &TDLibReceiver::processUpdateNotification);
@@ -690,6 +691,16 @@ void TDLibReceiver::processMessageSendSucceeded(const QVariantMap &receivedInfor
     const qlonglong messageId = message.value(ID).toLongLong();
     LOG("Message send succeeded" << messageId << oldMessageId);
     emit messageSendSucceeded(messageId, oldMessageId, cleanupMap(message));
+}
+
+void TDLibReceiver::processMessageSendFailed(const QVariantMap &receivedInformation)
+{
+    const qlonglong oldMessageId = receivedInformation.value(OLD_MESSAGE_ID).toLongLong();
+    const QVariantMap message = receivedInformation.value(MESSAGE).toMap();
+    const qlonglong messageId = message.value(ID).toLongLong();
+    const QString errorMessage = receivedInformation.value("error").toMap().value(MESSAGE).toString();
+    LOG("Message send failed" << messageId << oldMessageId << errorMessage);
+    emit messageSendFailed(messageId, oldMessageId, cleanupMap(message), errorMessage);
 }
 
 void TDLibReceiver::processUpdateActiveNotifications(const QVariantMap &receivedInformation)

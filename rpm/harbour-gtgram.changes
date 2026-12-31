@@ -4,6 +4,12 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 31 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-96
+- Fix photos of high resolution cameras not being sent: Telegram refuses them,
+  so a smaller copy is sent now, like the official apps do
+- Say why when a message could not be sent
+- Show photos while they are being sent, instead of an empty message
+
 * Wed Dec 30 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-95
 - Fix not getting back to the chat list after going from a topic of a group to
   the next unread chat

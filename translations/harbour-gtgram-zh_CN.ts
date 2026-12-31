@@ -2999,6 +2999,10 @@
 <context>
     <name>harbour-gtgram</name>
     <message>
+        <source>Message not sent: %1</source>
+        <translation>消息未发送：%1</translation>
+    </message>
+    <message>
         <source>Unknown caller</source>
         <translation type="unfinished"></translation>
     </message>

@@ -3031,6 +3031,10 @@
 <context>
     <name>harbour-gtgram</name>
     <message>
+        <source>Message not sent: %1</source>
+        <translation>Nachricht nicht gesendet: %1</translation>
+    </message>
+    <message>
         <source>Unknown caller</source>
         <translation type="unfinished"></translation>
     </message>

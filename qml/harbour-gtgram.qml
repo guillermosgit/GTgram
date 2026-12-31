@@ -182,6 +182,9 @@ ApplicationWindow
                 Qt.openUrlExternally(filePath);
             }
         }
+        onMessageSendFailed: {
+            appNotification.show(qsTr("Message not sent: %1").arg(errorMessage));
+        }
         onTgUrlFound: {
             Functions.handleLink(tgUrl);
         }
