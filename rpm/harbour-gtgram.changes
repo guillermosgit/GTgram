@@ -4,6 +4,11 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 31 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-98
+- Update TDLib, FFmpeg and the encryption library of calls to their latest
+  security fixes
+- Ignore unprotected answers while a call is connecting
+
 * Thu Dec 31 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-97
 - Remove the banner that covered the last message of a chat
 - Fix the "Next unread chat" menu at the end of a chat: pulling up now always opens it
