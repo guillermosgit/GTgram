@@ -32,6 +32,7 @@ namespace {
     const QString KEY_NOTIFICATION_SUPPRESS_ENABLED("notificationSuppressContent");
     const QString KEY_NOTIFICATION_FEEDBACK("notificationFeedback");
     const QString KEY_NOTIFICATION_ALWAYS_SHOW_PREVIEW("notificationAlwaysShowPreview");
+    const QString KEY_NOTIFICATION_ONCE_PER_HOUR("notificationOncePerHour");
     const QString KEY_GO_TO_QUOTED_MESSAGE("goToQuotedMessage");
     const QString KEY_SHOW_DELETE_CHAT("showDeleteChat");
     const QString KEY_STORAGE_OPTIMIZER("useStorageOptimizer");
@@ -211,6 +212,20 @@ void AppSettings::setNotificationAlwaysShowPreview(bool enable)
         LOG(KEY_NOTIFICATION_ALWAYS_SHOW_PREVIEW << enable);
         settings.setValue(KEY_NOTIFICATION_ALWAYS_SHOW_PREVIEW, enable);
         emit notificationAlwaysShowPreviewChanged();
+    }
+}
+
+bool AppSettings::notificationOncePerHour() const
+{
+    return settings.value(KEY_NOTIFICATION_ONCE_PER_HOUR, false).toBool();
+}
+
+void AppSettings::setNotificationOncePerHour(bool enable)
+{
+    if (notificationOncePerHour() != enable) {
+        LOG(KEY_NOTIFICATION_ONCE_PER_HOUR << enable);
+        settings.setValue(KEY_NOTIFICATION_ONCE_PER_HOUR, enable);
+        emit notificationOncePerHourChanged();
     }
 }
 

@@ -26,6 +26,7 @@
 #include <QDateTime>
 #include <QDBusConnection>
 #include <QGuiApplication>
+#include <QStandardPaths>
 
 #define DEBUG_MODULE NotificationManager
 #include "debuglog.h"
@@ -80,6 +81,16 @@ namespace {
     const QString HINT_REACTION_MESSAGE_ID("x-gtgram.reaction_message_id"); // qlonglong
     const QString HINT_REACTION_SIGNATURES("x-gtgram.reactions");          // QString
 
+    const QString HINT_REMINDER_DUE("x-gtgram.reminder_due");              // qlonglong, ms since epoch
+
+    // With "once per hour" on: how long somebody's further messages stay
+    // silent, and how long after the last one a chat left unread alerts again
+    const qint64 REPEATED_ALERT_INTERVAL_MS = 60 * 60 * 1000;
+    const qint64 REMINDER_DELAY_MS = 20 * 60 * 1000;
+    // Reminders that came due while we weren't running wait until TDLib had
+    // time to tell which chats were read meanwhile
+    const qint64 RESTORED_REMINDER_DELAY_MS = 60 * 1000;
+
     const QString REACTION_SOURCE_NONE("reactionNotificationSourceNone");
     const QString REACTION_SOURCE_CONTACTS("reactionNotificationSourceContacts");
 
@@ -91,6 +102,14 @@ namespace {
     const QString HINT_FEEDBACK("x-nemo-feedback");                 // QString
     const QString HINT_PRIORITY("x-nemo-priority");                 // int
     const QString VISIBILITY_PUBLIC("public");
+
+    // The message (or lighter push content) a TDLib notification is about
+    QVariantMap getNotificationMessage(const QVariantMap &notification)
+    {
+        const QVariantMap notificationType(notification.value(TYPE).toMap());
+        return notificationType.value(_TYPE).toString() == NOTIFICATION_TYPE_NEW_PUSH_MESSAGE
+            ? notificationType : notificationType.value(MESSAGE).toMap();
+    }
 }
 
 class NotificationManager::ChatInfo
@@ -133,6 +152,9 @@ public:
     qlonglong chatId;
     int totalCount;
     Notification *nemoNotification;
+    // Messages arrived without an alert since the last one that had one
+    bool alertWithheld;
+    qint64 reminderDue; // ms since epoch, 0 for none
     QMap<int,QVariantMap> activeNotifications;
     QList<int> notificationOrder;
 };
@@ -141,7 +163,9 @@ NotificationManager::NotificationGroup::NotificationGroup(int group, qlonglong c
     notificationGroupId(group),
     chatId(chat),
     totalCount(count),
-    nemoNotification(notification)
+    nemoNotification(notification),
+    alertWithheld(false),
+    reminderDue(notification->hintValue(HINT_REMINDER_DUE).toLongLong())
 {
 }
 
@@ -151,7 +175,9 @@ NotificationManager::NotificationGroup::~NotificationGroup()
 }
 
 NotificationManager::NotificationManager(TDLibWrapper *tdLibWrapper, AppSettings *appSettings, MceInterface *mceInterface, ChatModel *chatModel) :
-    appIconFile(SailfishApp::pathTo("images/gtgram-notification.png").toLocalFile())
+    appIconFile(SailfishApp::pathTo("images/gtgram-notification.png").toLocalFile()),
+    alertTimes(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/de.ygriega/gtgram/alerttimes.conf", QSettings::NativeFormat),
+    reminderPending(false)
 {
     LOG("Initializing...");
     this->tdLibWrapper = tdLibWrapper;
@@ -168,6 +194,10 @@ NotificationManager::NotificationManager(TDLibWrapper *tdLibWrapper, AppSettings
     connect(this->tdLibWrapper, SIGNAL(fileUpdated(int, QVariantMap)), this, SLOT(handleFileUpdated(int, QVariantMap)));
     connect(this->tdLibWrapper, SIGNAL(messageUnreadReactionsUpdated(qlonglong, qlonglong, QVariantList)), this, SLOT(handleMessageUnreadReactionsUpdated(qlonglong, qlonglong, QVariantList)));
     connect(this->tdLibWrapper, SIGNAL(reactionNotificationSettingsUpdated(QVariantMap)), this, SLOT(handleReactionNotificationSettingsUpdated(QVariantMap)));
+
+    reminderTimer.setSingleShot(true);
+    connect(&reminderTimer, &QTimer::timeout, this, &NotificationManager::showDueReminders);
+    connect(this->appSettings, &AppSettings::notificationOncePerHourChanged, this, &NotificationManager::showDueReminders);
 
     this->controlLedNotification(false);
 
@@ -196,12 +226,17 @@ NotificationManager::NotificationManager(TDLibWrapper *tdLibWrapper, AppSettings
             }
             if (groupOk && chatOk && countOk && !notificationGroups.contains(groupId)) {
                 LOG("Restoring notification group" << groupId << "chatId" << chatId << "count" << totalCount);
-                notificationGroups.insert(groupId, new NotificationGroup(groupId, chatId, totalCount, notification));
+                NotificationGroup *group = new NotificationGroup(groupId, chatId, totalCount, notification);
+                if (group->reminderDue) {
+                    group->reminderDue = qMax(group->reminderDue, QDateTime::currentMSecsSinceEpoch() + RESTORED_REMINDER_DELAY_MS);
+                }
+                notificationGroups.insert(groupId, group);
                 continue;
             }
         }
         delete notificationObject;
     }
+    updateReminders();
 }
 
 NotificationManager::~NotificationManager()
@@ -295,12 +330,20 @@ void NotificationManager::updateNotificationGroup(int groupId, qlonglong chatId,
             break;
         case AppSettings::NotificationFeedbackNew:
             // Non-zero replacesId means that notification has already been published
-            needFeedback = !notificationGroup->nemoNotification->replacesId();
+            needFeedback = !notificationGroup->nemoNotification->replacesId() || notificationGroup->alertWithheld;
             break;
         case AppSettings::NotificationFeedbackAll:
             // Even in this case don't alert the user just about removals
             needFeedback = !addedNotifications.isEmpty();
             break;
+        }
+
+        needFeedback = needFeedback && allowAlert(notificationGroup, addedNotifications);
+
+        if (feedback != AppSettings::NotificationFeedbackNone && !addedNotifications.isEmpty()
+                && appSettings->notificationOncePerHour()) {
+            setReminder(notificationGroup, isShowingChat(notificationGroup)
+                ? 0 : QDateTime::currentMSecsSinceEpoch() + REMINDER_DELAY_MS);
         }
 
         // Publish new or update the existing notification
@@ -312,6 +355,7 @@ void NotificationManager::updateNotificationGroup(int groupId, qlonglong chatId,
         notificationGroups.remove(groupId);
         delete notificationGroup;
     }
+    updateReminders();
 
     if (notificationGroups.isEmpty()) {
         // No active notifications left at all
@@ -347,12 +391,13 @@ void NotificationManager::handleUpdateNotification(const QVariantMap &updatedNot
     case AppSettings::NotificationFeedbackNone:
         break;
     case AppSettings::NotificationFeedbackNew:
-        needFeedback = !notificationGroup->nemoNotification->replacesId();
+        needFeedback = !notificationGroup->nemoNotification->replacesId() || notificationGroup->alertWithheld;
         break;
     case AppSettings::NotificationFeedbackAll:
         needFeedback = true;
         break;
     }
+    needFeedback = needFeedback && allowAlert(notificationGroup, QVariantList() << notification);
 
     LOG("Feedback" << needFeedback);
     publishNotification(notificationGroup, needFeedback);
@@ -441,6 +486,103 @@ NotificationManager::NotificationGroup *NotificationManager::findGroupForChat(ql
         }
     }
     return Q_NULLPTR;
+}
+
+bool NotificationManager::isShowingChat(const NotificationGroup *notificationGroup) const
+{
+    const QVariantMap message(notificationGroup->notificationOrder.isEmpty() ? QVariantMap()
+        : notificationGroup->activeNotifications.value(notificationGroup->notificationOrder.last()).value(TYPE).toMap().value(MESSAGE).toMap());
+    return chatModel->isShowingChat(notificationGroup->chatId, message) &&
+        qGuiApp->applicationState() == Qt::ApplicationActive;
+}
+
+// Whether the notifications may alert the user, given that with "once per hour"
+// on the same person only does so once per hour in the same chat.
+bool NotificationManager::allowAlert(NotificationGroup *notificationGroup, const QVariantList &notifications)
+{
+    if (!appSettings->notificationOncePerHour() || isShowingChat(notificationGroup)) {
+        // There's no alert for an open chat, so that doesn't start the hour either
+        return true;
+    }
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    // A time in the future means that the clock was set back since
+    const auto isRecent = [now](qint64 time) { return time <= now && now - time < REPEATED_ALERT_INTERVAL_MS; };
+
+    bool allowed = false;
+    for (const QVariant &notification : notifications) {
+        const QVariantMap sender(getNotificationMessage(notification.toMap()).value(SENDER_ID).toMap());
+        if (sender.isEmpty()) {
+            allowed = true;
+            continue;
+        }
+        const QString key(QString::number(notificationGroup->chatId) + "_" +
+            (sender.contains(USER_ID) ? sender.value(USER_ID) : sender.value(CHAT_ID)).toString());
+        if (!isRecent(alertTimes.value(key).toLongLong())) {
+            allowed = true;
+            alertTimes.setValue(key, now);
+        }
+    }
+    if (allowed) {
+        for (const QString &key : alertTimes.allKeys()) {
+            if (!isRecent(alertTimes.value(key).toLongLong())) {
+                alertTimes.remove(key);
+            }
+        }
+    }
+    notificationGroup->alertWithheld = !allowed;
+    return allowed;
+}
+
+bool NotificationManager::isReminderPending() const
+{
+    return reminderPending;
+}
+
+void NotificationManager::setReminder(NotificationGroup *notificationGroup, qint64 due)
+{
+    notificationGroup->reminderDue = due;
+    // Kept with the notification, to find it again after a restart
+    notificationGroup->nemoNotification->setHintValue(HINT_REMINDER_DUE, due);
+}
+
+void NotificationManager::updateReminders()
+{
+    qint64 nextDue = 0;
+    for (const NotificationGroup *group : notificationGroups) {
+        if (group->reminderDue && (!nextDue || group->reminderDue < nextDue)) {
+            nextDue = group->reminderDue;
+        }
+    }
+    if (nextDue) {
+        reminderTimer.start(int(qBound(qint64(0), nextDue - QDateTime::currentMSecsSinceEpoch(), REMINDER_DELAY_MS)));
+    } else {
+        reminderTimer.stop();
+    }
+    if (reminderPending != (nextDue != 0)) {
+        reminderPending = (nextDue != 0);
+        emit reminderPendingChanged();
+    }
+}
+
+void NotificationManager::showDueReminders()
+{
+    const bool enabled = appSettings->notificationOncePerHour()
+        && appSettings->notificationFeedback() != AppSettings::NotificationFeedbackNone;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    for (NotificationGroup *group : notificationGroups) {
+        if (!group->reminderDue || (enabled && group->reminderDue > now)) {
+            continue;
+        }
+        setReminder(group, 0);
+        // Without an ID, the user has dismissed or opened the notification
+        if (enabled && group->nemoNotification->replacesId() && !isShowingChat(group)) {
+            LOG("Reminding of unread messages in chat" << group->chatId);
+            group->alertWithheld = false;
+            publishNotification(group, true);
+            controlLedNotification(true);
+        }
+    }
+    updateReminders();
 }
 
 void NotificationManager::replyToMessage(const QString &chatId, const QString &messageId, const QString &text)
@@ -586,6 +728,8 @@ void NotificationManager::publishNotification(const NotificationGroup *notificat
     nemoNotification->setBody(notificationBody);
     nemoNotification->setSummary(summary);
     nemoNotification->setHintValue(HINT_VIBRA, needFeedback);
+    // Lipstick plays this even if the sound is suppressed
+    nemoNotification->setHintValue(HINT_FEEDBACK, needFeedback ? QStringLiteral("chat_exists") : QString());
 
     // Show the chat's/sender's avatar if we already have it downloaded;
     // otherwise fetch it and update the notification once handleFileUpdated
@@ -605,8 +749,7 @@ void NotificationManager::publishNotification(const NotificationGroup *notificat
     nemoNotification->setHintValue(HINT_IMAGE_PATH, avatarPath);
 
     // Don't show popup for the currently open chat
-    if (!needFeedback || (chatModel->isShowingChat(notificationGroup->chatId, messageMap) &&
-            qGuiApp->applicationState() == Qt::ApplicationActive)) {
+    if (!needFeedback || isShowingChat(notificationGroup)) {
         nemoNotification->setHintValue(HINT_SUPPRESS_SOUND, true);
         nemoNotification->setHintValue(HINT_DISPLAY_ON, false);
         nemoNotification->setHintValue(HINT_VISIBILITY, QString());

@@ -366,6 +366,17 @@ AccordionItem {
                 Behavior on height { SmoothedAnimation { duration: 200 } }
 
                 TextSwitch {
+                    checked: appSettings.notificationOncePerHour && enabled
+                    text: qsTr("Notify once per hour per person")
+                    description: qsTr("Further messages from the same person in the same chat arrive silently for an hour. If they are still unread 20 minutes after the last one, you get a reminder.")
+                    enabled: parent.enabled
+                    automaticCheck: false
+                    onClicked: {
+                        appSettings.notificationOncePerHour = !checked
+                    }
+                }
+
+                TextSwitch {
                     checked: appSettings.notificationSuppressContent && enabled
                     text: qsTr("Hide content in notifications")
                     enabled: parent.enabled

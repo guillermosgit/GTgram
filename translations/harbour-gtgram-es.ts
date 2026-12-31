@@ -2241,6 +2241,14 @@
         <translation>Resalta la charla en mensajes no leídos</translation>
     </message>
     <message>
+        <source>Notify once per hour per person</source>
+        <translation>Avisar una vez por hora y persona</translation>
+    </message>
+    <message>
+        <source>Further messages from the same person in the same chat arrive silently for an hour. If they are still unread 20 minutes after the last one, you get a reminder.</source>
+        <translation>Los siguientes mensajes de la misma persona en el mismo chat llegan en silencio durante una hora. Si siguen sin leer 20 minutos después del último, recibes un recordatorio.</translation>
+    </message>
+    <message>
         <source>Hide content in notifications</source>
         <translation>Ocultar contenido de notificaciones</translation>
     </message>

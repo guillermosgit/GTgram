@@ -35,6 +35,7 @@ class AppSettings : public QObject {
     Q_PROPERTY(bool notificationSuppressContent READ notificationSuppressContent WRITE setNotificationSuppressContent NOTIFY notificationSuppressContentChanged)
     Q_PROPERTY(NotificationFeedback notificationFeedback READ notificationFeedback WRITE setNotificationFeedback NOTIFY notificationFeedbackChanged)
     Q_PROPERTY(bool notificationAlwaysShowPreview READ notificationAlwaysShowPreview WRITE setNotificationAlwaysShowPreview NOTIFY notificationAlwaysShowPreviewChanged)
+    Q_PROPERTY(bool notificationOncePerHour READ notificationOncePerHour WRITE setNotificationOncePerHour NOTIFY notificationOncePerHourChanged)
     Q_PROPERTY(bool goToQuotedMessage READ goToQuotedMessage WRITE setGoToQuotedMessage NOTIFY goToQuotedMessageChanged)
     Q_PROPERTY(bool showDeleteChat READ showDeleteChat WRITE setShowDeleteChat NOTIFY showDeleteChatChanged)
     Q_PROPERTY(bool storageOptimizer READ storageOptimizer WRITE setStorageOptimizer NOTIFY storageOptimizerChanged)
@@ -113,6 +114,11 @@ public:
 
     bool notificationAlwaysShowPreview() const;
     void setNotificationAlwaysShowPreview(bool enable);
+
+    // Alert only once per hour for the messages of the same person, and
+    // remind of messages that stay unread
+    bool notificationOncePerHour() const;
+    void setNotificationOncePerHour(bool enable);
 
     bool goToQuotedMessage() const;
     void setShowDeleteChat(bool show);
@@ -193,6 +199,7 @@ signals:
     void notificationSuppressContentChanged();
     void notificationFeedbackChanged();
     void notificationAlwaysShowPreviewChanged();
+    void notificationOncePerHourChanged();
     void goToQuotedMessageChanged();
     void showDeleteChatChanged();
     void storageOptimizerChanged();

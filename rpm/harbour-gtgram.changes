@@ -4,6 +4,10 @@
 # * date Author's Name <author's email> version-release
 # - Summary of changes
 
+* Thu Dec 31 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-99
+- Add a switch to be notified only once per hour of messages from the same
+  person, with a reminder if they stay unread for 20 minutes
+
 * Thu Dec 31 2026 Guillermo Torres <guillermo.torresbelando@mailfence.com> 0.18-98
 - Update TDLib, FFmpeg and the encryption library of calls to their latest
   security fixes
