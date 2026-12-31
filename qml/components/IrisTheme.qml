@@ -36,7 +36,7 @@ QtObject {
     id: iris
 
     // The only question components need to ask.
-    readonly property bool active: appSettings.appTheme === AppSettings.ThemeIris
+    readonly property bool active: appSettings.appTheme === AppSettings.ThemeIris && !appSettings.androidLook
 
     // LightOnDark = light text on dark background = dark ambience.
     readonly property bool dark: Theme.colorScheme === Theme.LightOnDark

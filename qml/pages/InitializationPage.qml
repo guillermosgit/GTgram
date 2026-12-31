@@ -19,6 +19,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import WerkWolf.GTgram 1.0
+import "../components"
 
 Page {
     id: initializationPage
@@ -232,7 +233,7 @@ Page {
 
                 InfoLabel {
                     id: errorInfoLabel
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: TextSize.large
                     text: ""
                 }
 
@@ -258,7 +259,7 @@ Page {
                 visible: false
 
                 InfoLabel {
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: TextSize.large
                     text: qsTr("Please enter your password:")
                 }
 
@@ -267,7 +268,7 @@ Page {
                     anchors {
                         horizontalCenter: parent.horizontalCenter
                     }
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: TextSize.large
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     horizontalAlignment: TextInput.AlignHCenter
                 }
@@ -304,7 +305,7 @@ Page {
                 visible: false
 
                 InfoLabel {
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: TextSize.large
                     text: qsTr("Please enter the code that you received:")
                 }
 
@@ -314,7 +315,7 @@ Page {
                         horizontalCenter: parent.horizontalCenter
                     }
                     inputMethodHints: Qt.ImhDigitsOnly
-                    font.pixelSize: Theme.fontSizeExtraLarge
+                    font.pixelSize: TextSize.extraLarge
                     width: parent.width - 4 * Theme.paddingLarge
                     horizontalAlignment: TextInput.AlignHCenter
                     EnterKey.iconSource: "image://theme/icon-m-enter-next"
@@ -356,7 +357,7 @@ Page {
                 visible: false
 
                 InfoLabel {
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: TextSize.large
                     text: qsTr("Unable to authenticate you with the entered code.")
                 }
 
@@ -395,7 +396,7 @@ Page {
                 InfoLabel {
                     id: waitRegistrationInfoLabel
                     property bool acknowledged
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     textFormat: Text.StyledText
                     horizontalAlignment: Text.AlignLeft
                     linkColor: Theme.primaryColor

@@ -43,6 +43,7 @@ public:
     };
     Q_ENUM(VoiceNoteRecordingState)
 
+    static QString getCallText(const QVariantMap &call, const bool myself);
     static QString getMessageShortText(TDLibWrapper *tdLibWrapper, const QVariantMap &messageContent, const bool isChannel, const qlonglong currentUserId, const QVariantMap &messageSender);
     static QString getUserName(const QVariantMap &userInformation);
 

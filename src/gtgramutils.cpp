@@ -58,6 +58,7 @@ namespace {
     const QString MESSAGE_CONTENT_TYPE_VOICE_NOTE("messageVoiceNote");
     const QString MESSAGE_CONTENT_TYPE_DOCUMENT("messageDocument");
     const QString MESSAGE_CONTENT_TYPE_LOCATION("messageLocation");
+    const QString MESSAGE_CONTENT_TYPE_LIVE_LOCATION("messageLiveLocation");
     const QString MESSAGE_CONTENT_TYPE_VENUE("messageVenue");
 }
 
@@ -109,6 +110,59 @@ GTgramUtils::~GTgramUtils()
     this->cleanUp();
 }
 
+// Text for the chat list and notifications; same as maskSpoilers() in functions.js
+static QString hideSpoilers(const QVariantMap &formattedText)
+{
+    QString text(formattedText.value(TEXT).toString());
+    QListIterator<QVariant> entities(formattedText.value("entities").toList());
+    while (entities.hasNext()) {
+        const QVariantMap entity(entities.next().toMap());
+        if (entity.value("type").toMap().value(_TYPE).toString() == "textEntityTypeSpoiler") {
+            const int offset = qMax(0, entity.value("offset").toInt());
+            const int end = qMin(text.length(), offset + entity.value("length").toInt());
+            for (int i = offset; i < end; i++) {
+                if (!text.at(i).isSpace()) {
+                    text[i] = QChar(0x2592); // Medium shade
+                }
+            }
+        }
+    }
+    return text;
+}
+
+// The same texts are in functions.js (opened chat).
+// The sender of the message is the one who called.
+QString GTgramUtils::getCallText(const QVariantMap &call, const bool myself)
+{
+    const bool isVideo = call.value("is_video").toBool();
+    const QString discardReason(call.value("discard_reason").toMap().value(_TYPE).toString());
+    if (discardReason == "callDiscardReasonMissed") {
+        if (myself) {
+            return isVideo ? tr("Cancelled video call") : tr("Cancelled call");
+        }
+        return isVideo ? tr("Missed video call") : tr("Missed call");
+    }
+    if (discardReason == "callDiscardReasonDeclined") {
+        return isVideo ? tr("Declined video call") : tr("Declined call");
+    }
+
+    QString text;
+    if (myself) {
+        text = isVideo ? tr("Outgoing video call") : tr("Outgoing call");
+    } else {
+        text = isVideo ? tr("Incoming video call") : tr("Incoming call");
+    }
+    const int duration = call.value("duration").toInt();
+    if (duration > 0) {
+        const int hours = duration / 3600;
+        const QString minutes = QString::number((duration / 60) % 60);
+        text += QString(" (%1:%2)")
+                .arg(hours ? QString("%1:%2").arg(hours).arg(minutes, 2, QChar('0')) : minutes)
+                .arg(duration % 60, 2, 10, QChar('0'));
+    }
+    return text;
+}
+
 QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVariantMap &messageContent, const bool isChannel, const qlonglong currentUserId, const QVariantMap &messageSender)
 {
     if (messageContent.isEmpty()) {
@@ -121,13 +175,15 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
     const bool myself = !isChannel && (messageSenderType == MESSAGE_SENDER_TYPE_USER && messageSenderUserId == currentUserId);
 
     if (contentType == MESSAGE_CONTENT_TYPE_TEXT) {
-        return messageContent.value(TEXT).toMap().value(TEXT).toString();
+        return hideSpoilers(messageContent.value(TEXT).toMap());
     }
     if (contentType == MESSAGE_CONTENT_TYPE_STICKER) {
         return messageContent.value(STICKER).toMap().value(EMOJI).toString();
     }
     if (contentType == MESSAGE_CONTENT_TYPE_ANIMATED_EMOJI) {
-        return messageContent.value(ANIMATED_EMOJI).toMap().value(STICKER).toMap().value(EMOJI).toString();
+        // The sticker can be missing for custom emoji, the emoji itself can't
+        const QString emoji(messageContent.value(EMOJI).toString());
+        return emoji.isEmpty() ? messageContent.value(ANIMATED_EMOJI).toMap().value(STICKER).toMap().value(EMOJI).toString() : emoji;
     }
     if (contentType == MESSAGE_CONTENT_TYPE_PHOTO) {
         return myself ? tr("sent a picture", "myself") : tr("sent a picture");
@@ -153,6 +209,9 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
     if (contentType == MESSAGE_CONTENT_TYPE_LOCATION) {
         return myself ? tr("sent a location", "myself") : tr("sent a location");
     }
+    if (contentType == MESSAGE_CONTENT_TYPE_LIVE_LOCATION) {
+        return myself ? tr("shared a live location", "myself") : tr("shared a live location");
+    }
     if (contentType == MESSAGE_CONTENT_TYPE_VENUE) {
         return myself ? tr("sent a venue", "myself") : tr("sent a venue");
     }
@@ -169,7 +228,7 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
         return myself ? tr("joined this chat", "myself") : tr("joined this chat");
     }
     if (contentType == "messageChatAddMembers") {
-        if (messageSenderType == MESSAGE_SENDER_TYPE_USER && messageSenderUserId == messageContent.value("member_user_ids").toList().at(0).toLongLong()) {
+        if (messageSenderType == MESSAGE_SENDER_TYPE_USER && messageSenderUserId == messageContent.value("member_user_ids").toList().value(0).toLongLong()) {
             return myself ? tr("were added to this chat", "myself") : tr("was added to this chat");
         } else {
             QVariantList memberUserIds = messageContent.value("member_user_ids").toList();
@@ -208,7 +267,7 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
     if (contentType == "messageChatDeletePhoto") {
         return myself ? tr("deleted the chat photo", "myself") : tr("deleted the chat photo");
     }
-    if (contentType == "messageChatSetTtl") {
+    if (contentType == "messageChatSetMessageAutoDeleteTime" || contentType == "messageChatSetTtl") {
         return myself ? tr("changed the secret chat TTL setting", "myself") : tr("changed the secret chat TTL setting");
     }
     if (contentType == "messageChatUpgradeFrom" || contentType == "messageChatUpgradeTo") {
@@ -235,6 +294,32 @@ QString GTgramUtils::getMessageShortText(TDLibWrapper *tdLibWrapper, const QVari
     }
     if (contentType == "messageGame") {
         return myself ? tr("sent a game", "myself") : tr("sent a game");
+    }
+    if (contentType == "messageForumTopicCreated") {
+        const QString name(messageContent.value("name").toString());
+        return myself ? tr("created the topic %1", "myself").arg(name) : tr("created the topic %1").arg(name);
+    }
+    if (contentType == "messageForumTopicEdited") {
+        const QString name(messageContent.value("name").toString());
+        if (name.isEmpty()) {
+            return myself ? tr("changed the topic icon", "myself") : tr("changed the topic icon");
+        }
+        return myself ? tr("renamed the topic to %1", "myself").arg(name) : tr("renamed the topic to %1").arg(name);
+    }
+    if (contentType == "messageForumTopicIsClosedToggled") {
+        if (messageContent.value("is_closed").toBool()) {
+            return myself ? tr("closed the topic", "myself") : tr("closed the topic");
+        }
+        return myself ? tr("reopened the topic", "myself") : tr("reopened the topic");
+    }
+    if (contentType == "messageForumTopicIsHiddenToggled") {
+        if (messageContent.value("is_hidden").toBool()) {
+            return myself ? tr("hid the General topic", "myself") : tr("hid the General topic");
+        }
+        return myself ? tr("showed the General topic again", "myself") : tr("showed the General topic again");
+    }
+    if (contentType == "messageCall") {
+        return getCallText(messageContent, myself);
     }
     if (contentType == "messageUnsupported") {
         return myself ? tr("sent an unsupported message", "myself") : tr("sent an unsupported message");
@@ -369,7 +454,7 @@ void GTgramUtils::handleGeoPositionUpdated(const QGeoPositionInfo &info)
 
 void GTgramUtils::handleReverseGeocodeFinished()
 {
-    qDebug() << "GTgramUtils::handleReverseGeocodeFinished";
+    LOG("Reverse geocode finished");
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
     if (reply->error() != QNetworkReply::NoError) {
@@ -377,7 +462,6 @@ void GTgramUtils::handleReverseGeocodeFinished()
     }
 
     QJsonDocument jsonDocument = QJsonDocument::fromJson(reply->readAll());
-    qDebug().noquote() << jsonDocument.toJson(QJsonDocument::Indented);
     if (jsonDocument.isObject()) {
         QJsonObject responseObject = jsonDocument.object();
         emit newGeocodedAddress(responseObject.value("display_name").toString());

@@ -20,6 +20,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../js/functions.js" as Functions
 import "../js/twemoji.js" as Emoji
+import "."
 
 
 Loader {
@@ -30,7 +31,7 @@ Loader {
     sourceComponent: Label {
         property var botUserInformation: tdLibWrapper.getUserInformation(message.via_bot_user_id)
         color: Theme.secondaryColor
-        font.pixelSize: Theme.fontSizeExtraSmall
+        font.pixelSize: TextSize.extraSmall
         text: qsTr("via %1", "message posted via bot user").arg("<a style=\"text-decoration: none; font-weight: bold; color:"+Theme.primaryColor+"\" href=\"userId://" + message.via_bot_user_id + "\">@" + Emoji.emojify(botUserInformation.usernames.editable_username, font.pixelSize)+"</a>")
         textFormat: Text.RichText
         truncationMode: TruncationMode.Fade

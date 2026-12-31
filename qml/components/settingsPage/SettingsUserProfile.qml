@@ -274,7 +274,7 @@ AccordionItem {
 
                     Text {
                         id: uploadingText
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: TextSize.small
                         text: qsTr("Uploading...")
                         horizontalAlignment: Text.AlignHCenter
                         color: Theme.secondaryColor
@@ -318,12 +318,12 @@ AccordionItem {
 
                 Label {
                     width: parent.width
-                    height: Theme.fontSizeExtraLarge
+                    height: TextSize.extraLarge
                     anchors.horizontalCenter: parent.horizontalCenter
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignBottom
                     text: qsTr("Phone number: +%1").arg(accordionContent.userInformation.phone_number)
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: TextSize.small
                     wrapMode: Text.Wrap
                     anchors {
                         horizontalCenter: parent.horizontalCenter

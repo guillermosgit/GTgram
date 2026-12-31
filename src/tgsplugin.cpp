@@ -25,6 +25,7 @@
 #include <QFileInfo>
 
 #include <zlib.h>
+#include <climits>
 
 #define DEBUG_MODULE TgsIOHandler
 #include "debuglog.h"
@@ -72,6 +73,16 @@ public:
     std::unique_ptr<rlottie::Animation> animation;
 };
 
+namespace {
+    // Stickers come from anyone. Telegram's own limit for a .tgs file is 64 KB
+    // compressed and 512x512, these caps leave plenty of room above that while
+    // keeping a crafted file from exhausting memory (a small gzip bomb can
+    // inflate to gigabytes) or asking for an image that can't be allocated.
+    const qint64 MAX_COMPRESSED_SIZE = 1024 * 1024;
+    const size_t MAX_UNCOMPRESSED_SIZE = 16 * 1024 * 1024;
+    const int MAX_DIMENSION = 2048;
+}
+
 const QByteArray TgsIOHandler::NAME("tgs");
 const QByteArray TgsIOHandler::GZ_MAGIC("\x1f\x8b");
 
@@ -99,7 +110,11 @@ TgsIOHandler::~TgsIOHandler()
 TgsIOHandler::ByteArray TgsIOHandler::uncompress()
 {
     ByteArray unzipped;
-    const QByteArray zipped(device()->readAll());
+    const QByteArray zipped(device()->read(MAX_COMPRESSED_SIZE + 1));
+    if (zipped.size() > MAX_COMPRESSED_SIZE) {
+        LOG_("Compressed size exceeds" << MAX_COMPRESSED_SIZE);
+        return unzipped;
+    }
     if (!zipped.isEmpty()) {
         z_stream unzip;
         memset(&unzip, 0, sizeof(unzip));
@@ -115,6 +130,11 @@ TgsIOHandler::ByteArray TgsIOHandler::uncompress()
             LOG_("Compressed size" << zipped.size());
             while (unzip.avail_out > 0 && zerr == Z_OK) {
                 zerr = inflate(&unzip, Z_NO_FLUSH);
+                if (zerr == Z_OK && unzip.total_out > MAX_UNCOMPRESSED_SIZE) {
+                    LOG_("Uncompressed size exceeds" << MAX_UNCOMPRESSED_SIZE);
+                    zerr = Z_DATA_ERROR;
+                    break;
+                }
                 if (zerr == Z_OK && unzip.avail_out < chunk) {
                     // Data may get relocated, update next_out too
                     unzipped.resize(unzipped.size() + chunk);
@@ -143,11 +163,20 @@ bool TgsIOHandler::load()
             if (animation) {
                 size_t width, height;
                 animation->size(width, height);
-                frameRate = animation->frameRate();
-                frameCount = (int) animation->totalFrame();
-                size = QSize(width, height);
-                LOG_(size << frameCount << "frames," << frameRate << "fps");
-                render(0); // Pre-render first frame
+                const size_t totalFrames = animation->totalFrame();
+                // render() takes the frame number modulo frameCount, and a
+                // frame needs an image of that size to draw into
+                if (!width || !height || width > (size_t) MAX_DIMENSION || height > (size_t) MAX_DIMENSION
+                        || !totalFrames || totalFrames > (size_t) INT_MAX) {
+                    LOG_("Unusable animation" << width << "x" << height << totalFrames << "frames");
+                    animation.reset();
+                } else {
+                    frameRate = animation->frameRate();
+                    frameCount = (int) totalFrames;
+                    size = QSize((int) width, (int) height);
+                    LOG_(size << frameCount << "frames," << frameRate << "fps");
+                    render(0); // Pre-render first frame
+                }
             }
         }
     }
@@ -179,6 +208,10 @@ void TgsIOHandler::render(int frameIndex)
         const int width = (int)size.width();
         const int height = (int)size.height();
         currentImage = QImage(width, height, QImage::Format_ARGB32_Premultiplied);
+        if (currentImage.isNull()) {
+            LOG_("Can't allocate" << width << "x" << height);
+            return;
+        }
         currentRender = animation->render(currentFrame,
             rlottie::Surface((uint32_t*)currentImage.bits(),
                 width, height, currentImage.bytesPerLine()));

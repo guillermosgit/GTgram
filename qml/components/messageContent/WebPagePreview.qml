@@ -31,7 +31,7 @@ Column {
     property bool highlighted
     readonly property bool hasImage: picture.fileId !== 0
     readonly property var previewPhoto: Functions.getLinkPreviewPhoto(webPageData)
-    readonly property int fontSize: largerFontSize ? Theme.fontSizeSmall : Theme.fontSizeExtraSmall
+    readonly property int fontSize: largerFontSize ? TextSize.small : TextSize.extraSmall
 
     spacing: Theme.paddingSmall
 
@@ -141,7 +141,7 @@ Column {
     Label {
         width: parent.width
         text: qsTr("Preview not supported for this link...")
-        font.pixelSize: webPagePreviewColumn.largerFontSize ? Theme.fontSizeExtraSmall : Theme.fontSizeTiny
+        font.pixelSize: webPagePreviewColumn.largerFontSize ? TextSize.extraSmall : TextSize.tiny
         font.italic: true
         color: Theme.secondaryColor
         truncationMode: TruncationMode.Fade

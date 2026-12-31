@@ -37,7 +37,7 @@ MessageContentBase {
         Label {
             width: parent.width
             font.bold: true
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: TextSize.small
             text: Emoji.emojify(rawMessage.content.game.title || "", font.pixelSize)
             truncationMode: TruncationMode.Fade
             textFormat: Text.StyledText
@@ -45,7 +45,7 @@ MessageContentBase {
         }
         Label {
             width: parent.width
-            font.pixelSize: Theme.fontSizeExtraSmall
+            font.pixelSize: TextSize.extraSmall
             text: Emoji.emojify(rawMessage.content.game.description || "", font.pixelSize)
             truncationMode: TruncationMode.Fade
             textFormat: Text.StyledText
@@ -53,7 +53,7 @@ MessageContentBase {
         }
         Label {
             width: parent.width
-            font.pixelSize: Theme.fontSizeExtraSmall
+            font.pixelSize: TextSize.extraSmall
             text: Emoji.emojify(Functions.enhanceMessageText(rawMessage.content.game.text) || "", font.pixelSize)
             truncationMode: TruncationMode.Fade
             wrapMode: Text.Wrap

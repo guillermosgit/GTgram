@@ -22,6 +22,7 @@ import Sailfish.Silica 1.0
 import WerkWolf.GTgram 1.0
 
 import ".."
+import "../../js/translation.js" as Translation
 
 AccordionItem {
     text: qsTr("Behavior")
@@ -36,6 +37,26 @@ AccordionItem {
                 automaticCheck: false
                 onClicked: {
                     appSettings.sendByEnter = !checked
+                }
+            }
+
+            Column {
+                width: parent.columnWidth
+                TextSwitch {
+                    width: parent.width
+                    checked: appSettings.keepRunningInBackground
+                    text: qsTr("Keep running in the background")
+                    description: qsTr("GTgram keeps receiving notifications after you close it on the home screen. After restarting the phone, open GTgram once.")
+                    automaticCheck: false
+                    onClicked: {
+                        appSettings.keepRunningInBackground = !checked
+                    }
+                }
+                Button {
+                    x: Theme.itemSizeExtraSmall + Theme.paddingLarge
+                    visible: appSettings.keepRunningInBackground
+                    text: qsTr("Quit GTgram")
+                    onClicked: backgroundManager.quit()
                 }
             }
 
@@ -56,7 +77,7 @@ AccordionItem {
                     width: parent.width - x - Theme.horizontalPageMargin
                     visible: unifiedPushManager.enabled
                     wrapMode: Text.Wrap
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     color: unifiedPushManager.status === "registered" ? Theme.highlightColor : Theme.errorColor
                     text: {
                         switch (unifiedPushManager.status) {
@@ -200,6 +221,33 @@ AccordionItem {
 
             TextSwitch {
                 width: parent.columnWidth
+                checked: appSettings.stripChannelAds
+                text: qsTr("Hide ad footers in channel posts")
+                description: qsTr("Hide advertising lines at the end of channel posts, such as casino or betting promos, \"via @…bot\" credits and bare lists of @channels. The post itself is not changed. Reopen a chat to apply.")
+                automaticCheck: false
+                onClicked: {
+                    appSettings.stripChannelAds = !checked
+                }
+            }
+
+            TextField {
+                width: parent.columnWidth
+                visible: appSettings.stripChannelAds
+                text: appSettings.adFilterKeywords
+                label: qsTr("Also hide lines containing (comma separated)")
+                placeholderText: qsTr("Extra ad words or @handles, comma separated")
+                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                EnterKey.iconSource: "image://theme/icon-m-enter-close"
+                EnterKey.onClicked: focus = false
+                onActiveFocusChanged: {
+                    if (!activeFocus) {
+                        appSettings.adFilterKeywords = text.trim()
+                    }
+                }
+            }
+
+            TextSwitch {
+                width: parent.columnWidth
                 checked: appSettings.showReactionButton
                 text: qsTr("Show reaction button on tap")
                 description: qsTr("The reaction button may appear when you tap the message bubble, to make access to the reactions even easier.")
@@ -219,6 +267,29 @@ AccordionItem {
                     }
                     onClicked: {
                         appSettings.showReactionButton = !parent.checked
+                    }
+                }
+            }
+
+            ComboBox {
+                id: translationLanguageComboBox
+                width: parent.columnWidth
+                label: qsTr("Translate messages to")
+                currentIndex: Translation.getLanguageIndex(appSettings.translationLanguage) + 1
+                menu: ContextMenu {
+                    x: 0
+                    width: translationLanguageComboBox.width
+
+                    MenuItem {
+                        text: qsTr("Language of the phone")
+                        onClicked: appSettings.translationLanguage = ""
+                    }
+                    Repeater {
+                        model: Translation.languages
+                        MenuItem {
+                            text: modelData.name
+                            onClicked: appSettings.translationLanguage = modelData.code
+                        }
                     }
                 }
             }

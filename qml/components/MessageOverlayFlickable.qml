@@ -22,6 +22,7 @@ import "./messageContent"
 import "../js/functions.js" as Functions
 import "../js/twemoji.js" as Emoji
 import "../js/debug.js" as Debug
+import "."
 
 Flickable {
     id: messageOverlayFlickable
@@ -46,8 +47,11 @@ Flickable {
                 return Emoji.emojify(otherChatInformation.title, fontSize);
             case "messageOriginUser":
             case "messageForwardOriginUser":
-                var otherUserInformation = tdLibWrapper.getUserInformation(forwardInformation.origin.sender_id.user_id);
+                var otherUserInformation = tdLibWrapper.getUserInformation(forwardInformation.origin.sender_user_id);
                 return Emoji.emojify(Functions.getUserName(otherUserInformation), fontSize);
+            case "messageOriginChat":
+            case "messageForwardOriginChat":
+                return Emoji.emojify(tdLibWrapper.getChat(forwardInformation.origin.sender_chat_id).title || "", fontSize);
             default:
                 return Emoji.emojify(forwardInformation.origin.sender_name, fontSize);
         }
@@ -115,7 +119,7 @@ Flickable {
                 width: parent.width - overlayMessagePictureThumbnail.width
                 anchors.verticalCenter: parent.verticalCenter
                 text: messageOverlayFlickable.isOwnMessage ? qsTr("You") : Emoji.emojify(messageOverlayFlickable.isAnonymous ? chatPage.chatInformation.title : Functions.getUserName(messageOverlayFlickable.userInformation), font.pixelSize)
-                font.pixelSize: Theme.fontSizeExtraLarge
+                font.pixelSize: TextSize.extraLarge
                 font.weight: Font.ExtraBold
                 maximumLineCount: 1
                 truncationMode: TruncationMode.Fade
@@ -131,7 +135,7 @@ Flickable {
             id: overlayForwardedInfoText
             width: parent.width
             visible: typeof overlayMessage.forward_info !== "undefined"
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: TextSize.small
             font.italic: true
             textFormat: Text.StyledText
             color: Theme.secondaryColor
@@ -142,12 +146,18 @@ Flickable {
         Text {
             id: overlayMessageText
             width: parent.width
-            text: Emoji.emojify(Functions.getMessageText(overlayMessage, false, tdLibWrapper.getUserInformation().id, false), font.pixelSize)
-            font.pixelSize: Theme.fontSizeMedium
+            property int textRevision: 0
+            text: (textRevision, Emoji.emojify(Functions.getMessageText(overlayMessage, false, tdLibWrapper.getUserInformation().id, false), font.pixelSize))
+            font.pixelSize: TextSize.medium
             color: Theme.primaryColor
             wrapMode: Text.Wrap
             textFormat: Text.StyledText
             onLinkActivated: {
+                if (link === Functions.SPOILER_LINK) {
+                    Functions.revealSpoilers(overlayMessage);
+                    textRevision++;
+                    return;
+                }
                 Functions.handleLink(link);
             }
             linkColor: Theme.highlightColor
@@ -208,7 +218,7 @@ Flickable {
             property bool useElapsed: true
 
             id: overlayMessageDateText
-            font.pixelSize: Theme.fontSizeExtraSmall
+            font.pixelSize: TextSize.extraSmall
             color: Theme.secondaryColor
             text: ( useElapsed ? Functions.getDateTimeElapsed(overlayMessage.date) : Functions.getDateTimeTranslated(overlayMessage.date) )
             MouseArea {
@@ -223,7 +233,7 @@ Flickable {
         Label {
             id: separatorLabel
             width: parent.width
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: TextSize.small
         }
 
     }

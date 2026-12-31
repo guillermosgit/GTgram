@@ -18,6 +18,7 @@
 */
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import ".."
 
 
 Column {
@@ -46,7 +47,7 @@ Column {
         text: qsTr("Set how long every chat member has to wait between Messages")
         width: parent.width - Theme.horizontalPageMargin * 2
         x: Theme.horizontalPageMargin
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: TextSize.small
         color: Theme.secondaryHighlightColor
         wrapMode: Text.Wrap
     }

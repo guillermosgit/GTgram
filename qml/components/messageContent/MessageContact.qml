@@ -20,6 +20,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import org.nemomobile.contacts 1.0
 import "../../js/twemoji.js" as Emoji
+import ".."
 
 // Renders a shared contact (messageContact): initials avatar, name, phone
 // number, and a "Message"/"Add to contacts" action row. Tapping the card
@@ -113,7 +114,7 @@ MessageContentBase {
                     anchors.centerIn: parent
                     text: contentItem.initials()
                     color: "white"
-                    font.pixelSize: Theme.fontSizeMedium
+                    font.pixelSize: TextSize.medium
                     font.bold: true
                 }
             }
@@ -129,7 +130,7 @@ MessageContentBase {
                     truncationMode: TruncationMode.Fade
                     font.bold: true
                     color: contentItem.highlighted ? Theme.highlightColor : Theme.primaryColor
-                    font.pixelSize: Theme.fontSizeMedium
+                    font.pixelSize: TextSize.medium
                 }
                 Label {
                     width: parent.width
@@ -137,7 +138,7 @@ MessageContentBase {
                     text: contentItem.phoneText
                     truncationMode: TruncationMode.Fade
                     color: contentItem.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: TextSize.small
                 }
             }
         }
@@ -162,7 +163,7 @@ MessageContentBase {
                     anchors.centerIn: parent
                     text: qsTr("Message")
                     color: messageButton.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: TextSize.small
                     font.bold: true
                 }
                 onClicked: tdLibWrapper.createPrivateChat(contact.user_id.toString(), "openDirectly")
@@ -176,7 +177,7 @@ MessageContentBase {
                     anchors.centerIn: parent
                     text: qsTr("Add to contacts")
                     color: addButton.highlighted ? Theme.highlightColor : Theme.secondaryHighlightColor
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: TextSize.small
                     font.bold: true
                 }
                 onClicked: contentItem.saveToAddressBook()

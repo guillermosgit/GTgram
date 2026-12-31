@@ -110,6 +110,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Ringing…</source>
+        <translation>Dzwoni…</translation>
+    </message>
+    <message>
         <source>Incoming voice call</source>
         <translation type="unfinished"></translation>
     </message>
@@ -629,9 +633,21 @@
         <source>Send silently</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Only the first shared file has been prepared.</source>
-        <translation type="unfinished"></translation>
+    <message numerus="yes">
+        <source>%Ln photos</source>
+        <translation>
+            <numerusform>%Ln zdjęcie</numerusform>
+            <numerusform>%Ln zdjęcia</numerusform>
+            <numerusform>%Ln zdjęć</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files</source>
+        <translation>
+            <numerusform>%Ln plik</numerusform>
+            <numerusform>%Ln pliki</numerusform>
+            <numerusform>%Ln plików</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -1090,6 +1106,55 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>udostępniłeś(-aś) lokalizację na żywo</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>udostępnił(a) lokalizację na żywo</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Anulowane połączenie</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Anulowane połączenie wideo</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Nieodebrane połączenie</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Nieodebrane połączenie wideo</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Odrzucone połączenie</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Odrzucone połączenie wideo</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Połączenie wychodzące</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Wychodzące połączenie wideo</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Połączenie przychodzące</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Przychodzące połączenie wideo</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1189,6 +1254,21 @@
     </message>
 </context>
 <context>
+    <name>JoinChatDialog</name>
+    <message>
+        <source>Join chat?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This invite link adds you to the group or channel, and its members can see that you joined.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>MessageContact</name>
     <message>
         <source>Contact saved to address book</source>
@@ -1280,6 +1360,25 @@
             <numerusform>zdobył %Ln punkty w %2</numerusform>
             <numerusform>zdobył %Ln punktów w %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Lokalizacja na żywo zakończona</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Lokalizacja na żywo</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Lokalizacja na żywo do: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Ostatnia aktualizacja: %1</translation>
     </message>
 </context>
 <context>
@@ -1416,6 +1515,29 @@
     </message>
     <message>
         <source>sent you a message</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>OpenLinkDialog</name>
+    <message>
+        <source>Open file?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files like this one can run programs or install apps. Open it only if you trust whoever sent it:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open link?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This link leads to:</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2094,6 +2216,42 @@
         <source>Some inline bots request location data when using them</source>
         <translation>Niektóre roboty wbudowane żądają danych o lokalizacji podczas ich używania</translation>
     </message>
+    <message>
+        <source>Show bio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether your bio is visible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show birthdate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether your birthdate is visible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Allow calls</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether you can be called.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Allow peer-to-peer calls</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether peer-to-peer connections can be used for calls.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exceptions for single users or chats, e.g. made in other Telegram apps, are kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>SettingsSession</name>
@@ -2245,6 +2403,13 @@
     <message>
         <source>Synchronize Contacts with Telegram</source>
         <translation>Synchronizuj kontakty z Telegramem</translation>
+    </message>
+</context>
+<context>
+    <name>SpoilerCover</name>
+    <message>
+        <source>Spoiler: tap to show</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2846,9 +3011,62 @@
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>udostępniłeś(-aś) lokalizację na żywo</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>udostępnił(a) lokalizację na żywo</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Anulowane połączenie</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Anulowane połączenie wideo</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Nieodebrane połączenie</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Nieodebrane połączenie wideo</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Odrzucone połączenie</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Odrzucone połączenie wideo</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Połączenie wychodzące</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Wychodzące połączenie wideo</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Połączenie przychodzące</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Przychodzące połączenie wideo</translation>
+    </message>
 </context>
 <context>
     <name>harbour-gtgram</name>
+    <message>
+        <source>Message not sent: %1</source>
+        <translation>Wiadomość nie została wysłana: %1</translation>
+    </message>
     <message>
         <source>Unknown caller</source>
         <translation type="unfinished"></translation>

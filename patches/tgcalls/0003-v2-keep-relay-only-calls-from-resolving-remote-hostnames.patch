@@ -1,0 +1,64 @@
+From 4f025c69cf3001c7bfac995264b9bba29c26612c Mon Sep 17 00:00:00 2001
+From: John Preston <johnprestonmail@gmail.com>
+Date: Mon, 21 Dec 2026 22:42:20 +0400
+Subject: [PATCH] v2: keep relay-only calls from resolving remote hostnames
+
+With P2P off or a proxy set the candidate filter kept CF_HOST, so a
+hostname in a remote candidate was looked up by the system resolver.
+The reference implementation now takes a proxy as relay-only too.
+---
+ tgcalls/v2/InstanceV2ReferenceImpl.cpp |  2 +-
+ tgcalls/v2/NativeNetworkingImpl.cpp    | 11 +++++++++--
+ 2 files changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/tgcalls/v2/InstanceV2ReferenceImpl.cpp b/tgcalls/v2/InstanceV2ReferenceImpl.cpp
+index 8f2e664..13b2b89 100644
+--- a/tgcalls/v2/InstanceV2ReferenceImpl.cpp
++++ b/tgcalls/v2/InstanceV2ReferenceImpl.cpp
+@@ -833,7 +833,7 @@ public:
+         peerConnectionDependencies.allocator = std::move(portAllocator);
+ 
+         webrtc::PeerConnectionInterface::RTCConfiguration peerConnectionConfiguration;
+-        if (_enableP2P) {
++        if (_enableP2P && !_proxy) {
+             peerConnectionConfiguration.type = webrtc::PeerConnectionInterface::IceTransportsType::kAll;
+         } else {
+             peerConnectionConfiguration.type = webrtc::PeerConnectionInterface::IceTransportsType::kRelay;
+diff --git a/tgcalls/v2/NativeNetworkingImpl.cpp b/tgcalls/v2/NativeNetworkingImpl.cpp
+index 4fb8673..668fb38 100644
+--- a/tgcalls/v2/NativeNetworkingImpl.cpp
++++ b/tgcalls/v2/NativeNetworkingImpl.cpp
+@@ -325,7 +325,8 @@ void NativeNetworkingImpl::resetDtlsSrtpTransport() {
+         flags |= webrtc::PORTALLOCATOR_DISABLE_UDP;
+         flags |= webrtc::PORTALLOCATOR_DISABLE_STUN;
+         uint32_t candidateFilter = _portAllocator->candidate_filter();
+-        candidateFilter &= ~(webrtc::CF_REFLEXIVE);
++        // With CF_HOST left set a hostname in a remote candidate is resolved.
++        candidateFilter &= ~(webrtc::CF_HOST | webrtc::CF_REFLEXIVE);
+         _portAllocator->SetCandidateFilter(candidateFilter);
+     }
+     
+@@ -531,13 +532,19 @@ void NativeNetworkingImpl::setRemoteParams(PeerIceParameters const &remoteIcePar
+ 
+ void NativeNetworkingImpl::addCandidates(std::vector<webrtc::Candidate> const &candidates) {
+     bool standaloneReflectorMode = getCustomParameterBool(_customParameters, "network_standalone_reflectors");
++    bool relayOnly = _proxy || !_enableP2P;
+     
+     for (const auto &candidate : candidates) {
++        bool isReflector = absl::EndsWith(candidate.address().hostname(), ".reflector");
+         if (standaloneReflectorMode) {
+-            if (absl::EndsWith(candidate.address().hostname(), ".reflector")) {
++            if (isReflector) {
+                 continue;
+             }
+         }
++        // The other side must not make a relay-only call resolve a hostname.
++        if (relayOnly && !isReflector && candidate.address().IsUnresolvedIP()) {
++            continue;
++        }
+         
+         _transportChannel->AddRemoteCandidate(candidate);
+     }
+-- 
+2.43.0
+

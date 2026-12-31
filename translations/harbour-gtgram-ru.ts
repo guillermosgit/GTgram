@@ -110,6 +110,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Ringing…</source>
+        <translation>Идёт вызов…</translation>
+    </message>
+    <message>
         <source>Incoming voice call</source>
         <translation type="unfinished"></translation>
     </message>
@@ -629,9 +633,21 @@
         <source>Send silently</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Only the first shared file has been prepared.</source>
-        <translation type="unfinished"></translation>
+    <message numerus="yes">
+        <source>%Ln photos</source>
+        <translation>
+            <numerusform>%Ln фотография</numerusform>
+            <numerusform>%Ln фотографии</numerusform>
+            <numerusform>%Ln фотографий</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files</source>
+        <translation>
+            <numerusform>%Ln файл</numerusform>
+            <numerusform>%Ln файла</numerusform>
+            <numerusform>%Ln файлов</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -1093,6 +1109,55 @@
         <source>shared the contact %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>делитесь геопозицией в реальном времени</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>делится геопозицией в реальном времени</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Отменённый звонок</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Отменённый видеозвонок</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Пропущенный звонок</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Пропущенный видеозвонок</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Отклонённый звонок</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Отклонённый видеозвонок</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Исходящий звонок</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Исходящий видеозвонок</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Входящий звонок</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Входящий видеозвонок</translation>
+    </message>
 </context>
 <context>
     <name>ImagePage</name>
@@ -1192,6 +1257,21 @@
     </message>
 </context>
 <context>
+    <name>JoinChatDialog</name>
+    <message>
+        <source>Join chat?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This invite link adds you to the group or channel, and its members can see that you joined.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>MessageContact</name>
     <message>
         <source>Contact saved to address book</source>
@@ -1283,6 +1363,25 @@
             <numerusform>набрал(а) %Ln очка в %2</numerusform>
             <numerusform>набрал(а) %Ln очков в %2</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>MessageLiveLocation</name>
+    <message>
+        <source>Live location ended</source>
+        <translation>Трансляция геопозиции завершена</translation>
+    </message>
+    <message>
+        <source>Live location</source>
+        <translation>Трансляция геопозиции</translation>
+    </message>
+    <message>
+        <source>Live location until %1</source>
+        <translation>Трансляция геопозиции до: %1</translation>
+    </message>
+    <message>
+        <source>Last updated: %1</source>
+        <translation>Последнее обновление: %1</translation>
     </message>
 </context>
 <context>
@@ -1419,6 +1518,29 @@
     </message>
     <message>
         <source>sent you a message</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>OpenLinkDialog</name>
+    <message>
+        <source>Open file?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Files like this one can run programs or install apps. Open it only if you trust whoever sent it:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open link?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This link leads to:</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2097,6 +2219,42 @@
         <source>Some inline bots request location data when using them</source>
         <translation>Некоторые инлайн-боты просят отправить свои координаты при обращении к ним</translation>
     </message>
+    <message>
+        <source>Show bio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether your bio is visible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show birthdate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether your birthdate is visible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Allow calls</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether you can be called.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Allow peer-to-peer calls</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy setting for managing whether peer-to-peer connections can be used for calls.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exceptions for single users or chats, e.g. made in other Telegram apps, are kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>SettingsSession</name>
@@ -2248,6 +2406,13 @@
     <message>
         <source>Synchronize Contacts with Telegram</source>
         <translation>Синхронизировать с Телеграм</translation>
+    </message>
+</context>
+<context>
+    <name>SpoilerCover</name>
+    <message>
+        <source>Spoiler: tap to show</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -2849,9 +3014,62 @@
         <source>shared a contact</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>shared a live location</source>
+        <comment>myself</comment>
+        <translation>делитесь геопозицией в реальном времени</translation>
+    </message>
+    <message>
+        <source>shared a live location</source>
+        <translation>делится геопозицией в реальном времени</translation>
+    </message>
+    <message>
+        <source>Cancelled call</source>
+        <translation>Отменённый звонок</translation>
+    </message>
+    <message>
+        <source>Cancelled video call</source>
+        <translation>Отменённый видеозвонок</translation>
+    </message>
+    <message>
+        <source>Missed call</source>
+        <translation>Пропущенный звонок</translation>
+    </message>
+    <message>
+        <source>Missed video call</source>
+        <translation>Пропущенный видеозвонок</translation>
+    </message>
+    <message>
+        <source>Declined call</source>
+        <translation>Отклонённый звонок</translation>
+    </message>
+    <message>
+        <source>Declined video call</source>
+        <translation>Отклонённый видеозвонок</translation>
+    </message>
+    <message>
+        <source>Outgoing call</source>
+        <translation>Исходящий звонок</translation>
+    </message>
+    <message>
+        <source>Outgoing video call</source>
+        <translation>Исходящий видеозвонок</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Входящий звонок</translation>
+    </message>
+    <message>
+        <source>Incoming video call</source>
+        <translation>Входящий видеозвонок</translation>
+    </message>
 </context>
 <context>
     <name>harbour-gtgram</name>
+    <message>
+        <source>Message not sent: %1</source>
+        <translation>Сообщение не отправлено: %1</translation>
+    </message>
     <message>
         <source>Unknown caller</source>
         <translation type="unfinished"></translation>

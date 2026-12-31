@@ -131,9 +131,9 @@ MessageContentBase {
             Label {
                 id: primaryLabel
                 width: parent.width
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: Theme.fontSizeTiny
+                minimumPixelSize: TextSize.tiny
                 color: Theme.highlightColor
                 visible: text.length > 0
                 truncationMode: TruncationMode.Fade
@@ -142,9 +142,9 @@ MessageContentBase {
             Label {
                 id: secondaryLabel
                 width: parent.width
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
                 fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: Theme.fontSizeTiny
+                minimumPixelSize: TextSize.tiny
                 color: Theme.secondaryHighlightColor
                 visible: text.length > 0
                 truncationMode: TruncationMode.Fade
@@ -154,7 +154,7 @@ MessageContentBase {
                 width: parent.width
                 Label {
                     id: tertiaryLabel
-                    font.pixelSize: Theme.fontSizeTiny
+                    font.pixelSize: TextSize.tiny
                     color: highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor
                     visible: text.length > 0
                     truncationMode: TruncationMode.Fade
@@ -162,7 +162,7 @@ MessageContentBase {
                 Label {
                     id: sizeLabel
                     anchors.right: parent.right
-                    font.pixelSize: Theme.fontSizeTiny
+                    font.pixelSize: TextSize.tiny
                     color: tertiaryLabel.color
                     text: Format.formatFileSize(file.size || file.expectedSize)
                     visible: (file.size || file.expectedSize) > 0

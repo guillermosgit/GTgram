@@ -95,7 +95,9 @@ void StickerManager::handleStickersReceived(const QVariantList &stickers)
     QListIterator<QVariant> stickerIdIterator(this->recentStickerIds);
     while (stickerIdIterator.hasNext()) {
         QString stickerId = stickerIdIterator.next().toString();
-        this->recentStickers.append(this->stickers.value(stickerId));
+        if (this->stickers.contains(stickerId)) {
+            this->recentStickers.append(this->stickers.value(stickerId));
+        }
     }
 }
 
@@ -145,8 +147,11 @@ void StickerManager::handleStickerSetReceived(const QVariantMap &stickerSet)
     this->stickerSets.insert(stickerSetId, stickerSet);
     if (this->installedStickerSetIds.contains(stickerSetId)) {
         LOG("Receiving installed sticker set...." << stickerSetId);
-        int setIndex = this->stickerSetMap.value(stickerSetId).toInt();
-        this->installedStickerSets.replace(setIndex, stickerSet);
+        // The set can arrive before the list of installed sets does
+        const int setIndex = this->stickerSetMap.value(stickerSetId, -1).toInt();
+        if (setIndex >= 0 && setIndex < this->installedStickerSets.size()) {
+            this->installedStickerSets.replace(setIndex, stickerSet);
+        }
     } else {
         LOG("Receiving new sticker set...." << stickerSetId);
     }
@@ -156,8 +161,10 @@ void StickerManager::handleStickerSetReceived(const QVariantMap &stickerSet)
         QVariantMap singleSticker = stickerIterator.next().toMap();
         QVariantMap thumbnailFile = singleSticker.value("thumbnail").toMap().value("file").toMap();
         QVariantMap thumbnailLocalFile = thumbnailFile.value("local").toMap();
-        if (!thumbnailLocalFile.value("is_downloading_completed").toBool()) {
-            tdLibWrapper->downloadFile(thumbnailFile.value("id").toInt());
+        const int thumbnailFileId = thumbnailFile.value("id").toInt();
+        // Not every sticker has a thumbnail
+        if (thumbnailFileId && !thumbnailLocalFile.value("is_downloading_completed").toBool()) {
+            tdLibWrapper->downloadFile(thumbnailFileId);
         }
     }
 }

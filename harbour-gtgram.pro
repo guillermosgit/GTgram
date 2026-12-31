@@ -40,6 +40,7 @@ SOURCES += src/harbour-gtgram.cpp \
     src/appsettings.cpp \
     src/boolfiltermodel.cpp \
     src/chatpermissionfiltermodel.cpp \
+    src/chatfoldermodel.cpp \
     src/chatlistmodel.cpp \
     src/chatmodel.cpp \
     src/contactsmodel.cpp \
@@ -51,12 +52,15 @@ SOURCES += src/harbour-gtgram.cpp \
     src/mceinterface.cpp \
     src/namedaction.cpp \
     src/notificationmanager.cpp \
+    src/photoconverter.cpp \
     src/processlauncher.cpp \
     src/stickermanager.cpp \
+    src/customemojimanager.cpp \
     src/tdlibfile.cpp \
     src/tdlibreceiver.cpp \
     src/tdlibwrapper.cpp \
     src/unifiedpushmanager.cpp \
+    src/backgroundmanager.cpp \
     src/textfiltermodel.cpp \
     src/tgsplugin.cpp
 
@@ -64,9 +68,16 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/AudioPreview.qml \
     qml/components/BackgroundImage.qml \
     qml/components/CallOverlay.qml \
+    qml/components/ChatActivity.qml \
     qml/components/ChatListViewItem.qml \
     qml/components/IrisBackground.qml \
     qml/components/IrisTheme.qml \
+    qml/components/AndroidBackground.qml \
+    qml/components/AndroidFloatingButton.qml \
+    qml/components/AndroidMainHeader.qml \
+    qml/components/AndroidSideMenu.qml \
+    qml/components/AndroidTheme.qml \
+    qml/components/TextSize.qml \
     qml/components/ContactSync.qml \
     qml/components/DocumentPreview.qml \
     qml/components/GamePreview.qml \
@@ -80,6 +91,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/MessageListViewItemSimple.qml \
     qml/components/MessageOverlayFlickable.qml \
     qml/components/MessagePropertiesLoader.qml \
+    qml/components/MessageTranslator.qml \
     qml/components/MessageViaLabel.qml \
     qml/components/MultilineEmojiLabel.qml \
     qml/components/PinnedMessageItem.qml \
@@ -87,21 +99,29 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/PressEffect.qml \
     qml/components/ProfilePictureList.qml \
     qml/components/ReactionButton.qml \
+    qml/components/SpoilerCover.qml \
     qml/components/ReplyMarkupButtons.qml \
+    qml/components/SpeechTranscript.qml \
     qml/components/StickerPicker.qml \
     qml/components/GifPicker.qml \
+    qml/components/EmojiPicker.qml \
     qml/components/PhotoTextsListItem.qml \
     qml/components/StickerSetOverlay.qml \
     qml/components/TDLibImage.qml \
     qml/components/TDLibMinithumbnail.qml \
     qml/components/TDLibPhoto.qml \
     qml/components/TDLibThumbnail.qml \
+    qml/components/TypingNotifier.qml \
     qml/components/VoiceNoteOverlay.qml \
     qml/components/chatInformationPage/ChatInformationPageContent.qml \
     qml/components/chatInformationPage/ChatInformationProfilePicture.qml \
     qml/components/chatInformationPage/ChatInformationTabItemBase.qml \
     qml/components/chatInformationPage/ChatInformationTabItemDebug.qml \
     qml/components/chatInformationPage/ChatInformationTabItemMembersGroups.qml \
+    qml/components/chatInformationPage/ChatInformationTabItemMedia.qml \
+    qml/components/chatInformationPage/ChatInformationTabItemLinks.qml \
+    qml/components/chatInformationPage/ChatInformationTabItemFiles.qml \
+    qml/components/chatInformationPage/ChatInformationSharedMessages.qml \
     qml/components/chatInformationPage/ChatInformationTabItemSettings.qml \
     qml/components/chatInformationPage/ChatInformationTabView.qml \
     qml/components/chatInformationPage/EditGroupChatPermissionsColumn.qml \
@@ -128,6 +148,7 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/messageContent/MessageContentFileInfoBase.qml \
     qml/components/messageContent/MessageDocument.qml \
     qml/components/messageContent/MessageGame.qml \
+    qml/components/messageContent/MessageLiveLocation.qml \
     qml/components/messageContent/MessageLocation.qml \
     qml/components/messageContent/MessagePhoto.qml \
     qml/components/messageContent/MessagePhotoAlbum.qml \
@@ -154,15 +175,20 @@ DISTFILES += qml/harbour-gtgram.qml \
     qml/components/settingsPage/SettingsSession.qml \
     qml/components/settingsPage/SettingsStorage.qml \
     qml/components/settingsPage/SettingsUserProfile.qml \
+    qml/js/adfilter.js \
     qml/js/debug.js \
     qml/js/functions.js \
+    qml/js/translation.js \
     qml/pages/ChatInformationPage.qml \
     qml/pages/ChatPage.qml \
     qml/pages/ChatSelectionPage.qml \
     qml/pages/CoverPage.qml \
     qml/pages/DebugPage.qml \
+    qml/pages/ForumTopicsPage.qml \
     qml/pages/InitializationPage.qml \
+    qml/pages/JoinChatDialog.qml \
     qml/pages/MediaAlbumPage.qml \
+    qml/pages/OpenLinkDialog.qml \
     qml/pages/NewChatPage.qml \
     qml/pages/OverviewPage.qml \
     qml/pages/AboutPage.qml \
@@ -237,8 +263,10 @@ gtgram_voicecalls {
         # (not gnu++2a/20) since Qt 5.6's <QtCore/qfutureinterface.h> uses the
         # injected-class-name as a constructor name in a way C++20 rejects.
         QMAKE_CXXFLAGS += -std=gnu++17
-        HEADERS += src/callmanager.h src/systemcallbridge.h
-        SOURCES += src/callmanager.cpp src/systemcallbridge.cpp
+        # Proximity sensor, to turn the display off at the ear
+        QT += sensors
+        HEADERS += src/callmanager.h src/ringbacktone.h src/systemcallbridge.h
+        SOURCES += src/callmanager.cpp src/ringbacktone.cpp src/systemcallbridge.cpp
         # src/videocalls/ is tgcalls' PlatformInterface for Sailfish (camera
         # capture via QtMultimedia + VP8/VP9 video, replacing tgcalls' own
         # no-op platform/fake/FakeInterface, which must NOT be compiled
@@ -260,6 +288,17 @@ gtgram_voicecalls {
         include(vendor/tg_owt/abseil-cpp.pri)
         include(vendor/tg_owt/tg_owt.pri)
         include(vendor/tgcalls/tgcalls.pri)
+        # Stop the build if the vendored tgcalls lacks the security fixes in
+        # patches/tgcalls/ (MediaState out-of-bounds read, tgcalls a6ea40e,
+        # and the v2 networking fixes eee7f4c and 4f025c6); see
+        # tools/check-tgcalls.sh and patches/tgcalls/.
+        !system($$PWD/tools/check-tgcalls.sh $$PWD/vendor/tgcalls) {
+            error(vendor/tgcalls is unpatched: apply patches/tgcalls/*.patch in order with patch -d vendor/tgcalls -p1)
+        }
+        # Stop the build if libtg_owt.a was built without audio backends (tg_owt's
+        # default), which makes every call silent. Delete the binary then, so
+        # that a second make can't go on with it.
+        QMAKE_POST_LINK += $$PWD/tools/check-call-audio.sh $(TARGET) || (rm -f $(TARGET); false)
         # libtg_owt.a was built against OpenSSL 1.1 (references versioned
         # symbols like SSL_get_peer_certificate@@OPENSSL_1_1_0), so it must
         # link that exact soname rather than the SDK's default OpenSSL 3.x.
@@ -293,6 +332,10 @@ gtgram_voicecalls {
         bundledlibs.files = $$files($$PWD/bundledlibs/$${TARGET_ARCHITECTURE}/*.so.*)
         bundledlibs.path = /usr/share/$${TARGET}/lib
         INSTALLS += bundledlibs
+        # Their licenses (LGPL for FFmpeg, BSD for the rest) have to ship with them
+        bundledlicenses.files = $$PWD/bundledlibs/licenses
+        bundledlicenses.path = /usr/share/$${TARGET}
+        INSTALLS += bundledlicenses
 
         # Restarts voicecall-manager after install so it picks up
         # voicecallplugin/ (built and packaged separately - see rpm/*.spec).
@@ -344,6 +387,7 @@ HEADERS += \
     src/appsettings.h \
     src/boolfiltermodel.h \
     src/chatpermissionfiltermodel.h \
+    src/chatfoldermodel.h \
     src/chatlistmodel.h \
     src/chatmodel.h \
     src/contactsmodel.h \
@@ -357,13 +401,16 @@ HEADERS += \
     src/mceinterface.h \
     src/namedaction.h \
     src/notificationmanager.h \
+    src/photoconverter.h \
     src/processlauncher.h \
     src/stickermanager.h \
+    src/customemojimanager.h \
     src/tdlibfile.h \
     src/tdlibreceiver.h \
     src/tdlibsecrets.h \
     src/tdlibwrapper.h \
     src/unifiedpushmanager.h \
+    src/backgroundmanager.h \
     src/textfiltermodel.h \
     src/tgsplugin.h
 

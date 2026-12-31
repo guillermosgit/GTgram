@@ -43,7 +43,8 @@ function getEmojiPath(str) {
 }
 
 function emojify(str, emojiSize) {
-  return String(str).replace(re, function (rawText) {
+  // Custom emoji images (see getCustomEmojiImage in functions.js) lack their size
+  return String(str).replace(/\ufdd0/g, Math.round(emojiSize * 1.15)).replace(re, function (rawText) {
     var iconId = toCodePoint(rawText.indexOf(U200D) < 0 ?
         rawText.replace(UFE0Fg, '') :
         rawText);

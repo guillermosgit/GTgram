@@ -29,7 +29,8 @@ namespace {
     const QString TYPE("type");
     const QString LAST_NAME("last_name");
     const QString FIRST_NAME("first_name");
-    const QString USERNAME("username");
+    const QString USERNAMES("usernames");
+    const QString EDITABLE_USERNAME("editable_username");
     const QString _TYPE("@type");
     const QString _EXTRA("@extra");
 }
@@ -72,7 +73,7 @@ QVariant ContactsModel::data(const QModelIndex &index, int role) const
             case ContactRole::RolePhotoSmall: return requestedContact.value("profile_photo").toMap().value("small");
             case ContactRole::RoleUserStatus: return requestedContact.value("status").toMap().value("@type");
             case ContactRole::RoleUserLastOnline: return requestedContact.value("status").toMap().value("was_online");
-            case ContactRole::RoleFilter: return QString(requestedContact.value("first_name").toString() + " " + requestedContact.value("last_name").toString() + " " + requestedContact.value("username").toString()).trimmed();
+            case ContactRole::RoleFilter: return QString(requestedContact.value("first_name").toString() + " " + requestedContact.value("last_name").toString() + " " + requestedContact.value(USERNAMES).toMap().value(EDITABLE_USERNAME).toString()).trimmed();
         }
     }
     return QVariant();
@@ -101,12 +102,10 @@ static bool compareUsers(const QVariant &user1, const QVariant &user2)
 
     const QString lastName1 = userMap1.value(LAST_NAME).toString();
     const QString lastName2 = userMap2.value(LAST_NAME).toString();
-    if (!lastName1.isEmpty()) {
-        if (lastName1 < lastName2) {
-            return true;
-        } else if (lastName1 > lastName2) {
-            return false;
-        }
+    if (lastName1 < lastName2) {
+        return true;
+    } else if (lastName1 > lastName2) {
+        return false;
     }
 
     const QString firstName1 = userMap1.value(FIRST_NAME).toString();
@@ -116,8 +115,8 @@ static bool compareUsers(const QVariant &user1, const QVariant &user2)
     } else if (firstName1 > firstName2) {
         return false;
     }
-    const QString userName1 = userMap1.value(USERNAME).toString();
-    const QString userName2 = userMap2.value(USERNAME).toString();
+    const QString userName1 = userMap1.value(USERNAMES).toMap().value(EDITABLE_USERNAME).toString();
+    const QString userName2 = userMap2.value(USERNAMES).toMap().value(EDITABLE_USERNAME).toString();
     if (userName1 < userName2) {
         return true;
     } else if (userName1 > userName2) {
@@ -129,6 +128,7 @@ static bool compareUsers(const QVariant &user1, const QVariant &user2)
 void ContactsModel::hydrateContacts()
 {
     LOG("Hydrating contacts...");
+    beginResetModel();
     this->contacts.clear();
     QListIterator<QString> userIdIterator(contactIds);
     while (userIdIterator.hasNext()) {
@@ -138,6 +138,7 @@ void ContactsModel::hydrateContacts()
     }
     LOG("Hydrated contacts:" << this->contacts.size());
     std::sort(this->contacts.begin(), this->contacts.end(), compareUsers);
+    endResetModel();
 }
 
 void ContactsModel::startImportingContacts()

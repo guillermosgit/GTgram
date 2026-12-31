@@ -45,7 +45,15 @@ namespace {
     const QString KEY_HIGHLIGHT_UNREADCONVS("highlightUnreadConversations");
     const QString KEY_SHOW_REACTION_BUTTON("showReactionButton");
     const QString KEY_AUTOPLAY_ANIMATED_GIFS("autoplayAnimatedGifs");
+    const QString KEY_TRANSLATION_LANGUAGE("translationLanguage");
+    const QString KEY_TRANSLATED_CHATS("translatedChats");
     const QString KEY_APP_THEME("appTheme");
+    const QString KEY_RECENT_EMOJIS("recentEmojis");
+    const QString KEY_STRIP_CHANNEL_ADS("stripChannelAds");
+    const QString KEY_AD_FILTER_KEYWORDS("adFilterKeywords");
+    const QString KEY_ANDROID_LOOK("androidLook");
+    const QString KEY_SMALLER_TEXT("smallerText");
+    const QString KEY_KEEP_RUNNING("keepRunningInBackground");
 }
 
 AppSettings::AppSettings(QObject *parent) : QObject(parent), settings(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/de.ygriega/gtgram/settings.conf", QSettings::NativeFormat)
@@ -391,6 +399,48 @@ void AppSettings::setAppTheme(AppTheme appTheme)
     }
 }
 
+bool AppSettings::androidLook() const
+{
+    return settings.value(KEY_ANDROID_LOOK, false).toBool();
+}
+
+void AppSettings::setAndroidLook(bool enable)
+{
+    if (androidLook() != enable) {
+        LOG(KEY_ANDROID_LOOK << enable);
+        settings.setValue(KEY_ANDROID_LOOK, enable);
+        emit androidLookChanged();
+    }
+}
+
+bool AppSettings::smallerText() const
+{
+    return settings.value(KEY_SMALLER_TEXT, false).toBool();
+}
+
+void AppSettings::setSmallerText(bool enable)
+{
+    if (smallerText() != enable) {
+        LOG(KEY_SMALLER_TEXT << enable);
+        settings.setValue(KEY_SMALLER_TEXT, enable);
+        emit smallerTextChanged();
+    }
+}
+
+bool AppSettings::keepRunningInBackground() const
+{
+    return settings.value(KEY_KEEP_RUNNING, true).toBool();
+}
+
+void AppSettings::setKeepRunningInBackground(bool enable)
+{
+    if (keepRunningInBackground() != enable) {
+        LOG(KEY_KEEP_RUNNING << enable);
+        settings.setValue(KEY_KEEP_RUNNING, enable);
+        emit keepRunningInBackgroundChanged();
+    }
+}
+
 bool AppSettings::autoplayAnimatedGifs() const
 {
     return settings.value(KEY_AUTOPLAY_ANIMATED_GIFS, true).toBool();
@@ -402,5 +452,80 @@ void AppSettings::setAutoplayAnimatedGifs(bool enable)
         LOG(KEY_AUTOPLAY_ANIMATED_GIFS << enable);
         settings.setValue(KEY_AUTOPLAY_ANIMATED_GIFS, enable);
         emit autoplayAnimatedGifsChanged();
+    }
+}
+
+QString AppSettings::getRecentEmojis() const
+{
+    return settings.value(KEY_RECENT_EMOJIS, QString()).toString();
+}
+
+void AppSettings::setRecentEmojis(const QString &recentEmojis)
+{
+    if (getRecentEmojis() != recentEmojis) {
+        settings.setValue(KEY_RECENT_EMOJIS, recentEmojis);
+        emit recentEmojisChanged();
+    }
+}
+
+bool AppSettings::stripChannelAds() const
+{
+    // On by default: only trailing ad/attribution lines of channel posts are hidden
+    return settings.value(KEY_STRIP_CHANNEL_ADS, true).toBool();
+}
+
+void AppSettings::setStripChannelAds(bool enable)
+{
+    if (stripChannelAds() != enable) {
+        LOG(KEY_STRIP_CHANNEL_ADS << enable);
+        settings.setValue(KEY_STRIP_CHANNEL_ADS, enable);
+        emit stripChannelAdsChanged();
+    }
+}
+
+QString AppSettings::adFilterKeywords() const
+{
+    return settings.value(KEY_AD_FILTER_KEYWORDS, QString()).toString();
+}
+
+void AppSettings::setAdFilterKeywords(const QString &keywords)
+{
+    if (adFilterKeywords() != keywords) {
+        LOG(KEY_AD_FILTER_KEYWORDS << keywords);
+        settings.setValue(KEY_AD_FILTER_KEYWORDS, keywords);
+        emit adFilterKeywordsChanged();
+    }
+}
+
+QString AppSettings::translationLanguage() const
+{
+    return settings.value(KEY_TRANSLATION_LANGUAGE).toString();
+}
+
+void AppSettings::setTranslationLanguage(const QString &languageCode)
+{
+    if (translationLanguage() != languageCode) {
+        LOG(KEY_TRANSLATION_LANGUAGE << languageCode);
+        settings.setValue(KEY_TRANSLATION_LANGUAGE, languageCode);
+        emit translationLanguageChanged();
+    }
+}
+
+bool AppSettings::isChatTranslated(const QString &chatId) const
+{
+    return settings.value(KEY_TRANSLATED_CHATS).toStringList().contains(chatId);
+}
+
+void AppSettings::setChatTranslated(const QString &chatId, bool translated)
+{
+    QStringList translatedChats(settings.value(KEY_TRANSLATED_CHATS).toStringList());
+    if (translatedChats.contains(chatId) != translated) {
+        LOG(KEY_TRANSLATED_CHATS << chatId << translated);
+        if (translated) {
+            translatedChats.append(chatId);
+        } else {
+            translatedChats.removeAll(chatId);
+        }
+        settings.setValue(KEY_TRANSLATED_CHATS, translatedChats);
     }
 }

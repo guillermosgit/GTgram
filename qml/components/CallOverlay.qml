@@ -22,6 +22,7 @@ import QtQuick 2.6
 import QtMultimedia 5.6
 import Sailfish.Silica 1.0
 import "../js/functions.js" as Functions
+import "."
 
 // Full-screen call overlay, shown/driven from harbour-gtgram.qml's global
 // Connections to tdLibWrapper.onCallUpdated - this component only holds the
@@ -34,6 +35,8 @@ Rectangle {
     property string callerName: ""
     property var callerPhoto: ({})
     property bool outgoing: false
+    // Outgoing call: the other side's phone is ringing (not just "calling").
+    property bool remoteRinging: false
     property string callState: ""
     property bool isVideo: false
     property bool videoEnabled: true
@@ -97,7 +100,7 @@ Rectangle {
         switch (callOverlay.callState) {
         case "callStatePending":
             return callOverlay.outgoing
-                ? qsTr("Calling…")
+                ? (callOverlay.remoteRinging ? qsTr("Ringing…") : qsTr("Calling…"))
                 : (callOverlay.isVideo ? qsTr("Incoming video call") : qsTr("Incoming voice call"));
         case "callStateExchangingKeys":
             return qsTr("Exchanging encryption keys…");
@@ -196,7 +199,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             text: callOverlay.callerName
             color: Theme.highlightColor
-            font.pixelSize: Theme.fontSizeHuge
+            font.pixelSize: TextSize.huge
             truncationMode: TruncationMode.Fade
         }
 
@@ -204,7 +207,7 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             color: Theme.secondaryHighlightColor
-            font.pixelSize: Theme.fontSizeLarge
+            font.pixelSize: TextSize.large
             text: callOverlay.statusText()
         }
 
@@ -220,7 +223,7 @@ Rectangle {
                     model: callOverlay.verifyEmojis
                     Label {
                         text: modelData
-                        font.pixelSize: Theme.fontSizeExtraLarge * 1.4
+                        font.pixelSize: TextSize.extraLarge * 1.4
                     }
                 }
             }
@@ -230,7 +233,7 @@ Rectangle {
                 wrapMode: Text.Wrap
                 text: qsTr("If these emoji match your contact's, the call is end-to-end encrypted")
                 color: Theme.secondaryColor
-                font.pixelSize: Theme.fontSizeExtraSmall
+                font.pixelSize: TextSize.extraSmall
             }
         }
 
@@ -268,7 +271,8 @@ Rectangle {
             }
             Button {
                 text: callOverlay.speakerOn ? qsTr("Speaker off") : qsTr("Speaker")
-                enabled: callOverlay.connected
+                // Also for the ringing tone of an outgoing call
+                enabled: callOverlay.connected || callOverlay.outgoing
                 onClicked: callOverlay.toggleSpeaker()
             }
             Button {

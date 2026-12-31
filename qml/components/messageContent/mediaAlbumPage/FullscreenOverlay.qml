@@ -34,6 +34,10 @@ Item {
     property alias text: captionLabel.text
     property bool active: true
     property var message
+    property var messageItem // Has textRevision and refreshMessageText(), see SpoilerCover
+    readonly property var caption: (messageItem.textRevision, Functions.adFreeText(message, message.content.caption, true))
+    readonly property var shownCaption: (messageItem.textRevision, Functions.isSpoilerRevealed(message) ? caption : Functions.maskSpoilers(caption))
+    readonly property bool captionHasHiddenSpoilers: !!caption && shownCaption.text !== caption.text
     readonly property color gradientColor: '#bb000000'
     readonly property int gradientPadding: Theme.itemSizeMedium
     // signal declarations
@@ -136,9 +140,9 @@ Item {
     //        maximumLineCount: expanded ? 0 : 3
             color: Theme.primaryColor
 //            text: model.modelData.content.caption.text
-            text: Emoji.emojify(Functions.enhanceMessageText(message.content.caption, false), Theme.fontSizeExtraSmall)
+            text: Emoji.emojify(Functions.enhanceMessageText(shownCaption, false), TextSize.extraSmall)
             onTextChanged: expanded = false
-            font.pixelSize: Theme.fontSizeExtraSmall
+            font.pixelSize: TextSize.extraSmall
             wrapMode: Text.WrapAnywhere
             bottomPadding: expanded ? Theme.paddingLarge : 0
             anchors {
@@ -176,8 +180,13 @@ Item {
                     }
         MouseArea {
             anchors.fill: captionLabel
-            enabled: captionLabel.expandable
+            enabled: captionLabel.expandable || overlay.captionHasHiddenSpoilers
             onClicked: {
+                if (overlay.captionHasHiddenSpoilers) {
+                    Functions.revealSpoilers(overlay.message);
+                    overlay.messageItem.refreshMessageText();
+                    return;
+                }
                 captionLabel.expanded = !captionLabel.expanded
             }
         }
@@ -200,7 +209,8 @@ Item {
     }
     Loader {
         asynchronous: true
-        active: overlay.pageCount > 1
+        // A dot per picture only fits for albums, not a whole chat's worth
+        active: overlay.pageCount > 1 && overlay.pageCount <= 10
 
         anchors {
             horizontalCenter: parent.horizontalCenter

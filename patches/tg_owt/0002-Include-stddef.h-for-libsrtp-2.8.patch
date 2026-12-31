@@ -1,0 +1,16 @@
+Include <stddef.h> before the libsrtp headers
+
+libsrtp 2.8.3 uses size_t in crypto/include/alloc.h without declaring it.
+
+diff --git a/src/pc/external_hmac.h b/src/pc/external_hmac.h
+index 7a209a36..632c77c3 100644
+--- a/src/pc/external_hmac.h
++++ b/src/pc/external_hmac.h
+@@ -28,6 +28,7 @@
+ // functions and the corresponding authentication id using
+ // crypto_kernel_replace_auth_type function.
+ 
++#include <stddef.h>
+ #include <stdint.h>
+ 
+ #ifdef WEBRTC_EXTERNAL_SRTP

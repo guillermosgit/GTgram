@@ -26,7 +26,8 @@ namespace {
     const QString STATUS("status");
 }
 
-ChatPermissionFilterModel::ChatPermissionFilterModel(QObject *parent) : QSortFilterProxyModel(parent)
+ChatPermissionFilterModel::ChatPermissionFilterModel(QObject *parent) : QSortFilterProxyModel(parent),
+    tdLibWrapper(Q_NULLPTR)
 {
     setDynamicSortFilter(true);
 }

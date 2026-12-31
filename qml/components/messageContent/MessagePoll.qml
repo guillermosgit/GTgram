@@ -92,17 +92,17 @@ MessageContentBase {
         spacing: Theme.paddingSmall
 
         Label {
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: TextSize.small
             width: parent.width
             visible: text !== ""
-            text: Emoji.emojify(Functions.pollText(pollData.question), Theme.fontSizeSmall)
+            text: Emoji.emojify(Functions.pollText(pollData.question), TextSize.small)
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             textFormat: Text.StyledText
             color: pollMessageComponent.isOwnMessage || pollMessageComponent.highlighted ? Theme.highlightColor : Theme.primaryColor
         }
 
         Label {
-            font.pixelSize: Theme.fontSizeTiny
+            font.pixelSize: TextSize.tiny
             width: parent.width
             visible: text !== ""
             text: pollData.is_closed ? qsTr("Final Result:") : ((pollData.allows_multiple_answers === true || pollData.type.allow_multiple_answers === true) ? qsTr("Multiple Answers are allowed.") : "")
@@ -122,7 +122,7 @@ MessageContentBase {
                 id: optionDelegate
                 width: pollMessageComponent.width
                 automaticCheck: false
-                text: Emoji.emojify(Functions.pollText(modelData.text), Theme.fontSizeMedium)
+                text: Emoji.emojify(Functions.pollText(modelData.text), TextSize.medium)
                 checked: pollMessageComponent.chosenIndexes.indexOf(index) > -1
                 highlighted: pollMessageComponent.highlighted || down
                 onClicked: {
@@ -182,9 +182,10 @@ MessageContentBase {
 
                         Label {
                             id: voteTextLabel
+                            font.pixelSize: TextSize.medium
                             property int lastLineWidth
                             width: parent.width
-                            text: Emoji.emojify(Functions.pollText(modelData.text), Theme.fontSizeMedium)
+                            text: Emoji.emojify(Functions.pollText(modelData.text), TextSize.medium)
                             textFormat: Text.StyledText
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                             color: pollMessageComponent.isOwnMessage || pollMessageComponent.highlighted ? Theme.highlightColor : Theme.primaryColor
@@ -199,7 +200,7 @@ MessageContentBase {
                         Label {
                             id: votePercentageLabel
                             y: (voteTextLabel.lastLineWidth + Theme.paddingLarge) > x ? voteTextLabel.height : Math.max(0, voteTextLabel.height - height)
-                            font.pixelSize: Theme.fontSizeTiny
+                            font.pixelSize: TextSize.tiny
                             text: qsTr("%Ln\%", "% of votes for option", modelData.vote_percentage)
                             horizontalAlignment: Text.AlignRight
                             anchors.right: parent.right
@@ -245,7 +246,7 @@ MessageContentBase {
             text: Emoji.emojify(Functions.enhanceMessageText(pollData.type.explanation) || "", font.pixelSize)
             textFormat: Text.StyledText
             color: pollMessageComponent.isOwnMessage || pollMessageComponent.highlighted ? Theme.highlightColor : Theme.primaryColor
-            font.pixelSize: Theme.fontSizeExtraSmall
+            font.pixelSize: TextSize.extraSmall
             leftPadding: Theme.iconSizeSmall
             bottomPadding: Theme.paddingSmall
             Icon {
@@ -300,7 +301,7 @@ MessageContentBase {
 
             Label {
                 id: totalVoterCount
-                font.pixelSize: Theme.fontSizeTiny
+                font.pixelSize: TextSize.tiny
                 anchors {
                     top: parent.top
                     right: parent.right

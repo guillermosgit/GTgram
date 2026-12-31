@@ -128,7 +128,7 @@ InlineQueryResult {
 
         Label {
             width: parent.width
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: TextSize.small
             color: Theme.highlightColor
             text: Emoji.emojify(queryResultItem.resultData.performer || "", font.pixelSize)
             visible: text.length > 0
@@ -136,7 +136,7 @@ InlineQueryResult {
         }
         Label {
             width: parent.width
-            font.pixelSize: Theme.fontSizeTiny
+            font.pixelSize: TextSize.tiny
             color: Theme.secondaryHighlightColor
             text: Emoji.emojify(queryResultItem.resultData.title || model.title || "", font.pixelSize)
             visible: text.length > 0
@@ -147,7 +147,7 @@ InlineQueryResult {
             width: parent.width
             Label {
                 id: durationLabel
-                font.pixelSize: Theme.fontSizeTiny
+                font.pixelSize: TextSize.tiny
                 color: Theme.secondaryColor
                 text: (audioPlayer.position > 0 || audioPlayer.playbackState === Audio.PlayingState ? (Format.formatDuration(audioPlayer.position/1000, Formatter.DurationShort)+" / ") : "") + Format.formatDuration(queryResultItem.audioData.duration || (audioPlayer.duration/1000), Formatter.DurationShort)
                 visible: (queryResultItem.audioData.duration || (audioPlayer.duration/1000)) > 0
@@ -156,7 +156,7 @@ InlineQueryResult {
             Label {
                 id: sizeLabel
                 anchors.right: parent.right
-                font.pixelSize: Theme.fontSizeTiny
+                font.pixelSize: TextSize.tiny
                 color: Theme.secondaryColor
                 text: Format.formatFileSize(file.expectedSize)
                 visible: file.expectedSize > 0

@@ -87,19 +87,20 @@ Page {
             }
 //            Label {
 //                width: parent.width
-//                font.pixelSize: Theme.fontSizeTiny
+//                font.pixelSize: TextSize.tiny
 //                wrapMode: Text.Wrap
 //                color: Theme.secondaryHighlightColor
 //                text: JSON.stringify(pollData, null, 2)
 //            }
 //            Label {
 //                width: parent.width
-//                font.pixelSize: Theme.fontSizeTiny
+//                font.pixelSize: TextSize.tiny
 //                wrapMode: Text.Wrap
 //                color: Theme.secondaryHighlightColor
 //                text: JSON.stringify(userInformation, null, 2)
 //            }
             Label {
+                font.pixelSize: TextSize.medium
                 width: parent.width
                 wrapMode: Text.Wrap
                 color: Theme.secondaryHighlightColor
@@ -126,7 +127,7 @@ Page {
                         property string usersResponseIdentifierString: "pollResults."+pollResultsPage.chatId+"."+pollResultsPage.messageId+"."+index
                         function loadUsers() {
                             if(users.count < modelData.voter_count) {
-                                tdLibWrapper.getPollVoters(pollResultsPage.chatId, pollResultsPage.messageId, index, 50, users.length, usersResponseIdentifierString)
+                                tdLibWrapper.getPollVoters(pollResultsPage.chatId, pollResultsPage.messageId, index, 50, users.count, usersResponseIdentifierString)
                             }
                         }
                         Component.onCompleted: {
@@ -147,9 +148,17 @@ Page {
                                 Debug.log("Received poll users...")
                                 if(extra === optionDelegate.usersResponseIdentifierString) {
                                     for(var i = 0; i < senders.length; i += 1) {
-                                        optionDelegate.users.append({id: senders[i].user_id, user:tdLibWrapper.getUserInformation(senders[i].user_id)});
+                                        if (senders[i].user_id) {
+                                            optionDelegate.users.append({id: senders[i].user_id.toString(), user: tdLibWrapper.getUserInformation(senders[i].user_id)});
+                                        } else {
+                                            // Channels and anonymous admins vote as a chat
+                                            var senderChat = tdLibWrapper.getChat(senders[i].chat_id);
+                                            optionDelegate.users.append({id: senders[i].chat_id.toString(), user: {first_name: senderChat.title || "", last_name: "", profile_photo: senderChat.photo}});
+                                        }
                                     }
-                                    loadUsersTimer.start();
+                                    if (senders.length > 0) {
+                                        loadUsersTimer.start();
+                                    }
                                 }
                             }
                         }
@@ -185,7 +194,8 @@ Page {
 
                         Label {
                             id: displayOptionLabel
-                            text: Emoji.emojify(Functions.pollText(modelData.text), Theme.fontSizeMedium)
+                            font.pixelSize: TextSize.medium
+                            text: Emoji.emojify(Functions.pollText(modelData.text), TextSize.medium)
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                             anchors {
                                 left: iconsColumn.right
@@ -205,7 +215,7 @@ Page {
 
                             Label {
                                 id: optionVoterCount
-                                font.pixelSize: Theme.fontSizeTiny
+                                font.pixelSize: TextSize.tiny
                                 text: modelData.is_chosen ? qsTr("%Ln vote(s) including yours", "number of votes for option", modelData.voter_count) : qsTr("%Ln vote(s)", "number of votes for option", modelData.voter_count)
                                 anchors {
                                     left: parent.left
@@ -216,7 +226,7 @@ Page {
                             }
                             Label {
                                 id: optionVoterPercentage
-                                font.pixelSize: Theme.fontSizeTiny
+                                font.pixelSize: TextSize.tiny
                                 text: qsTr("%Ln\%", "% of votes for option", modelData.vote_percentage)
                                 horizontalAlignment: Text.AlignRight
                                 anchors {
@@ -263,7 +273,7 @@ Page {
                                 width: chosenByUserText.width
                                 Label {
                                     id: chosenByUserText
-                                    font.pixelSize: Theme.fontSizeTiny
+                                    font.pixelSize: TextSize.tiny
                                     text: qsTr("Chosen by:", "This answer has been chosen by the following users")
                                     width: contentWidth
                                     anchors.centerIn: parent
@@ -292,7 +302,7 @@ Page {
 
                                     Label {
                                         id: chosenByUserLabel
-                                        font.pixelSize: Theme.fontSizeSmall
+                                        font.pixelSize: TextSize.small
                                         text: Emoji.emojify(Functions.getUserName(model.user), font.pixelSize)
                                         width: contentWidth
                                         height: contentHeight

@@ -158,7 +158,7 @@ ChatInformationTabItemBase {
             unreadCount: unread_count
             onClicked: {
                 pageStack.pop(pageStack.find( function(page){ return(page._depth === 0)} ), PageStackAction.Immediate);
-                pageStack.push(Qt.resolvedUrl("../../pages/ChatPage.qml"), { "chatInformation" : display });
+                pageStack.push(Qt.resolvedUrl("../../pages/" + Functions.getChatPage(display)), { "chatInformation" : display });
             }
         }
     }

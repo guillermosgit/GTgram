@@ -35,11 +35,32 @@ ApplicationWindow
 
     Connections {
         target: dBusAdaptor
+        onPleaseActivate: {
+            appWindow.activate();
+        }
         onPleaseOpenMessage: {
             appWindow.activate();
         }
         onPleaseOpenUrl: {
             appWindow.activate();
+        }
+    }
+
+    // The window was closed but GTgram keeps running for notifications: leave
+    // everything that needs a window, so that no chat counts as open and
+    // GTgram comes back with the chat list, like after a normal start.
+    Connections {
+        target: backgroundManager
+        onWindowClosed: {
+            if (callOverlay.callId !== 0) {
+                callOverlay.endCall();
+            }
+            if (pageStack.busy) {
+                pageStack.completeAnimation();
+            }
+            pageStack.pop(null, PageStackAction.Immediate);
+            chatModel.clear();
+            gc();
         }
     }
 
@@ -60,12 +81,14 @@ ApplicationWindow
             if (!resource) {
                 continue;
             }
-            if (typeof resource === 'string') {
+            // Files arrive as strings (or QML urls, which are objects without a filePath)
+            if (typeof resource === 'string' || resource.toString().indexOf("file://") === 0) {
                 var asString = resource.toString();
                 if (asString.indexOf("file://") === 0 || asString.indexOf("/") === 0) {
                     normalizedResources.push({
                         type: "file",
-                        filePath: asString.indexOf("file://") === 0 ? asString.substring(7) : asString
+                        // ChatPage strips and decodes file:// itself
+                        filePath: asString
                     });
                     hasFileResources = true;
                 } else {
@@ -151,7 +174,16 @@ ApplicationWindow
     Connections {
         target: tdLibWrapper
         onOpenFileExternally: {
-            Qt.openUrlExternally(filePath);
+            // Received files are opened with the system's handler for their
+            // type; ask first for types that run code or install software
+            if (/\.(desktop|sh|bash|py|pl|run|bin|appimage|apk|rpm|deb|jar|exe|msi|bat|cmd|ps1)$/i.test(filePath)) {
+                pageStack.push(Qt.resolvedUrl("pages/OpenLinkDialog.qml"), { link: filePath, isFile: true });
+            } else {
+                Qt.openUrlExternally(filePath);
+            }
+        }
+        onMessageSendFailed: {
+            appNotification.show(qsTr("Message not sent: %1").arg(errorMessage));
         }
         onTgUrlFound: {
             Functions.handleLink(tgUrl);
@@ -166,7 +198,12 @@ ApplicationWindow
     Component.onCompleted: {
         Functions.setGlobals({
             tdLibWrapper: tdLibWrapper,
-            appNotification: appNotification
+            appNotification: appNotification,
+            pageStack: pageStack,
+            joinChatDialogUrl: Qt.resolvedUrl("pages/JoinChatDialog.qml"),
+            openLinkDialogUrl: Qt.resolvedUrl("pages/OpenLinkDialog.qml"),
+            appSettings: appSettings,
+            customEmojiManager: customEmojiManager
         });
     }
 
@@ -206,6 +243,7 @@ ApplicationWindow
                     callOverlay.verifyEmojis = [];
                 }
                 callOverlay.callState = state;
+                callOverlay.remoteRinging = state === "callStatePending" && call.state.is_received === true;
                 if (state === "callStateReady" && callOverlay.connectedAt === 0) {
                     callOverlay.connectedAt = Date.now();
                     if (typeof callManager !== 'undefined') {
@@ -249,6 +287,19 @@ ApplicationWindow
 
     CallOverlay {
         id: callOverlay
+    }
+
+    // The phone is at the ear during a voice call: the display goes off, but
+    // until then (or if it doesn't) touches must not reach anything.
+    Rectangle {
+        anchors.fill: parent
+        z: callOverlay.z + 1
+        color: "black"
+        visible: appWindow.voiceCallsEnabled && typeof callManager !== 'undefined' && callManager.nearEar
+        MouseArea {
+            anchors.fill: parent
+            preventStealing: true
+        }
     }
 
     // With UnifiedPush a windowless instance quits when idle - but not during a call.

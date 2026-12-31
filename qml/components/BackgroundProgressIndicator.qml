@@ -18,6 +18,7 @@
 */
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "."
 
 Item {
 
@@ -47,7 +48,7 @@ Item {
     }
     Text {
         id: imageProgressText
-        font.pixelSize: Theme.fontSizeExtraSmall
+        font.pixelSize: TextSize.extraSmall
         color: Theme.secondaryColor
         text: withPercentage ? qsTr("%1 \%").arg(backgroundProgressIndicator.progress) : qsTr("%1").arg(backgroundProgressIndicator.progress)
         anchors.horizontalCenter: parent.horizontalCenter

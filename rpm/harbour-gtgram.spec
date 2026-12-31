@@ -13,7 +13,7 @@ Name:       harbour-gtgram
 
 Summary:    GTgram is a Telegram client for Sailfish OS
 Version:    0.18
-Release:    60
+Release:    98
 Group:      Qt/Qt
 License:    LICENSE
 URL:        http://werkwolf.eu/
@@ -30,6 +30,7 @@ BuildRequires:  pkgconfig(Qt5DBus)
 BuildRequires:  pkgconfig(Qt5Sql)
 BuildRequires:  pkgconfig(Qt5Multimedia)
 BuildRequires:  pkgconfig(Qt5Positioning)
+BuildRequires:  pkgconfig(Qt5Sensors)
 BuildRequires:  pkgconfig(nemonotifications-qt5)
 BuildRequires:  pkgconfig(openssl)
 BuildRequires:  gperf
@@ -89,6 +90,22 @@ install -m 644 voicecallplugin/libgtgram-voicecall-plugin.so \
 desktop-file-install --delete-original       \
   --dir %{buildroot}%{_datadir}/applications             \
    %{buildroot}%{_datadir}/applications/*.desktop
+
+%pre
+# >> pre
+# GTgram keeps running without a window (Settings > Behavior). End the old
+# version, otherwise the icon would bring that one back after an update.
+if [ "$1" -gt 1 ]; then
+    pkill -x harbour-gtgram || :
+fi
+# << pre
+
+%preun
+# >> preun
+if [ "$1" -eq 0 ]; then
+    pkill -x harbour-gtgram || :
+fi
+# << preun
 
 %files
 %defattr(-,root,root,-)

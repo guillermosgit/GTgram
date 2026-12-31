@@ -20,6 +20,7 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../js/functions.js" as Functions
 import "../js/twemoji.js" as Emoji
+import "../components"
 
 Page {
     id: scheduledMessagesPage
@@ -145,7 +146,7 @@ Page {
 
                 Label {
                     width: parent.width
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: TextSize.small
                     color: Theme.highlightColor
                     text: scheduledMessageItem.schedulingState["@type"] === "messageSchedulingStateSendWhenOnline"
                           ? qsTr("When online")
@@ -153,6 +154,7 @@ Page {
                 }
 
                 Label {
+                    font.pixelSize: TextSize.medium
                     width: parent.width
                     wrapMode: Text.Wrap
                     maximumLineCount: 4

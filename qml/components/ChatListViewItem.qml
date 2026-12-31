@@ -4,6 +4,7 @@ import WerkWolf.GTgram 1.0
 
 import "../js/twemoji.js" as Emoji
 import "../js/functions.js" as Functions
+import "."
 
 PhotoTextsListItem {
     id: listItem
@@ -11,25 +12,63 @@ PhotoTextsListItem {
         photoData: photo_small || ({})
         highlighted: listItem.highlighted && !listItem.menuOpen
     }
-    property int ownUserId
+    property double ownUserId
+    // The chat list this item is shown in, pinning a chat applies to that list only
+    property int chatList: TelegramAPI.ChatListMain
+    // The Android look shows the check marks before a time instead of the time elapsed
+    function getAndroidDateText() {
+        if (showDraft) {
+            return AndroidTheme.formatListDate(draft_message_date);
+        }
+        if (!last_message_date || last_message_date.length === 0) {
+            return "";
+        }
+        var statusImage = AndroidTheme.statusImage(last_message_status, tertiaryText.font.pixelSize);
+        return statusImage + AndroidTheme.formatListDate(last_message_date);
+    }
     property bool showDraft: !!draft_message_text && draft_message_date > last_message_date
-    property string previewText: showDraft ? draft_message_text : last_message_text
+    property string previewText: showDraft ? draft_message_text : Functions.adFreePreview(display ? display.last_message : null, last_message_text)
 
     // chat title
-    primaryText.text: title ? Emoji.emojify(title, Theme.fontSizeMedium) : qsTr("Unknown")
+    primaryText.text: title ? Emoji.emojify(title, TextSize.medium) : qsTr("Unknown")
     // last user
-    prologSecondaryText.text: showDraft ? "<i>"+qsTr("Draft")+"</i>" : (is_channel ? "" : ( last_message_sender_id ? ( last_message_sender_id !== ownUserId ? Emoji.emojify(Functions.getUserName(tdLibWrapper.getUserInformation(last_message_sender_id)), Theme.fontSizeExtraSmall) : qsTr("You") ) : "" ))
+    prologSecondaryText.text: showDraft ? "<i>"+qsTr("Draft")+"</i>" : (is_channel || (AndroidTheme.active && chat_type === TelegramAPI.ChatTypePrivate) ? "" : ( last_message_sender_id ? ( last_message_sender_id !== ownUserId ? Emoji.emojify(Functions.getUserName(tdLibWrapper.getUserInformation(last_message_sender_id)), TextSize.extraSmall) : qsTr("You") ) : "" ))
     // last message
-    secondaryText.text: previewText ? Emoji.emojify(Functions.enhanceHtmlEntities(previewText), Theme.fontSizeExtraSmall) : "<i>" + qsTr("No message in this chat.") + "</i>"
+    secondaryText.text: previewText ? Emoji.emojify(Functions.enhanceHtmlEntities(previewText), TextSize.extraSmall) : "<i>" + qsTr("No message in this chat.") + "</i>"
     // message date
-    tertiaryText.text: showDraft ? Functions.getDateTimeElapsed(draft_message_date) : ( last_message_date ? ( last_message_date.length === 0 ? "" : Functions.getDateTimeElapsed(last_message_date) + Emoji.emojify(last_message_status, tertiaryText.font.pixelSize) ) : "" )
+    tertiaryText.text: AndroidTheme.active ? getAndroidDateText() : showDraft ? Functions.getDateTimeElapsed(draft_message_date) : ( last_message_date ? ( last_message_date.length === 0 ? "" : Functions.getDateTimeElapsed(last_message_date) + Emoji.emojify(last_message_status, tertiaryText.font.pixelSize) ) : "" )
+    prologSecondaryText.color: AndroidTheme.active ? (showDraft ? AndroidTheme.draft : AndroidTheme.accent)
+                                                   : (IrisTheme.active ? IrisTheme.accent : Theme.highlightColor)
     unreadCount: unread_count
     unreadReactionCount: unread_reaction_count
     unreadMentionCount: unread_mention_count
+    isChatListEntry: true
     isSecret: ( chat_type === TelegramAPI.ChatTypeSecret )
     isMarkedAsUnread: is_marked_as_unread
     isPinned: is_pinned
     isMuted: display.notification_settings.mute_for > 0
+
+    ChatActivity {
+        id: chatActivity
+        chatId: chat_id
+        showSender: chat_type !== TelegramAPI.ChatTypePrivate && !listItem.isSecret
+        pixelSize: TextSize.extraSmall
+    }
+
+    // While someone is typing, that replaces the last message
+    StateGroup {
+        states: State {
+            when: chatActivity.text !== ""
+            PropertyChanges {
+                target: listItem.prologSecondaryText
+                text: chatActivity.text
+            }
+            PropertyChanges {
+                target: listItem.secondaryText
+                text: ""
+            }
+        }
+    }
 
     openMenuOnPressAndHold: true//chat_id != overviewPage.ownUserId
 
@@ -70,9 +109,18 @@ PhotoTextsListItem {
 
                 MenuItem {
                     onClicked: {
-                        tdLibWrapper.toggleChatIsPinned(chat_id, !is_pinned);
+                        tdLibWrapper.toggleChatIsPinned(chat_id, !is_pinned, listItem.chatList);
                     }
                     text: is_pinned ? qsTr("Unpin chat") : qsTr("Pin chat")
+                }
+
+                MenuItem {
+                    // Saved Messages and Telegram's own service chat can't be archived
+                    visible: chat_id != listItem.ownUserId && chat_id != 777000
+                    onClicked: {
+                        tdLibWrapper.addChatToList(chat_id, is_archived ? TelegramAPI.ChatListMain : TelegramAPI.ChatListArchive);
+                    }
+                    text: is_archived ? qsTr("Unarchive chat") : qsTr("Archive chat")
                 }
 
                 MenuItem {

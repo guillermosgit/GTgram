@@ -18,7 +18,7 @@
 */
 import QtQuick 2.6
 import Sailfish.Silica 1.0
-import "../components"
+import "."
 import "../js/functions.js" as Functions
 import "../js/twemoji.js" as Emoji
 import "../js/debug.js" as Debug
@@ -63,8 +63,8 @@ Item {
     Rectangle {
         id: pinnedMessageBackground
         anchors.fill: parent
-        opacity: 0.1
-        color: Theme.secondaryColor
+        opacity: AndroidTheme.active ? 1.0 : 0.1
+        color: AndroidTheme.active ? AndroidTheme.surface : Theme.secondaryColor
     }
 
     Row {
@@ -95,9 +95,9 @@ Item {
                     id: pinnedMessageUserText
 
                     width: parent.width
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     font.weight: Font.ExtraBold
-                    color: Theme.primaryColor
+                    color: AndroidTheme.active ? AndroidTheme.accent : Theme.primaryColor
                     maximumLineCount: 1
                     truncationMode: TruncationMode.Fade
                     textFormat: Text.StyledText
@@ -107,7 +107,7 @@ Item {
                 Label {
                     id: pinnedMessageText
 
-                    font.pixelSize: Theme.fontSizeExtraSmall
+                    font.pixelSize: TextSize.extraSmall
                     color: Theme.primaryColor
                     width: parent.width
                     truncationMode: TruncationMode.Fade
@@ -145,7 +145,7 @@ Item {
                         bottomMargin: Theme.paddingSmall
                     }
                     text: (pinnedMessageItem.browseOffset + 1) + "/" + pinnedMessageItem.pinnedMessagesList.length
-                    font.pixelSize: Theme.fontSizeTiny
+                    font.pixelSize: TextSize.tiny
                     color: Theme.secondaryHighlightColor
                 }
             }

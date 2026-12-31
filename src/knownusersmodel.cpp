@@ -51,7 +51,7 @@ int KnownUsersModel::rowCount(const QModelIndex &) const
 QVariant KnownUsersModel::data(const QModelIndex &index, int role) const
 {
     if (index.isValid()) {
-        QVariantMap requestedUser = knownUsers.values().value(index.row()).toMap();
+        const QVariantMap requestedUser = knownUsers.value(index.row());
         switch (static_cast<KnownUserRole>(role)) {
             case KnownUserRole::RoleDisplay: return requestedUser;
             case KnownUserRole::RoleUserId: return requestedUser.value("id");
@@ -67,5 +67,16 @@ QVariant KnownUsersModel::data(const QModelIndex &index, int role) const
 
 void KnownUsersModel::handleUserUpdated(const QString &userId, const QVariantMap &userInformation)
 {
-    this->knownUsers.insert(userId, userInformation);
+    const int knownIndex = this->userIndexMap.value(userId, -1);
+    if (knownIndex >= 0) {
+        this->knownUsers.replace(knownIndex, userInformation);
+        const QModelIndex modelIndex(index(knownIndex));
+        emit dataChanged(modelIndex, modelIndex);
+    } else {
+        const int newIndex = this->knownUsers.size();
+        beginInsertRows(QModelIndex(), newIndex, newIndex);
+        this->knownUsers.append(userInformation);
+        this->userIndexMap.insert(userId, newIndex);
+        endInsertRows();
+    }
 }

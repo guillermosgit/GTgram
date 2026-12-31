@@ -20,6 +20,7 @@ import QtQuick 2.6
 import QtGraphicalEffects 1.0
 import Sailfish.Silica 1.0
 import WerkWolf.GTgram 1.0
+import "."
 
 Item {
     id: profileThumbnail
@@ -30,6 +31,9 @@ Item {
     property int imageStatus: -1
     property bool optimizeImageSize: true
     property bool highlighted
+    // The replacement color means something, e.g. it is the one of a topic
+    property bool hasOwnColor: false
+    property color replacementColor: (Theme.colorScheme === Theme.LightOnDark) ? Theme.darkSecondaryColor : Theme.lightSecondaryColor
 
     layer.enabled: highlighted
     layer.effect: PressEffect { source: profileThumbnail }
@@ -115,17 +119,34 @@ Item {
         Rectangle {
             id: replacementThumbnailBackground
             anchors.fill: parent
-            color: (Theme.colorScheme === Theme.LightOnDark) ? Theme.darkSecondaryColor : Theme.lightSecondaryColor
+            color: profileThumbnail.replacementColor
             radius: parent.width / 2
             opacity: 0.8
+            visible: !gradientLoader.active
+        }
+
+        Loader {
+            id: gradientLoader
+            anchors.fill: parent
+            active: AndroidTheme.active && !profileThumbnail.hasOwnColor
+            sourceComponent: Component {
+                Rectangle {
+                    readonly property var colors: AndroidTheme.avatarColors(profileThumbnail.replacementStringHint)
+                    radius: replacementThumbnailBackground.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: colors[0] }
+                        GradientStop { position: 1.0; color: colors[1] }
+                    }
+                }
+            }
         }
 
         Text {
             anchors.centerIn: replacementThumbnailBackground
             text: getReplacementString()
-            color: Theme.primaryColor
+            color: AndroidTheme.active ? "white" : Theme.primaryColor
             font.bold: true
-            font.pixelSize: ( profileThumbnail.height >= Theme.itemSizeSmall ) ? Theme.fontSizeLarge : Theme.fontSizeMedium
+            font.pixelSize: ( profileThumbnail.height >= Theme.itemSizeSmall ) ? TextSize.large : TextSize.medium
         }
     }
 }

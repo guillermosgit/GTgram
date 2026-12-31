@@ -18,6 +18,7 @@
 */
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "../components"
 
 Dialog {
     id: scheduleDialog
@@ -87,7 +88,7 @@ Dialog {
                 width: parent.width - ( 2 * Theme.horizontalPageMargin )
                 visible: !scheduleDialog.canAccept
                 wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: TextSize.small
                 color: Theme.highlightColor
                 text: scheduleDialog.isInFuture ? qsTr("Messages can only be scheduled up to a year ahead.")
                                                 : qsTr("Pick a time in the future.")

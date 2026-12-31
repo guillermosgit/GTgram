@@ -40,8 +40,21 @@ AccordionItem {
         ResponsiveGrid {
             bottomPadding: Theme.paddingMedium
 
+            TextSwitch {
+                width: parent.columnWidth
+                checked: appSettings.androidLook
+                text: qsTr("Look like Telegram for Android")
+                description: qsTr("Blue title bar, side menu and chat bubbles as in the Android app. Follows the light or dark ambience.")
+                automaticCheck: false
+                onClicked: {
+                    appSettings.androidLook = !checked
+                }
+            }
+
             ComboBox {
                 id: themeComboBox
+                // The Android look brings its own colors
+                enabled: !appSettings.androidLook
                 width: parent.columnWidth
                 label: qsTr("Theme")
                 description: qsTr("Iris: indigo and sand, set in JetBrains Mono")
@@ -87,11 +100,15 @@ AccordionItem {
                 }
             }
 
-            Item {
-                // Placeholder to keep the switches below in their columns
-                visible: parent.columns === 2
-                width: 1
-                height: 1
+            TextSwitch {
+                width: parent.columnWidth
+                checked: appSettings.smallerText
+                text: qsTr("Smaller text")
+                description: qsTr("Shows chats and messages in slightly smaller text than the system's text size")
+                automaticCheck: false
+                onClicked: {
+                    appSettings.smallerText = !checked
+                }
             }
 
             TextSwitch {

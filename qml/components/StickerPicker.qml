@@ -60,7 +60,7 @@ Item {
            }
 
            Label {
-               font.pixelSize: Theme.fontSizeSmall
+               font.pixelSize: TextSize.small
                anchors.right: parent.right
                anchors.bottom: parent.bottom
                text: Emoji.emojify(modelData.emoji, font.pixelSize)
@@ -89,10 +89,10 @@ Item {
         header: Column {
             spacing: Theme.paddingSmall
             width: stickerPickerListView.width
-            height: recentStickersGridView.count > 0 ? ( Theme.fontSizeLarge + Theme.itemSizeExtraLarge + 4 * Theme.paddingSmall ) : 0
+            height: recentStickersGridView.count > 0 ? ( TextSize.large + Theme.itemSizeExtraLarge + 4 * Theme.paddingSmall ) : 0
             topPadding: Theme.paddingSmall
             Label {
-                font.pixelSize: Theme.fontSizeLarge
+                font.pixelSize: TextSize.large
                 font.bold: true
                 width: recentStickersGridView.width
                 leftPadding: Theme.paddingMedium
@@ -160,7 +160,7 @@ Item {
 
                     Label {
                         id: setTitleText
-                        font.pixelSize: Theme.fontSizeLarge
+                        font.pixelSize: TextSize.large
                         font.bold: true
 
                         anchors {

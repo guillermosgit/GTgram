@@ -1,0 +1,29 @@
+From eee7f4cc783e13937f0bda8f9a8229027ce79898 Mon Sep 17 00:00:00 2001
+From: Fela <frayx@live.it>
+Date: Fri, 11 Dec 2026 10:13:06 +0400
+Subject: [PATCH] Fix a crash when a call's transport state changes after it
+ stops
+
+---
+ tgcalls/v2/NativeNetworkingImpl.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/tgcalls/v2/NativeNetworkingImpl.cpp b/tgcalls/v2/NativeNetworkingImpl.cpp
+index c91c672..4fb8673 100644
+--- a/tgcalls/v2/NativeNetworkingImpl.cpp
++++ b/tgcalls/v2/NativeNetworkingImpl.cpp
+@@ -734,6 +734,11 @@ void NativeNetworkingImpl::OnRtcpPacketReceived_n(webrtc::CopyOnWriteBuffer pack
+ void NativeNetworkingImpl::UpdateAggregateStates_n() {
+     assert(_threads->getNetworkThread()->IsCurrent());
+ 
++    // Gone after stop(), while the transports may still have a state change on its way here.
++    if (!_transportChannel) {
++        return;
++    }
++
+     auto state = _transportChannel->GetIceTransportState();
+     bool isConnected = false;
+     switch (state) {
+-- 
+2.43.0
+
