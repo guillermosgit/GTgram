@@ -768,26 +768,18 @@ Page {
         }
     }
 
-    // The chat the "next unread chat" banner at the bottom points to, or null
-    // when it should not be shown. Only worked out while the user sits at the
-    // end of a fully read chat: scanning the chat list is not cheap.
-    property var nextUnreadChatForBanner: null
-    // The banner goes away on its own after a few seconds; it is offered again
-    // the next time the user scrolls to (or pulls at) the end.
-    property bool nextUnreadBannerDismissed: false
-    function refreshNextUnreadBanner() {
-        var nextChat = null;
-        if (chatPage.status === PageStatus.Active && !chatPage.loading && chatView.nearEnd) {
-            if (chatInformation.unread_count > 0) {
-                chatPage.readUpToEnd();
-            } else {
-                nextChat = chatPage.findNextUnreadChat();
-            }
+    // Runs whenever the messages may have come to rest at their end
+    function settleAtEnd() {
+        if (chatPage.status !== PageStatus.Active || chatPage.loading || !chatView.nearEnd) {
+            return;
         }
-        if (!nextChat) {
-            chatPage.nextUnreadBannerDismissed = false;
+        if (!chatView.moving && !chatView.pushUpMenu.active && !chatView.atYEnd) {
+            // The push-up menu ("Next unread chat") only opens from the very last pixel
+            chatView.positionViewAtEnd();
         }
-        chatPage.nextUnreadChatForBanner = nextChat;
+        if (chatInformation.unread_count > 0) {
+            chatPage.readUpToEnd();
+        }
     }
 
     // Number of messages in the view when newer ones were last requested from here,
@@ -808,21 +800,21 @@ Page {
         }
     }
 
-    onLoadingChanged: nextUnreadRefreshTimer.start()
+    onLoadingChanged: settleAtEndTimer.start()
 
     Timer {
         // Collects the changes while the view is still moving or being laid out
-        id: nextUnreadRefreshTimer
+        id: settleAtEndTimer
         interval: 200
-        onTriggered: chatPage.refreshNextUnreadBanner()
+        onTriggered: chatPage.settleAtEnd()
     }
 
     Timer {
-        // Another chat may become unread while this one is open
+        // Retries whatever didn't work out the last time
         interval: 5000
         repeat: true
         running: chatPage.status === PageStatus.Active
-        onTriggered: chatPage.refreshNextUnreadBanner()
+        onTriggered: chatPage.settleAtEnd()
     }
 
     MessageTranslator {
@@ -1177,13 +1169,12 @@ Page {
             chatUnreadMessagesCount.text = Functions.formatUnreadCount(unreadCount)
             chatPage.newerRequestedAtCount = -1;
             if (unreadCount === 0) {
-                chatPage.refreshNextUnreadBanner();
                 // Mentions and reactions are only read once the chat has no unread messages left.
                 // While we were viewing the messages, the unread count was still greater than zero,
                 // so the attempts above were skipped - now is the time to catch up on them.
                 readAllChatMentionsAndReactions();
             } else {
-                nextUnreadRefreshTimer.start();
+                settleAtEndTimer.start();
             }
         }
         onLastReadSentMessageUpdated: {
@@ -1486,6 +1477,9 @@ Page {
             anchors.fill: parent
             contentHeight: height
             contentWidth: width
+            // Set by pressObserver below for every touch
+            property bool leaveDragToMessages: false
+            interactive: !leaveDragToMessages
 
             PullDownMenu {
                 visible: (chatInformation.id !== chatPage.myUserId || chatPage.showScheduledMessagesMenuItem || chatPage.showSendOptionsMenuItems) && !stickerPickerLoader.active && !gifPickerLoader.active && !emojiPickerLoader.active && !voiceNoteOverlayLoader.active && !messageOverlayLoader.active && !stickerSetOverlayLoader.active
@@ -1605,8 +1599,7 @@ Page {
                 }
 
                 MenuItem {
-                    // Also in the push-up menu at the end of the messages, but that one only
-                    // appears once the list has settled at its very end
+                    // Also in the push-up menu at the end of the messages
                     text: qsTr("Next unread chat")
                     onClicked: chatPage.openNextUnreadChat()
                 }
@@ -1887,7 +1880,7 @@ Page {
                                 chatPage.isInitialized = true;
                                 chatView.handleScrollPositionChanged();
                             }
-                            nextUnreadRefreshTimer.start();
+                            settleAtEndTimer.start();
                         }
                     }
 
@@ -2004,18 +1997,12 @@ Page {
 
                         onMovementEnded: {
                             handleScrollPositionChanged();
-                            if (nearEnd) {
-                                // Offer the banner again, also after it went away on its own
-                                chatPage.nextUnreadBannerDismissed = false;
-                                nextUnreadRefreshTimer.start();
-                            }
+                            settleAtEndTimer.start();
                         }
 
                         onNearEndChanged: {
                             if (nearEnd) {
-                                nextUnreadRefreshTimer.start();
-                            } else {
-                                chatPage.refreshNextUnreadBanner();
+                                settleAtEndTimer.start();
                             }
                         }
 
@@ -2283,75 +2270,6 @@ Page {
                             anchors.fill: parent
                             onClicked: {
                                 chatView.scrollToIndex(chatView.count - 1 - chatInformation.unread_count)
-                            }
-                        }
-                    }
-
-                    // Shown at the bottom once this chat is read and another one is waiting.
-                    // A tap-able banner instead of the push-up menu, which only opens when the
-                    // list sits exactly at its end.
-                    BackgroundItem {
-                        id: nextUnreadBanner
-                        readonly property bool wanted: !!chatPage.nextUnreadChatForBanner && !chatPage.loading && chatOverviewItem.visible
-                                 && !stickerPickerLoader.active && !gifPickerLoader.active && !emojiPickerLoader.active && !voiceNoteOverlayLoader.active
-                                 && !chatPage.nextUnreadBannerDismissed
-                        opacity: wanted ? 1.0 : 0.0
-                        visible: opacity > 0
-                        Behavior on opacity { FadeAnimation {} }
-                        // Untouched for 5 seconds: let it go
-                        onWantedChanged: {
-                            if (wanted) {
-                                nextUnreadHideTimer.restart();
-                            } else {
-                                nextUnreadHideTimer.stop();
-                            }
-                        }
-                        onDownChanged: {
-                            if (down) {
-                                nextUnreadHideTimer.stop();
-                            } else if (wanted) {
-                                nextUnreadHideTimer.restart();
-                            }
-                        }
-                        Timer {
-                            id: nextUnreadHideTimer
-                            interval: 5000
-                            onTriggered: chatPage.nextUnreadBannerDismissed = true
-                        }
-                        anchors {
-                            left: parent.left
-                            right: parent.right
-                            bottom: parent.bottom
-                        }
-                        height: Theme.itemSizeSmall
-                        onClicked: chatPage.openNextUnreadChat()
-
-                        Rectangle {
-                            anchors.fill: parent
-                            color: Theme.rgba(Theme.highlightBackgroundColor, nextUnreadBanner.down ? 0.95 : 0.85)
-                        }
-                        Label {
-                            font.pixelSize: TextSize.medium
-                            anchors {
-                                left: parent.left
-                                leftMargin: Theme.horizontalPageMargin
-                                right: nextUnreadIcon.left
-                                rightMargin: Theme.paddingMedium
-                                verticalCenter: parent.verticalCenter
-                            }
-                            truncationMode: TruncationMode.Fade
-                            color: Theme.primaryColor
-                            text: chatPage.nextUnreadChatForBanner
-                                  ? qsTr("Next unread chat: %1").arg(chatPage.nextUnreadChatForBanner.title)
-                                  : ""
-                        }
-                        Icon {
-                            id: nextUnreadIcon
-                            source: "image://theme/icon-m-right"
-                            anchors {
-                                right: parent.right
-                                rightMargin: Theme.horizontalPageMargin
-                                verticalCenter: parent.verticalCenter
                             }
                         }
                     }
@@ -3178,6 +3096,25 @@ Page {
                             }
                         }
                     }
+                }
+            }
+
+            MouseArea {
+                // Sees every touch first and passes it on. Once the messages can't scroll any
+                // further, this page's own flickable (the one with the pull-down menu) and the
+                // message list both take an upward drag, and the page wins: the list's push-up
+                // menu would never open. So decide here who gets the drag.
+                id: pressObserver
+                anchors.fill: parent
+                onPressed: {
+                    mouse.accepted = false;
+                    var position = mapToItem(chatView, mouse.x, mouse.y);
+                    chatContainer.leaveDragToMessages = chatContainer.contentY === 0
+                            && !chatView.blurred && chatView.nearEnd
+                            && position.y >= 0 && position.y < chatView.height
+                            // A few messages that all fit on the screen can be dragged both ways:
+                            // the lower half pulls up, the upper half pulls down
+                            && (chatView.contentHeight > chatView.height || position.y > chatView.height / 2);
                 }
             }
         }
